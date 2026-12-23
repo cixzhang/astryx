@@ -27,7 +27,6 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {
@@ -39,7 +38,6 @@ import {
   easeVars,
 } from '../../../theme/tokens.stylex';
 import {tableRowMarker} from '../../table.stylex';
-import {useTheme, useThemeName} from '../../../theme/useTheme';
 import {Icon} from '../../../Icon';
 import {ComponentIcon} from '../../../Icon/ComponentIcon';
 import {iconBoxSizeStyles} from '../../../Icon/IconSize.stylex';
@@ -298,19 +296,16 @@ const expansionStyles = stylex.create({
  * toggle needs no render of the row.
  */
 const dividerStyles = stylex.create({
-  // The row's divider, carried down: its row's themed or app-set border
-  // reaches the panel through `--_table-panel-divider-*` on the panel's cell
-  // (set after each commit, see ExpansionPanelCell), the tokens otherwise.
   panelCell: {
     borderBottomWidth: {
-      default: `var(--_table-panel-divider-width, ${borderVars['--border-width']})`,
+      default: borderVars['--border-width'],
       // Same rule TableCell uses: no trailing line under the last row of the
       // table. Scoped to the marker so <tbody>, also a :last-child, does not
       // match and suppress every panel's border.
       [stylex.when.ancestor(':last-child', tableRowMarker)]: '0',
     },
-    borderBottomStyle: 'var(--_table-panel-divider-style, solid)',
-    borderBottomColor: `var(--_table-panel-divider-color, ${colorVars['--color-border']})`,
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
   },
 });
 
@@ -434,80 +429,6 @@ function ExpansionChevron({
   );
 }
 
-const PANEL_DIVIDER_PROPERTIES = [
-  '--_table-panel-divider-width',
-  '--_table-panel-divider-style',
-  '--_table-panel-divider-color',
-] as const;
-
-/**
- * Carries the row's divider onto a panel cell where an override makes it
- * differ from what the panel paints on its own (the divider tokens, in CSS),
- * and carries nothing otherwise, so a later token or theme change reaches
- * the panel the way it reaches the row.
- */
-function carryPanelDivider(cell: HTMLTableCellElement): void {
-  const row = cell.parentElement?.previousElementSibling;
-  const rowCell = row?.lastElementChild;
-  if (rowCell == null) {
-    return;
-  }
-  const edge = getComputedStyle(rowCell);
-  // An open row's cells have no divider width of their own, so a width here
-  // is one that an app or a theme set.
-  const width =
-    parseFloat(edge.borderBottomWidth) > 0 ? edge.borderBottomWidth : 'initial';
-  // What the panel paints with nothing carried.
-  const carried = PANEL_DIVIDER_PROPERTIES.map(name =>
-    cell.style.getPropertyValue(name),
-  );
-  if (carried.some(value => value !== '')) {
-    for (const name of PANEL_DIVIDER_PROPERTIES) {
-      cell.style.removeProperty(name);
-    }
-  }
-  const own = getComputedStyle(cell);
-  const isOverride =
-    edge.borderBottomColor !== own.borderBottomColor ||
-    edge.borderBottomStyle !== own.borderBottomStyle ||
-    (width !== 'initial' && width !== own.borderBottomWidth);
-  if (!isOverride) {
-    return;
-  }
-  const next = [width, edge.borderBottomStyle, edge.borderBottomColor];
-  PANEL_DIVIDER_PROPERTIES.forEach((name, index) => {
-    cell.style.setProperty(name, next[index]);
-  });
-}
-
-/**
- * One per table: when the colour mode or the theme changes (a Theme's, or
- * the operating system's mode under `system`) the open panels' carried
- * dividers are read again. The panels register their cells with the hook.
- */
-function PanelDividerModeWatch({
-  cellsRef,
-}: {
-  cellsRef: RefObject<Set<HTMLTableCellElement>>;
-}) {
-  const {mode} = useTheme();
-  const themeName = useThemeName();
-  const lastRef = useRef({mode, themeName});
-  // Syncs the panel dividers with the computed theme CSS after a color mode or
-  // theme change.
-  useLayoutEffect(() => {
-    const last = lastRef.current;
-    if (last.mode === mode && last.themeName === themeName) {
-      return;
-    }
-    lastRef.current = {mode, themeName};
-    for (const cell of cellsRef.current) {
-      carryPanelDivider(cell);
-    }
-  }, [mode, themeName, cellsRef]);
-  return null;
-}
-
 /**
  * The detail panel's cell. A component rather than a bare `<td>` so it can
  * read the table's density and divider mode off the context — to indent itself
@@ -517,42 +438,17 @@ function PanelDividerModeWatch({
  */
 function ExpansionPanelCell({
   colSpan,
-  cellsRef,
   isMuted,
   children,
 }: {
   colSpan: number;
-  cellsRef: RefObject<Set<HTMLTableCellElement>>;
   isMuted: boolean;
   children: ReactNode;
 }) {
   const ctx = useTableContext();
   const hasRowDividers = ctx?.dividers === 'rows' || ctx?.dividers === 'grid';
-  const cellRef = useRef<HTMLTableCellElement>(null);
-  // The panel carries its row's divider (a theme's `table-cell` border or an
-  // app's own never reach this cell, which is not one of the row's cells).
-  // Read after each commit, and on a colour-mode change by the table's one
-  // PanelDividerModeWatch.
-  useLayoutEffect(() => {
-    const cell = cellRef.current;
-    if (cell != null && hasRowDividers) {
-      carryPanelDivider(cell);
-    }
-  });
-  useLayoutEffect(() => {
-    const cell = cellRef.current;
-    if (cell == null || !hasRowDividers) {
-      return;
-    }
-    const cells = cellsRef.current;
-    cells.add(cell);
-    return () => {
-      cells.delete(cell);
-    };
-  }, [cellsRef, hasRowDividers]);
   return (
     <td
-      ref={cellRef}
       colSpan={colSpan}
       {...stylex.props(
         expansionStyles.expandedCell,
@@ -674,7 +570,6 @@ function ExpansionPanelRow<T>({
   store,
   rowKey,
   colSpan,
-  cellsRef,
   isMuted,
   item,
   renderExpanded,
@@ -682,7 +577,6 @@ function ExpansionPanelRow<T>({
   store: ExpansionStore;
   rowKey: string;
   colSpan: number;
-  cellsRef: RefObject<Set<HTMLTableCellElement>>;
   isMuted: boolean;
   item: T;
   renderExpanded: (item: T) => ReactNode;
@@ -723,10 +617,7 @@ function ExpansionPanelRow<T>({
         // this row is the table's last, the same way TableCell does.
         tableRowMarker,
       )}>
-      <ExpansionPanelCell
-        colSpan={colSpan}
-        cellsRef={cellsRef}
-        isMuted={isMuted}>
+      <ExpansionPanelCell colSpan={colSpan} isMuted={isMuted}>
         {renderExpanded(item)}
       </ExpansionPanelCell>
     </tr>
@@ -841,8 +732,6 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
   // Final rendered column count, captured in transformColumns (pipeline step
   // 1) and read in transformBodyRow for the detail panel's colSpan.
   const columnCountRef = useRef(1);
-  // The open panels' cells, for the table's one colour-mode watch.
-  const panelCellsRef = useRef(new Set<HTMLTableCellElement>());
 
   // With an `animatedLayout` handle, a panel opening or closing glides the
   // rows after it (`spec:AST-105`, `architecture:react-component-runtime`
@@ -1047,15 +936,6 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
   return useMemo(
     (): TablePlugin<T> => ({
       rowModel: 'detail',
-      // One colour-mode watch per table for the open panels' dividers.
-      transformTableContext(children: ReactNode): ReactNode {
-        return (
-          <>
-            {children}
-            <PanelDividerModeWatch cellsRef={panelCellsRef} />
-          </>
-        );
-      },
       transformColumns(columns: TableColumn<T>[]) {
         const withExpansion = [expansionColumn, ...columns];
         columnCountRef.current = withExpansion.length;
@@ -1238,7 +1118,6 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
             store={store}
             rowKey={key}
             colSpan={columnCountRef.current}
-            cellsRef={panelCellsRef}
             isMuted={panelVariant === 'muted'}
             item={item}
             renderExpanded={renderExpanded}
