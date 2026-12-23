@@ -527,10 +527,9 @@ test('a border on a row itself is not drawn, under the pinned column or past it'
   await page.getByRole('button', {name: 'Show table'}).click();
   await expect(page.locator('.astryx-table-scroll-wrapper')).toBeVisible();
   // The rule applies, so what follows is about what the table draws.
-  await expect(page.locator('tbody tr').nth(1)).toHaveCSS(
-    'border-bottom-width',
-    '2px',
-  );
+  await expect(
+    page.locator('.astryx-table-scroll-wrapper tbody tr').nth(1),
+  ).toHaveCSS('border-bottom-width', '2px');
   for (const left of [0, 150]) {
     await scrollTo(page, left);
     const {pinned, unpinned} = await dividerPixels(page, 1);

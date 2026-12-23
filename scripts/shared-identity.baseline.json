@@ -185,26 +185,6 @@
       "status": "allowed",
       "reason": "The attach and the scroll calls run in the same copy; the paging value is shared."
     },
-    "packages/core/src/Table/glidingDivider.ts:inlineBoxOf": {
-      "status": "allowed",
-      "reason": "Keyed by cells of one table's moving rows; only that table's row-expansion plugin marks them, so its overlapping glides share one copy's maps. A per-copy cache of the cells' own inline values; it changes no result."
-    },
-    "packages/core/src/Table/glidingDivider.ts:inlineColorOf": {
-      "status": "allowed",
-      "reason": "Keyed by rows of one table; only that table's row-expansion plugin marks them, so its overlapping glides share one copy's maps."
-    },
-    "packages/core/src/Table/glidingDivider.ts:inlineTopOf": {
-      "status": "allowed",
-      "reason": "Keyed by rows of one table; only that table's row-expansion plugin marks them, so its overlapping glides share one copy's maps."
-    },
-    "packages/core/src/Table/glidingDivider.ts:markedBy": {
-      "status": "allowed",
-      "reason": "Keyed by rows of one table; only that table's row-expansion plugin marks them, so its overlapping glides share one copy's maps."
-    },
-    "packages/core/src/Table/glidingDivider.ts:sourcesOf": {
-      "status": "allowed",
-      "reason": "Keyed by rows of one table; only that table's row-expansion plugin marks them, so its overlapping glides share one copy's maps."
-    },
     "packages/core/src/Table/plugins/groupedRows/useTableGroupedRows.tsx:GROUP_HEADER": {
       "status": "open",
       "group": "triage"

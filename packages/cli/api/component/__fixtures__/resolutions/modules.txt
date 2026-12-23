@@ -133,7 +133,6 @@ gestureCounter gestureCounter Layer/Layer.doc.mjs Layer/gestureCounter.ts
 getInitialFocusDate getInitialFocusDate Calendar/Calendar.doc.mjs Calendar/getInitialFocusDate.ts
 getLocaleDirection getLocaleDirection i18n/InternationalizationProvider.doc.mjs i18n/getLocaleDirection.ts
 getWeekdayHeaderNames getWeekdayHeaderNames Calendar/Calendar.doc.mjs Calendar/getWeekdayHeaderNames.ts
-glidingDivider glidingDivider Table/Table.doc.mjs Table/glidingDivider.ts
 globalIconRegistry globalIconRegistry Icon/Icon.doc.mjs Icon/globalIconRegistry.tsx
 grammar grammar CodeBlock/CodeBlock.doc.mjs CodeBlock/grammar.ts
 graphql graphql CodeBlock/CodeBlock.doc.mjs CodeBlock/languages/graphql.ts
@@ -202,7 +201,6 @@ resolve resolve i18n/InternationalizationProvider.doc.mjs i18n/resolve.ts
 resolveDateTimeRangePart resolveDateTimeRangePart PowerSearch/PowerSearch.doc.mjs PowerSearch/resolveDateTimeRangePart.ts
 resolveOperatorLabel resolveOperatorLabel PowerSearch/PowerSearch.doc.mjs PowerSearch/resolveOperatorLabel.ts
 resolveThemeValues resolveThemeValues theme/MediaTheme.doc.mjs theme/resolveThemeValues.ts
-rowDivider rowDivider Table/Table.doc.mjs Table/rowDivider.ts
 ruby ruby CodeBlock/CodeBlock.doc.mjs CodeBlock/languages/ruby.ts
 scrollGeometry scrollGeometry hooks/useAnimatedLayout.doc.mjs hooks/scrollGeometry.ts
 scrollKeyboardDelegation scrollKeyboardDelegation hooks/useAnimatedLayout.doc.mjs hooks/scrollKeyboardDelegation.ts

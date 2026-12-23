@@ -18,11 +18,6 @@
   "packages/core/src/CodeBlock/highlightStyles.ts": [
     "data-astryx-highlight-styles"
   ],
-  "packages/core/src/ComplexSelector/ComplexSelector.tsx": [
-    "data-astryx-press",
-    "data-astryx-press",
-    "data-astryx-press"
-  ],
   "packages/core/src/DateInput/nativeDateSegments.ts": [
     "data-astryx-date-probe"
   ],
@@ -39,12 +34,6 @@
     "data-astryx-input-group-item",
     "data-astryx-input-group-item"
   ],
-  "packages/core/src/MultiSelector/MultiSelector.tsx": [
-    "data-astryx-press",
-    "data-astryx-press",
-    "data-astryx-press",
-    "data-astryx-press"
-  ],
   "packages/core/src/NavItem/navItemStyles.stylex.ts": [
     "data-astryx-press",
     "data-astryx-press"
@@ -60,12 +49,6 @@
     "data-astryx-press",
     "data-astryx-press"
   ],
-  "packages/core/src/Selector/Selector.tsx": [
-    "data-astryx-press",
-    "data-astryx-press",
-    "data-astryx-press",
-    "data-astryx-press"
-  ],
   "packages/core/src/Switch/Switch.tsx": [
     "data-astryx-press",
     "data-astryx-press"
@@ -74,16 +57,7 @@
     "data-astryx-press",
     "data-astryx-press"
   ],
-  "packages/core/src/Table/glidingDivider.ts": [
-    "data-astryx-cell-gliding",
-    "data-astryx-cell-gliding",
-    "data-astryx-cell-gliding",
-    "data-astryx-row-gliding",
-    "data-astryx-row-gliding",
-    "data-astryx-table-pinned"
-  ],
   "packages/core/src/Table/plugins/stickyColumns/useTableStickyColumns.tsx": [
-    "data-astryx-cell-gliding",
     "data-astryx-table-pinned"
   ],
   "packages/core/src/Thumbnail/Thumbnail.tsx": [
