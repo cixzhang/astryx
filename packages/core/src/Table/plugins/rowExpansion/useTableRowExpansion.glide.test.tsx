@@ -5,9 +5,8 @@
  * @input useTableRowExpansion with and without an `animatedLayout` handle, a
  *   stubbed layout, recorded Web Animations
  * @output Verifies that opening a row's panel glides the rows after it with
- *   a handle (the chevron on the same motion), changes nothing without one,
- *   and that a gliding row is marked for its moving divider only while it
- *   moves (`spec:AST-105` FR1, FR2)
+ *   a handle (the chevron on the same motion) and changes nothing without one
+ *   (`spec:AST-105` FR1, FR2)
  * @position Table row-expansion adoption of the size-change module
  */
 
@@ -20,7 +19,6 @@ import {pixel} from '../../columnUtils';
 import type {TableColumn} from '../../types';
 import {useTableRowExpansion} from './useTableRowExpansion';
 import {useAnimatedLayout} from '../../../hooks/useAnimatedLayout';
-import {markGlidingRows, rowEdge} from '../../glidingDivider';
 
 type Row = {id: string; name: string};
 const rows: Row[] = [
@@ -177,7 +175,7 @@ describe('useTableRowExpansion adopts animatedLayout (spec:AST-105 FR1, FR2)', (
 });
 
 describe('an open panel carries its row divider (Table FR14)', () => {
-  it("takes the row's own cell border, a theme's or an app's, and the row's own border where it wins", async () => {
+  it("takes the row's own cell border, a theme's or an app's", async () => {
     const user = userEvent.setup();
     render(<ExpandableTable withHandle={false} />);
     const row = document.querySelector<HTMLElement>(
@@ -193,7 +191,7 @@ describe('an open panel carries its row divider (Table FR14)', () => {
       'tr[data-expansion-panel] > td',
     )!;
     // The panel keeps its own width (a value, not inherited from any panel
-    // around it) while the row's own border does not win.
+    // around it) while the row's cells keep the token's.
     expect(panel.style.getPropertyValue('--_table-panel-divider-width')).toBe(
       'initial',
     );
@@ -203,9 +201,11 @@ describe('an open panel carries its row divider (Table FR14)', () => {
     expect(panel.style.getPropertyValue('--_table-panel-divider-style')).toBe(
       'dashed',
     );
-    // An app's own border on the row wins the collapse when it is wider;
-    // the next commit (opening another row) reads it.
-    row.style.borderBottom = '3px solid rgb(0, 0, 255)';
+    // A wider border on the row's cells is carried whole; the next commit
+    // (opening another row) reads it.
+    for (const cell of row.querySelectorAll('td')) {
+      cell.style.borderBottom = '3px solid rgb(0, 0, 255)';
+    }
     await user.click(screen.getAllByRole('button', {name: /expand/i})[0]);
     expect(panel.style.getPropertyValue('--_table-panel-divider-width')).toBe(
       '3px',
@@ -213,77 +213,5 @@ describe('an open panel carries its row divider (Table FR14)', () => {
     expect(panel.style.getPropertyValue('--_table-panel-divider-color')).toBe(
       'rgb(0, 0, 255)',
     );
-  });
-});
-
-describe('markGlidingRows', () => {
-  it('marks the moving rows and carries their divider while they move, and clears both after', async () => {
-    const body = document.createElement('tbody');
-    // Each row: a pinned cell, then two that scroll with it.
-    const rows = [0, 1, 2, 3, 4].map(() => {
-      const row = document.createElement('tr');
-      const pinned = document.createElement('td');
-      pinned.setAttribute('data-astryx-table-pinned', '');
-      row.append(
-        pinned,
-        document.createElement('td'),
-        document.createElement('td'),
-      );
-      body.append(row);
-      return row;
-    });
-    // A table nested in a moving row keeps its own dividers.
-    const nested = document.createElement('table');
-    nested.innerHTML = '<tbody><tr><td></td></tr></tbody>';
-    rows[2].cells[1].append(nested);
-    const cellMarks = (row: HTMLTableRowElement) =>
-      [...row.cells].map(cell => cell.getAttribute('data-astryx-cell-gliding'));
-    document.body.append(body);
-    let finish = () => {};
-    const glide = {
-      finished: new Promise<void>(resolve => {
-        finish = resolve;
-      }),
-    } as unknown as Animation;
-    // The change is row 1; rows 2 and 3 glide, row 4 is still.
-    const moving = new Set([rows[2], rows[3]]);
-    const glideOf = (element: Element) =>
-      moving.has(element as HTMLTableRowElement) ? glide : null;
-
-    const edges = new Map(rows.map(row => [row, rowEdge(row)!] as const));
-    const done = markGlidingRows(rows[1], edges, null, glideOf);
-    expect(
-      rows.map(row => row.hasAttribute('data-astryx-row-gliding')),
-    ).toEqual([false, false, true, true, false]);
-    expect(rows[2].style.getPropertyValue('--_table-row-glide-width')).toBe(
-      '0px',
-    );
-    // Each cell that scrolls draws its part of the line, positioned against
-    // the cell, not the row; the pinned one draws its own; the nested table's
-    // cell is not marked.
-    expect(cellMarks(rows[2])).toEqual(['', 'line', 'line']);
-    for (const cell of [rows[2].cells[1], rows[2].cells[2]]) {
-      expect(cell.style.position).toBe('relative');
-      expect(cell.style.overflowX).toBe('clip');
-      expect(cell.style.overflowY).toBe('visible');
-    }
-    expect(cellMarks(rows[4])).toEqual([null, null, null]);
-    expect(
-      nested.querySelector('td')?.hasAttribute('data-astryx-cell-gliding'),
-    ).toBe(false);
-
-    finish();
-    await done;
-    expect(rows.some(row => row.hasAttribute('data-astryx-row-gliding'))).toBe(
-      false,
-    );
-    expect(rows[2].style.getPropertyValue('--_table-row-glide-width')).toBe('');
-    expect(cellMarks(rows[2])).toEqual([null, null, null]);
-    for (const cell of [rows[2].cells[1], rows[2].cells[2]]) {
-      expect(cell.style.position).toBe('');
-      expect(cell.style.overflowX).toBe('');
-      expect(cell.style.overflowY).toBe('');
-    }
-    body.remove();
   });
 });

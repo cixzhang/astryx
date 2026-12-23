@@ -270,7 +270,7 @@ test('a fine pointer keeps the header row heights', async ({browser}) => {
         document.querySelectorAll<HTMLElement>('#storybook-root thead tr'),
       ).map(row => Math.round(row.getBoundingClientRect().height * 10) / 10),
     );
-    expect(heights).toEqual([28.5, 36.5, 44.5]);
+    expect(heights).toEqual([29, 37, 45]);
   } finally {
     await close();
   }

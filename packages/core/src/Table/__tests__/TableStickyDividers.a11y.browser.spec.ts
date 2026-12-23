@@ -6,13 +6,13 @@
  * @input Built TableStickyColumns stories in real Chromium and WebKit
  * @output Browser evidence that a pinned column draws each row's divider
  *   itself: the line under it moves with it, matches the row's own divider,
- *   and carries a theme's divider color and an app's row border
+ *   and shows a theme's divider color and an app's border on the row's cells
  * @position Regression proof for the sticky-columns plugin's pinned dividers
  *
- * With collapsed borders the table paints every border at its cell's static
- * place. A sticky cell moves and its border does not, so the line under a
- * pinned column used to be whichever scrolled cell's border passed beneath it,
- * and was missing where that cell had none.
+ * The table's borders are separate, so each cell paints its own and a pinned
+ * cell's moves with it. A collapsed border is painted at its cell's static
+ * place instead: the line under a pinned column would be whichever scrolled
+ * cell's border passes beneath it, and missing where that cell has none.
  */
 
 import {expect, test, type Page} from '@astryxdesign/a11y-spec/playwright';
@@ -116,13 +116,12 @@ async function dividerPixels(
 }
 
 /**
- * WebKit paints a translucent collapsed border twice, so a token divider
- * shows darker across the row than its colour; a pinned cell draws the
- * token's true colour once. The pixel comparisons against the row's own
- * divider at the token colour hold in Chromium only.
+ * WebKit painted a translucent collapsed border twice, so these comparisons
+ * at the token colour did not hold there. The borders are separate now; nobody
+ * has run the comparisons in WebKit since.
  */
-const WEBKIT_DOUBLE_PAINT =
-  'WebKit paints translucent collapsed borders twice; the pinned divider draws the token once';
+const WEBKIT_UNCHECKED =
+  'skipped for WebKit double-painting collapsed borders; not yet checked there with separate borders';
 
 const near = (a: Rgb, b: Rgb, tolerance = 6) =>
   a.every((channel, i) => Math.abs(channel - b[i]) <= tolerance);
@@ -139,7 +138,7 @@ test('the divider under a pinned cell matches its row, at rest and scrolled', as
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   await mount(page, 'pin-start');
   for (const left of [0, 150]) {
     await scrollTo(page, left);
@@ -160,7 +159,7 @@ test('a pinned cell keeps its divider where the cell scrolled beneath it has non
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   await mount(page, 'pin-start');
   await scrollTo(page, 150);
   const before = await dividerPixels(page, 1);
@@ -180,7 +179,7 @@ test('a pinned cell keeps its divider where the cell scrolled beneath it has non
   expect(sameColumn(after.pinned, before.pinned)).toBe(true);
 });
 
-test("a theme's divider color and an app's row border carry over to the pinned cells", async ({
+test("a theme's divider color and an app's border on a row's cells show on the pinned cells", async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers');
@@ -196,10 +195,9 @@ test("a theme's divider color and an app's row border carry over to the pinned c
     expect(blue[2], `themed at ${left}px is blue`).toBeGreaterThan(
       blue[0] + 60,
     );
-    // Row 2: the app's red row border wins the collapse; the pinned cell
-    // draws it too.
-    // Every pixel of the column: a pinned line of the theme's blue over the
-    // app's red (the row's border not carried) fails here.
+    // Row 2: the app's red border on the row's cells, the pinned one included.
+    // Every pixel of the column: a pinned line of the theme's blue beside the
+    // app's red fails here.
     const app = await dividerPixels(page, 1);
     expect(sameColumn(app.pinned, app.unpinned, 24), `app at ${left}px`).toBe(
       true,
@@ -255,28 +253,21 @@ test("an app's :hover rule on the cells reaches the pinned cell in CSS", async (
   }
 });
 
-test('a pinned cell stops carrying a border once its own wins again', async ({
+test('a pinned cell shows the theme divider again once an app border goes', async ({
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   await mount(page, 'pinned-dividers-live');
   await page.getByRole('button', {name: 'Add columns'}).click();
   const highlight = page.getByRole('button', {name: 'Highlight'});
   await highlight.click();
   await highlight.click();
-  const pinnedCell = page
-    .locator('.astryx-table-scroll-wrapper tbody tr')
-    .nth(2)
-    .locator('td')
-    .first();
-  // Nothing carried: the token (and a later theme change) reaches it in CSS.
-  await expect(pinnedCell).toHaveAttribute('data-astryx-table-pinned', '');
   const {pinned, unpinned} = await dividerPixels(page, 2);
   expect(sameColumn(pinned, unpinned)).toBe(true);
 });
 
-test("the next row's wider top border wins under the pinned cell too", async ({
+test("a top border on the next row's cells shows across the pinned column too", async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers-live');
@@ -291,7 +282,7 @@ test("the next row's wider top border wins under the pinned cell too", async ({
   }
 });
 
-test('a row border recoloured by CSS state alone (tr:hover) reaches the pinned cell', async ({
+test('a border recoloured by row state in CSS alone (tr:hover > td) reaches the pinned cell', async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers-live');
@@ -313,7 +304,7 @@ test('a row border recoloured by CSS state alone (tr:hover) reaches the pinned c
   }
 });
 
-test("the first body row's wider top border wins under the pinned header too", async ({
+test("a top border on the first body row's cells shows under the pinned header too", async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers-live');
@@ -329,21 +320,17 @@ test("the first body row's wider top border wins under the pinned header too", a
   }
 });
 
-test('a carried border follows an operating-system switch between light and dark', async ({
+test('a token border follows an operating-system switch between light and dark', async ({
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   // The story's table sits in a `system`-mode Theme.
   await page.emulateMedia({colorScheme: 'light'});
   await mount(page, 'pinned-dividers-live');
   await page.getByRole('button', {name: 'Add columns'}).click();
-  // The third row's wider top border, in the border token: the pinned cells
-  // above it carry its colour as values, which the mode watch reads again.
+  // The third row's cells take a wider top border, in the border token.
   await page.getByRole('button', {name: 'Token top border'}).click();
-  // Let the resize read that follows the border land first, so the switch
-  // below is re-read by the mode watch alone.
-  await page.waitForTimeout(200);
   await page.emulateMedia({colorScheme: 'dark'});
   for (const left of [0, 150]) {
     await scrollTo(page, left);
@@ -397,38 +384,37 @@ test("an open panel's divider follows an operating-system switch between light a
     .toBe(true);
 });
 
-test("a carried border follows a theme switched at the same mode between the hooks' owner and the table", async ({
+test("a token border follows a theme switched at the same mode between the hooks' owner and the table", async ({
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   await page.emulateMedia({colorScheme: 'light'});
   await mount(page, 'pinned-dividers-live');
   await page.getByRole('button', {name: 'Add columns'}).click();
   await page.getByRole('button', {name: 'Token top border'}).click();
-  await page.waitForTimeout(200);
+  // The two themes' border tokens are a few levels apart in pixels, so the
+  // computed colours of the third row's cells are compared.
+  const colours = async () =>
+    page.evaluate(() => {
+      const row = document.querySelectorAll<HTMLTableRowElement>(
+        '.astryx-table-scroll-wrapper tbody tr',
+      )[2];
+      const pinned = row.querySelector('[data-astryx-table-pinned]');
+      const scrolling = row.querySelector('td:not([data-astryx-table-pinned])');
+      return [pinned, scrolling].map(cell =>
+        cell == null ? '' : getComputedStyle(cell).borderTopColor,
+      );
+    });
+  const [before] = await colours();
   // Another theme in the same mode, from the Theme around the table: the
   // component that calls the hooks does not re-render.
   await page.getByRole('button', {name: 'Theme stone'}).click();
-  // The two themes' border tokens are a few levels apart in pixels, so the
-  // pinned divider's computed colour is compared with the border it carries.
   await expect
-    .poll(async () =>
-      page.evaluate(() => {
-        const row = document.querySelectorAll<HTMLTableRowElement>(
-          '.astryx-table-scroll-wrapper tbody tr',
-        );
-        const pinned = row[1]?.querySelector('[data-astryx-table-pinned]');
-        const below = row[2]?.cells[row[2].cells.length - 2];
-        if (pinned == null || below == null) {
-          return false;
-        }
-        return (
-          getComputedStyle(pinned, '::before').borderBottomColor ===
-          getComputedStyle(below).borderTopColor
-        );
-      }),
-    )
+    .poll(async () => {
+      const [pinned, scrolling] = await colours();
+      return pinned === scrolling && pinned !== '' && pinned !== before;
+    })
     .toBe(true);
 });
 
@@ -463,16 +449,15 @@ test("an open panel's carried override follows an operating-system switch betwee
     .toBe(true);
 });
 
-test("a carried border follows a Theme switched between the hooks' owner and the table", async ({
+test("a token border follows a Theme switched between the hooks' owner and the table", async ({
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', WEBKIT_DOUBLE_PAINT);
+  test.skip(browserName === 'webkit', WEBKIT_UNCHECKED);
   await page.emulateMedia({colorScheme: 'light'});
   await mount(page, 'pinned-dividers-live');
   await page.getByRole('button', {name: 'Add columns'}).click();
-  // The third row's wider top border, in the border token: the pinned cells
-  // above it carry its colour as values, which the mode watch reads again.
+  // The third row's cells take a wider top border, in the border token.
   await page.getByRole('button', {name: 'Token top border'}).click();
   // The Theme around the table switches on its own state: the component
   // that calls the hooks does not re-render.
@@ -488,7 +473,7 @@ test("a carried border follows a Theme switched between the hooks' owner and the
   }
 });
 
-test("a table revealed from state below the hooks' owner carries a winning row border", async ({
+test("a table revealed from state below the hooks' owner shows a border on a row's cells", async ({
   page,
 }) => {
   await page.goto(
@@ -508,7 +493,7 @@ test("a table revealed from state below the hooks' owner carries a winning row b
   }
 });
 
-test("a row border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
+test("a cell border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
   page,
 }) => {
   await page.goto(
@@ -529,32 +514,73 @@ test("a row border recoloured without re-rendering the hooks' owner stays whole 
   }
 });
 
-test("a cell border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
+test('a border on a row itself is not drawn, under the pinned column or past it', async ({
   page,
 }) => {
   await page.goto(
     `${storybook.origin}/iframe.html?id=core-tablestickycolumns--pinned-dividers-revealed&viewMode=story`,
   );
-  // The border is on the cells when the table first reads it, so the pinned
-  // cells carry its width alone; the recolour then reaches them in CSS.
-  await page.getByRole('button', {name: 'Border on cells'}).click();
+  await page.getByRole('button', {name: 'Border on row'}).click();
   await page.getByRole('button', {name: 'Show table'}).click();
   await expect(page.locator('.astryx-table-scroll-wrapper')).toBeVisible();
-  await expect(
-    page
-      .locator('tbody tr:has(> [data-astryx-table-pinned])')
-      .nth(1)
-      .locator('> [data-astryx-table-pinned]'),
-  ).toHaveAttribute('data-astryx-table-pinned', 'width');
-  await page.getByRole('button', {name: 'Recolour row'}).click();
+  // The rule applies, so what follows is about what the table draws.
+  await expect(page.locator('tbody tr').nth(1)).toHaveCSS(
+    'border-bottom-width',
+    '2px',
+  );
   for (const left of [0, 150]) {
     await scrollTo(page, left);
-    await expect
-      .poll(async () => {
-        const {pinned, unpinned} = await dividerPixels(page, 1);
-        const green = darkest(pinned);
-        return sameColumn(pinned, unpinned, 24) && green[1] > green[0] + 60;
-      }, `at ${left}px`)
-      .toBe(true);
+    const {pinned, unpinned} = await dividerPixels(page, 1);
+    for (const [where, column] of [
+      ['pinned', pinned],
+      ['unpinned', unpinned],
+    ] as const) {
+      const line = darkest(column);
+      // The theme's own gray divider, not the row's red.
+      expect(line[0], `${where} at ${left}px is drawn`).toBeLessThan(250);
+      expect(line[0] - line[2], `${where} at ${left}px`).toBeLessThan(30);
+    }
+  }
+});
+
+test("with column lines too, a pinned cell's own line stays at its edge while scrolled", async ({
+  page,
+}) => {
+  await page.goto(
+    `${storybook.origin}/iframe.html?id=core-tablerowexpansion--gliding-rows&viewMode=story&args=dividers:grid`,
+  );
+  await expect(page.locator('.astryx-table-scroll-wrapper')).toBeVisible();
+  // The edge shadow would darken the same pixels.
+  await page.addStyleTag({
+    content: '[data-astryx-table-pinned]::after { display: none !important; }',
+  });
+  for (const left of [0, 150]) {
+    await scrollTo(page, left);
+    const clip = await page.evaluate(() => {
+      const row = document.querySelectorAll(
+        '.astryx-table-scroll-wrapper tbody tr',
+      )[1];
+      const cells = row.querySelectorAll('[data-astryx-table-pinned]');
+      const box = cells[cells.length - 1].getBoundingClientRect();
+      return {x: Math.round(box.right) - 2, y: Math.round(box.top) + 4};
+    });
+    const shot = await page.screenshot({
+      clip: {...clip, width: 2, height: 1},
+      scale: 'css',
+    });
+    const reds = await page.evaluate(async b64 => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${b64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d');
+      context?.drawImage(image, 0, 0);
+      const data = context?.getImageData(0, 0, image.width, 1).data ?? [];
+      return [data[0], data[4]];
+    }, shot.toString('base64'));
+    // The surface, then the line on the cell's last pixel.
+    expect(reds[1], `at ${left}px`).toBeLessThan(reds[0] - 8);
   }
 });

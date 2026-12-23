@@ -425,11 +425,15 @@ describe('useTableStickyColumns', () => {
       },
     );
 
-    it('measures the shadows in each commit after a commit mounts a new table in the same scroll container', () => {
+    it('measures the shadows at the resize notification, not in a commit, after a commit mounts a new table in the same scroll container', () => {
       const observed = new Set<Element>();
+      const callbacks: ((entries: ResizeObserverEntry[]) => void)[] = [];
       vi.stubGlobal(
         'ResizeObserver',
         class {
+          constructor(callback: (entries: ResizeObserverEntry[]) => void) {
+            callbacks.push(callback);
+          }
           observe(target: Element) {
             observed.add(target);
           }
@@ -482,12 +486,16 @@ describe('useTableStickyColumns', () => {
         wrapper,
       );
       expect(second).not.toBe(first);
+      expect(reads).not.toHaveBeenCalled();
+
+      // The old table left, so the browser sends a notification: it measures
+      // the shadows and moves the watch to the new table.
+      for (const callback of callbacks) {
+        callback([]);
+      }
       expect(reads).toHaveBeenCalled();
-      reads.mockClear();
-      rerender(<Harness isWindowed tick={3} />);
-      // The new table is not observed, so each commit measures again.
-      expect(second != null && observed.has(second)).toBe(false);
-      expect(reads).toHaveBeenCalled();
+      expect(second != null && observed.has(second)).toBe(true);
+      expect(first != null && observed.has(first)).toBe(false);
     });
 
     it('measures the shadows at the resize notification when a component below the owner mounts a new table', () => {

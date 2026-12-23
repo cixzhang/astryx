@@ -92,8 +92,8 @@ const STRUCTURAL_VARS = new Set([
   // sticky-columns plugin: opaque backdrop (overridable) + the row overlay it
   // replays on pinned cells. Structural/runtime, not themeable design tokens.
   '--table-sticky-background',
-  // The width a cell's row divider draws (0 on the last row), which a pinned
-  // cell's or a detail panel's own divider reads (Table/rowDivider.ts).
+  // The width a cell's row divider draws (0 on the last row), which the row
+  // overlay a pinned cell paints under it reads (Table/TableCell.tsx).
   // Private runtime plumbing, never authored by a theme.
   '--_table-row-divider-width',
   // A header cell's inline inset, the room its content may grow into before
@@ -108,12 +108,6 @@ const STRUCTURAL_VARS = new Set([
   // Private runtime plumbing, never authored by a theme.
   '--_nested-press-paint',
   '--_nested-press-rest',
-  // A gliding row's divider, carried on the row for the glide
-  // (Table/glidingDivider.ts). Private runtime plumbing.
-  '--_table-row-glide-width',
-  '--_table-row-glide-style',
-  '--_table-row-glide-color',
-  '--_table-row-glide-offset',
   // The word-break a wrap cell takes for its table's layout (Table/BaseTable.tsx,
   // Table/table.stylex.ts). Private runtime plumbing, never authored by a theme.
   '--_table-cell-word-break',

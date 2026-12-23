@@ -149,8 +149,8 @@ export const PinStart: Story = {
 /**
  * A pinned column draws each row's divider itself, so the line under it moves
  * with the column. A theme's border color (`--color-border`, set on the
- * wrapper here) and an app's own `border-bottom` on a row (the second row)
- * both carry over to the pinned cells.
+ * wrapper here) and an app's own `border-bottom` on a row's cells (the second
+ * row) both show on the pinned cells.
  */
 export const PinnedDividers: Story = {
   render: () => {
@@ -164,11 +164,11 @@ export const PinnedDividers: Story = {
             '--color-border': 'rgb(37, 99, 235)',
           } as React.CSSProperties
         }>
-        <style>{`[data-testid="pinned-dividers"] tbody tr:nth-child(2) { border-bottom: 2px solid rgb(220, 38, 38); }`}</style>
+        <style>{`[data-testid="pinned-dividers"] tbody tr:nth-child(2) > td { border-bottom: 2px solid rgb(220, 38, 38); }`}</style>
         <p style={note}>
           A blue theme border color on every row and an app&apos;s red 2 px
-          border on the second row, both on the pinned Name column as you
-          scroll.
+          border on the second row&apos;s cells, both on the pinned Name column
+          as you scroll.
         </p>
         <Table
           data={employees}
@@ -211,14 +211,13 @@ function ThemeAroundTable({children}: {children: React.ReactNode}) {
  * shadows follow columns added without a resize. Hovering a row turns its
  * line purple (an app's `:hover` rule on the cells); "Highlight" sets the
  * third row's border through React state; "Thick top" gives the fourth row a
- * 3 px top border, which wins the collapse over the third row's bottom; "Row
- * borders" draws an app's 2 px blue border on the rows that turns red on
- * hover (`tr:hover`); "First row top" gives the first body row a 3 px top
- * border, which wins over the header's bottom; "Token top border" gives the
- * third row a 3 px top border in the theme's border token, which the pinned
- * cells above it carry as values and which follows a light/dark switch (the
- * table sits in a `system`-mode Theme); "Add columns" widens the table inside
- * the same wrapper.
+ * 3 px top border on its cells, drawn below the third row's own divider; "Row
+ * borders" draws an app's 2 px blue border on every row's cells that turns red
+ * when the row is hovered (`tr:hover > td`); "First row top" gives the first
+ * body row's cells a 3 px top border, below the header's divider; "Token top
+ * border" gives the third row's cells a 3 px top border in the theme's border
+ * token, which follows a light/dark switch (the table sits in a `system`-mode
+ * Theme); "Add columns" widens the table inside the same wrapper.
  */
 export const PinnedDividersLive: Story = {
   render: () => {
@@ -244,7 +243,7 @@ export const PinnedDividersLive: Story = {
           <style>{`[data-testid="pinned-dividers-live"] tbody tr:nth-child(3) td { border-bottom: 2px solid rgb(22, 163, 74); }`}</style>
         )}
         {hasRowBorders && (
-          <style>{`[data-testid="pinned-dividers-live"] tbody tr { border-bottom: 2px solid rgb(37, 99, 235); } [data-testid="pinned-dividers-live"] tbody tr:hover { border-bottom-color: rgb(220, 38, 38); }`}</style>
+          <style>{`[data-testid="pinned-dividers-live"] tbody tr > td { border-bottom: 2px solid rgb(37, 99, 235); } [data-testid="pinned-dividers-live"] tbody tr:hover > td { border-bottom-color: rgb(220, 38, 38); }`}</style>
         )}
         {hasTokenTop && (
           <style>{`[data-testid="pinned-dividers-live"] tbody tr:nth-child(3) td { border-top: 3px solid var(--color-border); }`}</style>
@@ -298,26 +297,27 @@ export const PinnedDividersLive: Story = {
 /**
  * The table appears from state below the component that calls the hooks
  * ("Show table"), the way a tab or a disclosure shows one: the pinned cells
- * still carry the app's red 2 px border on the second row, and follow it when
- * "Recolour row" turns it green from that same component; "Border on cells"
- * moves that border from the row onto its cells.
+ * show the app's red 2 px border on the second row's cells, and follow it when
+ * "Recolour row" turns it green from that same component; "Border on row"
+ * moves that border from the cells onto the row itself, where the table draws
+ * none.
  */
 function RevealBelowOwner({children}: {children: React.ReactNode}) {
   const [isShown, setIsShown] = useState(false);
   const [isGreen, setIsGreen] = useState(false);
-  const [isOnCells, setIsOnCells] = useState(false);
+  const [isOnRow, setIsOnRow] = useState(false);
   return (
     <div
       data-row-color={isGreen ? 'green' : 'red'}
-      data-border-on={isOnCells ? 'cells' : 'row'}>
+      data-border-on={isOnRow ? 'row' : 'cells'}>
       <button type="button" onClick={() => setIsShown(on => !on)}>
         Show table
       </button>
       <button type="button" onClick={() => setIsGreen(on => !on)}>
         Recolour row
       </button>
-      <button type="button" onClick={() => setIsOnCells(on => !on)}>
-        Border on cells
+      <button type="button" onClick={() => setIsOnRow(on => !on)}>
+        Border on row
       </button>
       {isShown && children}
     </div>
@@ -329,7 +329,7 @@ export const PinnedDividersRevealed: Story = {
     const sticky = useTableStickyColumns<Employee>({startKeys: ['name']});
     return (
       <div data-testid="pinned-dividers-revealed" style={{maxWidth: 720}}>
-        <style>{`[data-testid="pinned-dividers-revealed"] tbody tr:nth-child(2) { border-bottom: 2px solid rgb(220, 38, 38); } [data-testid="pinned-dividers-revealed"] [data-row-color="green"] tbody tr:nth-child(2) { border-bottom-color: rgb(22, 163, 74); } [data-testid="pinned-dividers-revealed"] [data-border-on="cells"] tbody tr:nth-child(2) { border-bottom: 0; } [data-testid="pinned-dividers-revealed"] [data-border-on="cells"] tbody tr:nth-child(2) > td { border-bottom: 2px solid rgb(220, 38, 38); } [data-testid="pinned-dividers-revealed"] [data-border-on="cells"][data-row-color="green"] tbody tr:nth-child(2) > td { border-bottom-color: rgb(22, 163, 74); }`}</style>
+        <style>{`[data-testid="pinned-dividers-revealed"] { --row-line: rgb(220, 38, 38); } [data-testid="pinned-dividers-revealed"] [data-row-color="green"] { --row-line: rgb(22, 163, 74); } [data-testid="pinned-dividers-revealed"] [data-border-on="cells"] tbody tr:nth-child(2) > td { border-bottom: 2px solid var(--row-line); } [data-testid="pinned-dividers-revealed"] [data-border-on="row"] tbody tr:nth-child(2) { border-bottom: 2px solid var(--row-line); }`}</style>
         <RevealBelowOwner>
           <Table
             data={employees}

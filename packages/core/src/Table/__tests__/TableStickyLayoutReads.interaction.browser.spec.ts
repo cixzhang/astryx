@@ -7,7 +7,8 @@
  *   calls the hooks and changes that component's layout outside the table
  * @output Proof that a commit of the hooks' owner lays out nothing inside the
  *   commit: no layout runs inside the click or the commit after it, and the
- *   edge shadows keep their values
+ *   edge shadows keep their values; and that neither a commit nor a pointer
+ *   crossing the rows reads the table's computed styles
  * @position Chromium trace check of `architecture:react-component-runtime`
  *   INV18 for the sticky-columns plugin; jsdom has no layout.
  */
@@ -96,4 +97,54 @@ test("a commit of the hooks' owner lays out nothing inside the commit", async ({
   expect(forced, 'layouts inside the click or its commit').toHaveLength(0);
   await expect(page.locator('output')).toHaveText('3');
   expect(await shadows()).toEqual(['0', '1']);
+});
+
+test("neither a commit nor a pointer crossing the rows reads the table's computed styles", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const read = window.getComputedStyle.bind(window);
+    const counts = {table: 0};
+    Object.assign(window, {styleReads: counts});
+    window.getComputedStyle = (element, pseudo) => {
+      if (element.closest('table') != null) {
+        counts.table += 1;
+      }
+      return read(element, pseudo);
+    };
+  });
+  await openStory(page, storybook(), STORY);
+  await page.getByRole('button', {name: 'Add columns'}).click();
+  await frames(page, 2);
+  const reads = async () =>
+    page.evaluate(
+      () =>
+        (window as unknown as {styleReads: {table: number}}).styleReads.table,
+    );
+  const start = await reads();
+  for (let commit = 0; commit < 3; commit += 1) {
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find(
+        candidate => candidate.textContent === 'Re-render',
+      );
+      button?.click();
+    });
+    await frames(page, 2);
+  }
+  await expect(page.locator('output')).toHaveText('3');
+  expect((await reads()) - start, 'in three commits').toBe(0);
+
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll('.astryx-table-scroll-wrapper tbody tr')]
+      .slice(0, 3)
+      .map(row => {
+        const box = row.getBoundingClientRect();
+        return {x: box.left + 300, y: box.top + box.height / 2};
+      }),
+  );
+  for (const {x, y} of boxes) {
+    await page.mouse.move(x, y);
+    await frames(page, 2);
+  }
+  expect((await reads()) - start, 'with the pointer over three rows').toBe(0);
 });

@@ -696,20 +696,6 @@ describe('useTableRowExpansion (detail panel)', () => {
       expect(cell.style.getPropertyValue('--_table-panel-divider-width')).toBe(
         '3px',
       );
-      fireEvent.click(screen.getAllByRole('button', {name: /collapse/i})[1]);
-      for (const rowCell of row.cells) {
-        rowCell.style.borderBottomWidth = '';
-      }
-      // An app's wider border on the row itself wins; the next commit
-      // (opening another row) reads it.
-      row.style.borderBottom = '3px solid rgb(0, 0, 255)';
-      fireEvent.click(screen.getAllByRole('button', {name: /expand/i})[0]);
-      expect(cell.style.getPropertyValue('--_table-panel-divider-width')).toBe(
-        '3px',
-      );
-      expect(cell.style.getPropertyValue('--_table-panel-divider-color')).toBe(
-        'rgb(0, 0, 255)',
-      );
     });
 
     it('draws the panel divider under grid dividers too', () => {

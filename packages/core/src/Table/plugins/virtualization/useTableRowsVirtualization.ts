@@ -26,7 +26,7 @@ const TABLE_ROWS_WINDOWING: TableRowsWindowing = Object.freeze({
 
 export interface UseTableRowsVirtualizationConfig {
   /**
-   * Total body-row pitch, including padding and collapsed borders, in CSS
+   * Total body-row pitch, including padding and borders, in CSS
    * pixels. Rows never measure shorter. When every mounted row measures
    * taller, as with enlarged text, windowing uses the measured height.
    */

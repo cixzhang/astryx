@@ -10,7 +10,7 @@
  *   columns keep their widths, and an open panel draws its divider; without
  *   a handle the rows change at once
  * @position Regression proof for useTableRowExpansion's animatedLayout
- *   adoption and glidingDivider.ts
+ *   adoption
  */
 
 import {expect, test, type Page} from '@astryxdesign/a11y-spec/playwright';
@@ -312,12 +312,12 @@ test("a theme's divider and an app's override move with their rows, pinned cells
   }
 });
 
-test("an app's border on a row itself moves with the row, pinned cells included, and leaves nothing at its static place", async ({
+test("an app's border on one row's cells moves with the row, pinned cells included, and leaves nothing at its static place", async ({
   page,
 }) => {
   await mount(page, 'gliding-rows', '&args=rowBorder:!true');
   expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
-  // The green border is on the fourth order's row, which glides down: the
+  // The green border is on the fourth order's cells, which glide down: the
   // open panel sits above it, so it is the tbody's fifth row now.
   const {y, pinnedX, unpinnedX} = await rowBottom(page, 4);
   for (const [where, x] of [
@@ -371,7 +371,7 @@ async function greenRowsAt(page: Page, x: number): Promise<number[]> {
 }
 
 for (const [name, args] of [
-  ["a row's own 3 px border", '&args=rowBorder:!true'],
+  ["an app's 3 px border on a row's cells", '&args=rowBorder:!true'],
   ["a theme's 2 px divider", '&args=wideBorder:!true'],
 ] as const) {
   test(`${name} glides level across the pinned and scrolling cells`, async ({
@@ -424,20 +424,31 @@ test("with a column pinned to the end, a theme's 2 px divider still glides under
   expect(Math.max(...pinned)).toBe(Math.max(...unpinned));
 });
 
-for (const edge of ['tbody', 'top'] as const) {
-  test(`a divider the collapse takes from ${edge === 'tbody' ? "the body's bottom border" : "the next row's top border"} is drawn once while it glides`, async ({
-    page,
-  }) => {
-    await mount(page, 'gliding-rows', `&args=edgeBorder:${edge}`);
-    const {unpinnedX} = await rowBottom(page, 0);
-    expect((await greenRowsAt(page, unpinnedX)).length).toBeGreaterThan(0);
-    expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
-    const rows = await greenRowsAt(page, unpinnedX);
-    // One 3 px line, moving: none left at the static place.
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThanOrEqual(4);
-  });
-}
+test("a top border on the next row's cells is drawn once while it glides", async ({
+  page,
+}) => {
+  await mount(page, 'gliding-rows', '&args=edgeBorder:top');
+  const {unpinnedX} = await rowBottom(page, 0);
+  expect((await greenRowsAt(page, unpinnedX)).length).toBeGreaterThan(0);
+  expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
+  const rows = await greenRowsAt(page, unpinnedX);
+  // One 3 px line, moving: none left at the static place.
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.length).toBeLessThanOrEqual(4);
+});
+
+test('a border on the tbody itself is not drawn, at rest or mid-glide', async ({
+  page,
+}) => {
+  await mount(page, 'gliding-rows', '&args=edgeBorder:tbody');
+  const body = page.locator('.astryx-table-scroll-wrapper tbody').first();
+  // The rule applies, so what follows is about what the table draws.
+  await expect(body).toHaveCSS('border-bottom-width', '3px');
+  const {unpinnedX} = await rowBottom(page, 0);
+  expect(await greenRowsAt(page, unpinnedX)).toEqual([]);
+  expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
+  expect(await greenRowsAt(page, unpinnedX)).toEqual([]);
+});
 
 test('the chevron turns on the glide; column lines change at once, and Reduce Motion fades in place', async ({
   page,

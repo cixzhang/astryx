@@ -13,7 +13,7 @@ export const docs = {
       type: 'number',
       required: true,
       description:
-        'Total body-row pitch in CSS pixels, including existing density padding and collapsed borders. Must fit text and supported controls without reducing their size. When every row measures taller, as with enlarged text or zoom, the Table windows at the measured height and warns in development; rows of unequal height render every row.',
+        'Total body-row pitch in CSS pixels, including existing density padding and borders. Must fit text and supported controls without reducing their size. When every row measures taller, as with enlarged text or zoom, the Table windows at the measured height and warns in development; rows of unequal height render every row.',
     },
     {
       name: 'initialViewportHeight',
