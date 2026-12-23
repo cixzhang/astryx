@@ -871,8 +871,8 @@ Known verification gaps:
   Other private attributes still written at their sites include
   `data-astryx-popover-fallback-close` and DropdownMenu's
   `data-astryx-submenu-regions`, which Popover and DropdownMenuSubMenu also read
-  at runtime; `data-astryx-table-pinned` and `data-astryx-cell-gliding`, each
-  named in two files; `data-astryx-scrolling`, read but never written;
+  at runtime; `data-astryx-table-pinned`; `data-astryx-scrolling`, read but
+  never written;
   DropdownMenu's `data-astryx-submenu-host`; the Chat composer's
   `data-astryx-dictation-interim`; and RichText's
   `data-astryx-richtext-code-syntax`. No full inventory exists yet. Each
