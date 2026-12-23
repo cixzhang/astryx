@@ -24,6 +24,7 @@ import {
   serveStorybook,
   type StaticServer,
 } from '@astryxdesign/a11y-spec/storybook';
+import {requireFrames} from '@astryxdesign/interaction-harness';
 
 let storybook: StaticServer | undefined;
 test.beforeAll(async () => {
@@ -85,6 +86,8 @@ async function mark(page: Page, text: string, id: string): Promise<void> {
 
 interface EdgeRideFrame {
   phase: string;
+  /** When the page read it, epoch ms. */
+  t: number;
   /** From the revealed content's shown bottom edge to the content after it. */
   gap: number;
   /** How much of the revealed content shows. */
@@ -239,12 +242,20 @@ async function edgeRide(
     const read = (phase: string) => {
       const element = content();
       if (element == null) {
+        // Gone: the frame still counts in the gaps between frames.
+        frames.push({
+          phase,
+          t: performance.timeOrigin + performance.now(),
+          gap: Number.NaN,
+          shown: 0,
+        });
         return;
       }
       const height = element.offsetHeight;
       const hidden = insetBottom(element);
       frames.push({
         phase,
+        t: performance.timeOrigin + performance.now(),
         gap: clockTop(next) - (clockTop(element) + height - hidden),
         shown:
           getComputedStyle(element).display === 'none' ? 0 : height - hidden,
@@ -269,18 +280,6 @@ async function edgeRide(
     const beyond = Math.max(0, openTop - closedTop - height);
     button.click();
     await settle();
-    // Open, then close again 120 ms into the reveal, as the page shows it
-    // then.
-    button.click();
-    for (let i = 0; i < 2; i++) {
-      await frame();
-      read('opening');
-    }
-    for (const animation of document.getAnimations()) {
-      animation.pause();
-      animation.currentTime = 120;
-    }
-    read('reversed');
     const clipOf = () => {
       const element = content();
       if (element == null) {
@@ -297,15 +296,54 @@ async function edgeRide(
           .at(-1) ?? slideOf(element)
       );
     };
-    const opening = clipOf();
+    // Until a click's change commits. A component commits in the click's
+    // microtasks, before any frame, or in a later task.
+    const committed = async (isDone: () => boolean) => {
+      for (let i = 0; i < 10 && !isDone(); i++) {
+        await new Promise<void>(resolve => {
+          queueMicrotask(resolve);
+        });
+      }
+      for (let i = 0; i < 50 && !isDone(); i++) {
+        await new Promise<void>(resolve => {
+          setTimeout(resolve, 0);
+        });
+      }
+    };
+    // Pauses `animations` `ms` into their motion: the page as it shows then,
+    // however far apart the browser draws its frames.
+    const seek = (animations: Animation[], ms: number) => {
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = ms;
+      }
+    };
+    // Open, then close again 120 ms into the reveal, as the page shows it
+    // then. The reveal is read at fixed times on its own clock as it commits,
+    // so a late frame cannot end it before these reads.
     button.click();
-    // Until the close commits (a component may commit its state in a later
-    // task), with every animation still paused where the close found it.
-    for (let i = 0; i < 50 && clipOf() === opening; i++) {
-      await new Promise<void>(resolve => {
-        setTimeout(resolve, 0);
-      });
+    await committed(() => clipOf() != null);
+    for (const ms of [20, 40, 60, 80, 100]) {
+      seek(document.getAnimations(), ms);
+      read('opening held');
     }
+    // Then the reveal plays on from there for two real frames. At its start
+    // a reveal shows nothing yet, so those frames would show no ride.
+    for (const animation of document.getAnimations()) {
+      animation.play();
+    }
+    for (let i = 0; i < 2; i++) {
+      await frame();
+      read(clipOf() == null ? 'opening ended' : 'opening');
+    }
+    seek(document.getAnimations(), 120);
+    read('reversed');
+    const opening = clipOf();
+    const before = new Set(document.getAnimations());
+    button.click();
+    // Until the close commits, with every animation still paused where the
+    // close found it.
+    await committed(() => clipOf() !== opening);
     const conceal = clipOf();
     const [start] =
       (conceal?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
@@ -317,6 +355,14 @@ async function edgeRide(
           (start.clipPath == null
             ? Math.max(0, -y(start.translate))
             : bottomOf(start.clipPath, startBox));
+    // The conceal held at fixed times too, then played from its start on
+    // real frames.
+    const concealing = document.getAnimations().filter(a => !before.has(a));
+    for (const ms of [20, 40, 60, 80, 100]) {
+      seek(concealing, ms);
+      read('closing held');
+    }
+    seek(concealing, 0);
     for (const animation of document.getAnimations()) {
       if (animation.playState === 'paused') {
         animation.play();
@@ -337,7 +383,6 @@ async function edgeRide(
  */
 function expectEdgeRide(result: EdgeRide): void {
   const shown = result.frames.filter(f => f.shown > 0.5);
-  expect(shown.length).toBeGreaterThan(8);
   expect(result.beyond).toBeLessThan(8);
   for (const f of shown) {
     const detail = JSON.stringify({
@@ -348,6 +393,28 @@ function expectEdgeRide(result: EdgeRide): void {
     expect(f.gap, detail).toBeLessThan(result.restGap + 1.5);
     expect(f.gap, detail).toBeGreaterThan(result.restGap - result.beyond - 1.5);
   }
+  // The held reads judge the curves. These prove the page drew the motion.
+  // Each phase is judged on its own reads, so a gap in the other phase cannot
+  // name it starved. Its two drawn reveal frames come while the reveal still
+  // rides, so the reversal still finds it.
+  requireFrames(
+    result.frames.filter(f => f.phase.startsWith('opening')),
+    {
+      min: 2,
+      during: 'the reveal plays',
+      where: f => f.phase === 'opening',
+    },
+  );
+  // With those two, the conceal's 6 make the 8 drawn reads this proof always
+  // required: its 9 shown reads included the held reversal.
+  requireFrames(
+    result.frames.filter(f => f.phase.startsWith('closing')),
+    {
+      min: 6,
+      during: 'the conceal plays',
+      where: f => f.phase === 'closing' && f.shown > 0.5,
+    },
+  );
   const reversed = result.frames.find(f => f.phase === 'reversed');
   expect(reversed?.shown).toBeGreaterThan(2);
   expect(reversed?.shown).toBeLessThan(result.height - 2);
@@ -616,6 +683,91 @@ test.describe('component:Collapsible FR10 and component:TreeList FR9 (spec:AST-1
       const detail = JSON.stringify({...f, restGap: result.restGap});
       expect(f.gap, detail).toBeGreaterThan(result.restGap - 1.5);
       expect(f.gap, detail).toBeLessThan(result.restGap + 1.5);
+    }
+  });
+
+  test('in a single-open CollapsibleGroup, the opening item keeps its block-end edge on the next item at any time inside its first frame interval, not only on the frames a 60 Hz display draws (FR9)', async ({
+    page,
+  }) => {
+    // A frame can come at any time: a 120 Hz display draws one 8.3 ms in, and
+    // a loaded page draws late. Each case holds every animation of the open
+    // at one time inside the first 16.7 ms and reads the rendered boxes.
+    const rows: {at: number; shown: number; gap: number}[] = [];
+    for (const at of [2, 4, 6, 8, 10, 12, 14]) {
+      await openStory(page);
+      rows.push(
+        await page.evaluate(async heldAt => {
+          const frame = async () =>
+            new Promise<void>(resolve => {
+              requestAnimationFrame(() => resolve());
+            });
+          const trigger = (name: string) =>
+            [...document.querySelectorAll('button')].find(
+              button => button.textContent?.trim() === name,
+            ) as HTMLButtonElement;
+          trigger('Return policy').click();
+          for (let i = 0; i < 90; i++) {
+            await frame();
+          }
+          const opening = trigger('Gift options');
+          opening.click();
+          let animations: Animation[] = [];
+          for (let i = 0; i < 5 && animations.length === 0; i++) {
+            await frame();
+            animations = document.getAnimations();
+          }
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = heldAt;
+          }
+          await frame();
+          const content = document.getElementById(
+            opening.getAttribute('aria-controls') ?? '',
+          ) as HTMLElement;
+          let next: HTMLElement = trigger('Delivery windows');
+          while (next.parentElement?.contains(opening) !== true) {
+            next = next.parentElement as HTMLElement;
+          }
+          const region = content.getBoundingClientRect();
+          const inner = (
+            content.firstElementChild as HTMLElement
+          ).getBoundingClientRect();
+          const bottom = Math.min(inner.bottom, region.bottom);
+          return {
+            at: heldAt,
+            shown: Math.max(0, bottom - region.top),
+            gap: next.getBoundingClientRect().top - bottom,
+          };
+        }, at),
+      );
+    }
+    await openStory(page);
+    // At rest: the gap from the open content's bottom to the next item.
+    const restGap = await page.evaluate(async () => {
+      const trigger = (name: string) =>
+        [...document.querySelectorAll('button')].find(
+          button => button.textContent?.trim() === name,
+        ) as HTMLButtonElement;
+      const opening = trigger('Gift options');
+      opening.click();
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      const content = document.getElementById(
+        opening.getAttribute('aria-controls') ?? '',
+      ) as HTMLElement;
+      let next: HTMLElement = trigger('Delivery windows');
+      while (next.parentElement?.contains(opening) !== true) {
+        next = next.parentElement as HTMLElement;
+      }
+      return (
+        next.getBoundingClientRect().top -
+        (content.firstElementChild as HTMLElement).getBoundingClientRect()
+          .bottom
+      );
+    });
+    for (const row of rows.filter(r => r.shown > 0.5)) {
+      expect(row.gap, JSON.stringify({...row, restGap})).toBeGreaterThan(
+        restGap - 1.5,
+      );
     }
   });
 

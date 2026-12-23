@@ -29,7 +29,11 @@ import {
   installPressFeedback,
   PRESSABLE_ATTRIBUTE,
   PRESSED_ATTRIBUTE,
+  pressFadeMs,
 } from './pressFeedback';
+import {setPressHeld} from '../privateAttributes/pressHeld.stylex';
+import {setPressDelegate} from '../privateAttributes/pressDelegate.stylex';
+import {pressOwnActionProps} from '../privateAttributes/pressOwnAction.stylex';
 import {
   isTrackedByGroup,
   pressGroupItemProps,
@@ -42,6 +46,16 @@ import {
   PRESS_SLOP_PX,
 } from './pressGesture';
 import {pointerQuery} from '../gestures/__tests__/pointerQuery';
+import {pressBoxProps} from '../privateAttributes/pressBox.stylex';
+
+/** Gives `surface` a control's box, so it takes the fine-pointer press. */
+function ownBox(surface: HTMLElement): void {
+  const box = document.createElement('span');
+  for (const [name, value] of Object.entries(pressBoxProps)) {
+    box.setAttribute(name, value);
+  }
+  surface.appendChild(box);
+}
 
 let release: () => void = () => undefined;
 let scroller: HTMLElement;
@@ -269,6 +283,96 @@ describe('the press reaches the surface the finger landed on', () => {
     expect(pressedRow()).toBe(-1);
   });
 
+  it("paints a mouse press at once on a surface that owns a control's box, and fades it on release", () => {
+    expect(window.matchMedia('(pointer: coarse)').matches).toBe(false);
+    ownBox(rows[0]);
+    // No delay, though the row sits in a scroller: a mouse press is not a
+    // scroll.
+    press(rows[0], 'pointerdown', 10, 10, 'mouse');
+    expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    press(rows[0], 'pointerup', 10, 10, 'mouse');
+    expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('fading');
+    // A surface that declares nothing keeps `:active`.
+    press(rows[1], 'pointerdown', 10, 10, 'mouse');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
+  it("leaves a mouse press to `:active` on a surface around another pressable surface's box", () => {
+    // A ClickableCard around a checkbox: the box is the checkbox's.
+    const inner = pressable();
+    ownBox(inner);
+    rows[1].appendChild(inner);
+    press(rows[1], 'pointerdown', 10, 10, 'mouse');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(rows[1], 'pointerup', 10, 10, 'mouse');
+    press(inner, 'pointerdown', 10, 10, 'mouse');
+    expect(inner.getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(inner, 'pointerup', 10, 10, 'mouse');
+  });
+
+  it('leaves a right click to CSS on a surface that owns a control’s box', () => {
+    ownBox(rows[0]);
+    const rightClick = new Event('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.assign(rightClick, {
+      button: 2,
+      clientX: 10,
+      clientY: 10,
+      pointerId: 1,
+      pointerType: 'mouse',
+    });
+    rows[0].dispatchEvent(rightClick);
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
+  it('fades a mouse press on a fine-pointer surface on release under Reduce Motion, as a finger’s', () => {
+    ownBox(rows[0]);
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (query: string) => ({
+      ...matchMedia(query),
+      matches:
+        query.includes('prefers-reduced-motion: reduce') ||
+        matchMedia(query).matches,
+    });
+    try {
+      press(rows[0], 'pointerdown', 10, 10, 'mouse');
+      expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+      press(rows[0], 'pointerup', 10, 10, 'mouse');
+      expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('fading');
+      vi.advanceTimersByTime(PRESS_FADE_MS * 4);
+      expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it('presses at once for a pen on a fine-pointer surface, in a scroller too, and not for its barrel button', () => {
+    ownBox(rows[0]);
+    // A finger in the scroller waits out its scroll first.
+    press(rows[1], 'pointerdown', 10, 10, 'pen');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(rows[1], 'pointercancel', 10, 10, 'pen');
+    press(rows[0], 'pointerdown', 10, 10, 'pen');
+    expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    press(rows[0], 'pointerup', 10, 10, 'pen');
+    vi.advanceTimersByTime(PRESS_FADE_MS * 4);
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    const barrel = new Event('pointerdown', {bubbles: true, cancelable: true});
+    Object.assign(barrel, {
+      button: 2,
+      clientX: 10,
+      clientY: 10,
+      pointerId: 1,
+      pointerType: 'pen',
+    });
+    rows[0].dispatchEvent(barrel);
+    vi.advanceTimersByTime(PRESS_ONSET_MS * 2);
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
   it('paints a Space press on a tracked action where the primary pointer is fine: a tracked action takes no `:active` paint', () => {
     expect(window.matchMedia('(pointer: coarse)').matches).toBe(false);
     const button = pressable('button');
@@ -289,6 +393,43 @@ describe('the press reaches the surface the finger landed on', () => {
     expect(button.getAttribute(PRESSED_ATTRIBUTE)).toBe('fading');
   });
 
+  it("paints a finger press on the control a row delegates to on the row: that press is the row's", () => {
+    const control = pressable('a');
+    rows[0].appendChild(control);
+    setPressDelegate(control, true);
+    press(control, 'pointerdown', 10, 10);
+    vi.advanceTimersByTime(PRESS_ONSET_MS * 2);
+    expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    expect(control.hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
+  it('paints nothing for a finger on a disabled control a row delegates to: the row does not light around it', () => {
+    const control = pressable('button');
+    control.setAttribute('aria-disabled', 'true');
+    rows[0].appendChild(control);
+    setPressDelegate(control, true);
+    press(control, 'pointerdown', 10, 10);
+    vi.advanceTimersByTime(PRESS_ONSET_MS * 2);
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    expect(control.hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
+  it('paints a Space press on a focused button a row delegates to on the button itself, where the controller paints Space presses', () => {
+    coarsePrimaryPointer();
+    const control = pressable('button');
+    rows[0].appendChild(control);
+    setPressDelegate(control, true);
+    control.focus();
+    control.dispatchEvent(
+      new KeyboardEvent('keydown', {key: ' ', bubbles: true, cancelable: true}),
+    );
+    expect(control.getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    control.dispatchEvent(
+      new KeyboardEvent('keyup', {key: ' ', bubbles: true, cancelable: true}),
+    );
+  });
+
   it('leaves a Space press to `:active` where the primary pointer is fine', () => {
     expect(window.matchMedia('(pointer: coarse)').matches).toBe(false);
     const button = pressable('button');
@@ -297,6 +438,54 @@ describe('the press reaches the surface the finger landed on', () => {
       new KeyboardEvent('keydown', {key: ' ', bubbles: true, cancelable: true}),
     );
     expect(button.hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+  });
+
+  function ownAction(tag: 'button' | 'checkbox'): HTMLElement {
+    const action = document.createElement(
+      tag === 'button' ? 'button' : 'input',
+    );
+    if (action instanceof HTMLInputElement) {
+      action.type = 'checkbox';
+    }
+    for (const [name, value] of Object.entries(pressOwnActionProps)) {
+      action.setAttribute(name, value);
+    }
+    rows[0].appendChild(action);
+    action.focus();
+    return action;
+  }
+
+  it.each(['button', 'checkbox'] as const)(
+    'paints a held Space press on a container’s own %s on the container, where the primary pointer is fine: a key’s `:active` reaches only the focused element',
+    tag => {
+      expect(window.matchMedia('(pointer: coarse)').matches).toBe(false);
+      const action = ownAction(tag);
+      action.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: ' ',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+      expect(action.hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+      action.dispatchEvent(
+        new KeyboardEvent('keyup', {key: ' ', bubbles: true, cancelable: true}),
+      );
+      expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).not.toBe('on');
+    },
+  );
+
+  it('paints no press on the container for Enter on its own action, which activates on key down', () => {
+    const action = ownAction('button');
+    action.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
   });
 
   it('ignores a touch that lands outside every pressable', () => {
@@ -320,6 +509,35 @@ describe('the press reaches the surface the finger landed on', () => {
     press(ariaDisabled, 'pointerdown', 10, 10);
     vi.advanceTimersByTime(PRESS_ONSET_MS);
     expect(document.querySelectorAll(`[${PRESSED_ATTRIBUTE}]`)).toHaveLength(0);
+  });
+
+  it('paints nothing on a held surface, and does not light the row around it, until the hold goes (spec:AST-057 FR7)', () => {
+    // An open swipe row's root: it takes the dismissing tap and paints no
+    // press, while it stays a pressable surface.
+    const label = rows[1].firstElementChild;
+    if (label == null) {
+      throw new Error('the row has no label to press');
+    }
+    setPressHeld(rows[1], true);
+    press(label, 'pointerdown', 10, 10);
+    vi.advanceTimersByTime(PRESS_ONSET_MS);
+    press(label, 'pointerup', 10, 10);
+    expect(document.querySelectorAll(`[${PRESSED_ATTRIBUTE}]`)).toHaveLength(0);
+    // Innermost still wins: an action inside the held row keeps its own
+    // press.
+    const action = pressable('button');
+    rows[1].appendChild(action);
+    press(action, 'pointerdown', 10, 10);
+    vi.advanceTimersByTime(PRESS_ONSET_MS);
+    expect(action.getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(action, 'pointerup', 10, 10);
+    vi.advanceTimersByTime(PRESS_FADE_MS * 2);
+    // The hold gone, the row presses again.
+    setPressHeld(rows[1], false);
+    press(label, 'pointerdown', 10, 10);
+    vi.advanceTimersByTime(PRESS_ONSET_MS);
+    expect(pressedRow()).toBe(1);
   });
 });
 
@@ -697,6 +915,34 @@ describe('the release clock without a theme', () => {
   });
 });
 
+describe('the release clock on the pressed element', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  /** An element with `tokens` set on it, in the document. */
+  function pressed(tokens: Record<string, string> = {}): HTMLElement {
+    const element = document.createElement('div');
+    for (const [name, value] of Object.entries(tokens)) {
+      element.style.setProperty(name, value);
+    }
+    document.body.appendChild(element);
+    return element;
+  }
+
+  it('reads --duration-exit where the element is, a zero included', () => {
+    expect(pressFadeMs(pressed({'--duration-exit': '250ms'}))).toBe(250);
+    expect(pressFadeMs(pressed({'--duration-exit': '0ms'}))).toBe(0);
+  });
+
+  it("gives the token's default for no value or a value that is not a time", () => {
+    expect(pressFadeMs(pressed())).toBe(PRESS_FADE_MS);
+    expect(pressFadeMs(pressed({'--duration-exit': 'fast'}))).toBe(
+      PRESS_FADE_MS,
+    );
+  });
+});
+
 /** The Reduce Motion fade, ms: the longest a finger's release plays there. */
 const REDUCED_FADE_MS = Number.parseFloat(reducedMotionFadeConsts.duration);
 
@@ -796,6 +1042,26 @@ describe('the release', () => {
       rows[0].classList.remove('slow-row', 'quick-row');
       remove();
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("under a theme's reducedMotion: 'always' mark, with the setting off, a finger's release keeps DR2's bound", () => {
+    // The root theme's mark on <html>; Theme writes it for 'always'.
+    document.documentElement.setAttribute('data-astryx-reduced-motion', '');
+    const remove = addRules('.slow-row { --duration-exit: 333ms; }');
+    try {
+      rows[0].classList.add('slow-row');
+      press(rows[0], 'pointerdown', 10, 10);
+      vi.advanceTimersByTime(PRESS_ONSET_MS);
+      press(rows[0], 'pointerup', 10, 10);
+      vi.advanceTimersByTime(REDUCED_FADE_MS - 1);
+      expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('fading');
+      vi.advanceTimersByTime(1);
+      expect(rows[0].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    } finally {
+      rows[0].classList.remove('slow-row');
+      remove();
+      document.documentElement.removeAttribute('data-astryx-reduced-motion');
     }
   });
 
@@ -1020,6 +1286,38 @@ describe('two touches in a row', () => {
   });
 });
 
+describe('a pointerup that matches no held press', () => {
+  it('is ignored when it carries no pointerId and nothing is held', () => {
+    // The input stream reports a listener's throw through `reportError`.
+    const reportError = vi.fn();
+    vi.stubGlobal('reportError', reportError);
+    try {
+      // A page's own drag script or test helper can dispatch a bare event
+      // named `pointerup`; a real PointerEvent always has a numeric pointerId.
+      document.body.dispatchEvent(new Event('pointerup', {bubbles: true}));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it('leaves a held finger press alone', () => {
+    const reportError = vi.fn();
+    vi.stubGlobal('reportError', reportError);
+    coarsePrimaryPointer();
+    try {
+      // No box component is mounted, so the finger holds a press but no contact.
+      press(rows[0], 'pointerdown', 10, 10);
+      vi.advanceTimersByTime(PRESS_ONSET_MS);
+      document.body.dispatchEvent(new Event('pointerup', {bubbles: true}));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(reportError).not.toHaveBeenCalled();
+    expect(rows[0].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+  });
+});
+
 describe('a phone or tablet paints a mouse or Space press itself', () => {
   // `(pointer: coarse)` reads the PRIMARY pointer. Where it matches, the
   // stylesheet drops every `:active` arm, so a trackpad click or a Space press
@@ -1131,6 +1429,36 @@ describe('a phone or tablet paints a mouse or Space press itself', () => {
     expect(action.getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
     key(action, 'keyup');
     expect(action.getAttribute(PRESSED_ATTRIBUTE)).toBe('fading');
+  });
+
+  it('paints nothing for a mouse press on a held surface (spec:AST-057 FR7)', () => {
+    setPressHeld(rows[1], true);
+    press(rows[1], 'pointerdown', 10, 100, 'mouse');
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(rows[1], 'pointerup', 10, 100, 'mouse');
+    expect(document.querySelectorAll(`[${PRESSED_ATTRIBUTE}]`)).toHaveLength(0);
+    setPressHeld(rows[1], false);
+    press(rows[1], 'pointerdown', 10, 100, 'mouse');
+    expect(rows[1].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+  });
+
+  it("paints nothing for a pen press on a held surface's content, and paints once the hold goes (spec:AST-057 FR7)", () => {
+    const label = rows[1].firstElementChild;
+    if (label == null) {
+      throw new Error('the row has no label to press');
+    }
+    setPressHeld(rows[1], true);
+    press(label, 'pointerdown', 10, 100, 'pen');
+    vi.advanceTimersByTime(PRESS_ONSET_MS);
+    expect(rows[1].hasAttribute(PRESSED_ATTRIBUTE)).toBe(false);
+    press(label, 'pointerup', 10, 100, 'pen');
+    vi.advanceTimersByTime(PRESS_FADE_MS * 2);
+    expect(document.querySelectorAll(`[${PRESSED_ATTRIBUTE}]`)).toHaveLength(0);
+    setPressHeld(rows[1], false);
+    press(label, 'pointerdown', 10, 100, 'pen');
+    vi.advanceTimersByTime(PRESS_ONSET_MS);
+    expect(rows[1].getAttribute(PRESSED_ATTRIBUTE)).toBe('on');
+    press(label, 'pointerup', 10, 100, 'pen');
   });
 
   it('keeps the paint while the mouse is dragged off the surface, as `:active` does', () => {

@@ -23,7 +23,7 @@ import {flushSync} from 'react-dom';
 import {renderToString} from 'react-dom/server';
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest';
 import {render, renderHook, act, waitFor} from '@testing-library/react';
-import {useResizable} from './useResizable';
+import {endResizeAt, useResizable} from './useResizable';
 import type {
   ResizableProps,
   ResizableRegion,
@@ -168,11 +168,12 @@ describe('useResizable persistence', () => {
     act(() => result.current.resize(300));
     act(() => result.current.props._onResizeStart());
     act(() => result.current.props._onResizeMove(-270));
-    expect(result.current.isCollapsed).toBe(true);
-
-    // A continued drag below the threshold must not clobber the saved width.
+    // The lift decides the close; a drag below the threshold must not
+    // clobber the saved width either.
+    expect(result.current.isCollapsed).toBe(false);
     act(() => result.current.props._onResizeMove(-275));
     act(() => result.current.props._onResizeEnd());
+    expect(result.current.isCollapsed).toBe(true);
     expect(readStored()).toEqual({size: 300, isCollapsed: true});
 
     act(() => result.current.expand());
@@ -232,6 +233,57 @@ describe('useResizable persistence', () => {
     act(() => result.current.props._onResizeMove(40));
     unmount();
     expect(readStored()).toEqual({size: 300, isCollapsed: false});
+  });
+
+  it('writes nothing before a person resizes, even for a percentage default', () => {
+    // A default's first resolution is not a size anyone chose: saving it
+    // would bring back that pixel size on every later visit, at any width.
+    const {result} = renderHook(() =>
+      useResizable({
+        defaultSize: '67%',
+        minSize: 180,
+        autoSaveId: AUTO_SAVE_ID,
+      }),
+    );
+    expect(result.current.size).toBeGreaterThan(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    act(() => result.current.props._onResizeStart());
+    act(() => result.current.props._onResizeMove(-20));
+    act(() => result.current.props._onResizeEnd());
+    expect(readStored()).toEqual({
+      size: result.current.size,
+      isCollapsed: false,
+    });
+  });
+
+  it('does not write a restored size back before a person resizes', () => {
+    localStorage.setItem(KEY, JSON.stringify({size: 300, isCollapsed: false}));
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    try {
+      const {result} = renderHook(() => useResizable(BASE_CONFIG));
+      expect(result.current.size).toBe(300);
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('writes nothing for a press on the divider that moves nothing', () => {
+    const {result} = renderHook(() => useResizable(BASE_CONFIG));
+    act(() => result.current.props._onResizeStart());
+    act(() => result.current.props._onResizeEnd());
+    expect(localStorage.getItem(KEY)).toBeNull();
+    act(() => result.current.props._onResizeCancel?.());
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    act(() => result.current.props._onResizeStart());
+    act(() => result.current.props._onResizeMove(-20));
+    act(() => result.current.props._onResizeEnd());
+    expect(readStored()).toEqual({
+      size: result.current.size,
+      isCollapsed: false,
+    });
   });
 
   it('does not touch storage without an autoSaveId', () => {
@@ -318,6 +370,8 @@ describe('useResizable uncontrolled collapse', () => {
 
     act(() => result.current.props._onResizeStart());
     act(() => result.current.props._onResizeMove(-240));
+    expect(result.current.isCollapsed).toBe(false);
+    act(() => result.current.props._onResizeEnd());
 
     expect(result.current.isCollapsed).toBe(true);
     expect(onCollapseChange).toHaveBeenCalledWith(true);
@@ -371,16 +425,21 @@ describe('useResizable controlled collapse', () => {
 
     act(() => result.current.props._onResizeStart());
     act(() => result.current.props._onResizeMove(-240));
+    act(() => result.current.props._onResizeEnd());
 
     expect(onCollapseChange).toHaveBeenCalledWith(true);
     expect(result.current.isCollapsed).toBe(false);
   });
 
-  it('persists the collapse state the owner holds', () => {
+  it('persists the collapse state the owner holds once a person resizes', () => {
     const {result} = renderHook(() =>
       useResizable({...BASE_CONFIG, collapsible: true, isCollapsed: true}),
     );
     expect(result.current.isCollapsed).toBe(true);
+    // The owner's starting state is not a size a person chose.
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    act(() => result.current.expand());
     expect(readStored()).toEqual({size: 260, isCollapsed: true});
   });
 });
@@ -426,12 +485,14 @@ describe('useResizable live collapse state', () => {
     for (const delta of [-240, -245, -250, -255, -260]) {
       act(() => gesture._onResizeMove(delta));
     }
+    expect(onCollapseChange).not.toHaveBeenCalled();
+    act(() => gesture._onResizeEnd());
 
     expect(onCollapseChange).toHaveBeenCalledExactlyOnceWith(true);
     expect(result.current.isCollapsed).toBe(true);
   });
 
-  it('re-expands mid-gesture when the drag crosses back above the threshold', () => {
+  it('stays open when the drag crosses back above the threshold before the lift', () => {
     const onCollapseChange = vi.fn();
     const {result} = renderHook(() =>
       useResizable({...BASE_CONFIG, collapsible: true, onCollapseChange}),
@@ -441,10 +502,39 @@ describe('useResizable live collapse state', () => {
     const gesture = result.current.props;
     act(() => gesture._onResizeMove(-240));
     act(() => gesture._onResizeMove(-20));
+    act(() => gesture._onResizeEnd());
 
-    expect(onCollapseChange.mock.calls).toEqual([[true], [false]]);
+    expect(onCollapseChange).not.toHaveBeenCalled();
     expect(result.current.isCollapsed).toBe(false);
     expect(result.current.size).toBe(240);
+  });
+
+  it('closes on a lift released fast enough to come to rest past the threshold', () => {
+    const onCollapseChange = vi.fn();
+    const {result} = renderHook(() =>
+      useResizable({...BASE_CONFIG, collapsible: true, onCollapseChange}),
+    );
+
+    act(() => result.current.props._onResizeStart());
+    act(() => result.current.props._onResizeMove(-100));
+    // 1,500 px/s toward closing projects about 750 px further.
+    act(() => endResizeAt(result.current.props, -1500));
+
+    expect(onCollapseChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(result.current.isCollapsed).toBe(true);
+  });
+
+  it('springs back to the minimum from a slow lift above the threshold', () => {
+    const {result} = renderHook(() =>
+      useResizable({...BASE_CONFIG, collapsible: true}),
+    );
+
+    act(() => result.current.props._onResizeStart());
+    act(() => result.current.props._onResizeMove(-130));
+    act(() => endResizeAt(result.current.props, 0));
+
+    expect(result.current.isCollapsed).toBe(false);
+    expect(result.current.size).toBe(BASE_CONFIG.minSize);
   });
 
   it('notifies when resize() lifts the panel out of collapse', () => {
@@ -1027,9 +1117,11 @@ describe('useResizable percentage configuration (AST-010)', () => {
       expect(
         setItem.mock.calls.some(([, value]) => value.includes('"size":480')),
       ).toBe(false);
+      // The default's resolution against the real container is not saved:
+      // nobody has resized the region.
       expect(
         localStorage.getItem('astryx-resizable:structured-hydration'),
-      ).toBe(JSON.stringify({size: 333, isCollapsed: false}));
+      ).toBeNull();
 
       await act(async () => root.unmount());
       consoleError.mockRestore();
@@ -1037,6 +1129,56 @@ describe('useResizable percentage configuration (AST-010)', () => {
       clientWidth.mockRestore();
       clientHeight.mockRestore();
       container.remove();
+    });
+
+    it('writes back a restored size that a percentage maximum clamps', () => {
+      // Storage keeps the size the panel shows: a saved 900 under a 50%
+      // maximum of a 1000px container is 500.
+      content = 1000;
+      localStorage.setItem(
+        'astryx-resizable:restored-clamped',
+        JSON.stringify({size: 900, isCollapsed: false}),
+      );
+      const containerRef = makeContainer();
+      const {result} = renderHook(() =>
+        useResizable({
+          defaultSize: 300,
+          maxSize: '50%',
+          containerRef,
+          autoSaveId: 'restored-clamped',
+        }),
+      );
+      expect(result.current.size).toBe(500);
+      expect(localStorage.getItem('astryx-resizable:restored-clamped')).toBe(
+        JSON.stringify({size: 500, isCollapsed: false}),
+      );
+    });
+
+    it('saves a collapse made before the first measurement against the real container only', () => {
+      // Before the container is measured, 1200px stands in for it. A size
+      // resolved against that stand-in must never reach storage.
+      content = 0;
+      const containerRef = makeContainer();
+      const {result} = renderHook(() =>
+        useResizable({
+          defaultSize: percent(40, {min: pixel(333)}),
+          containerRef,
+          collapsible: true,
+          autoSaveId: 'structured-early-collapse',
+        }),
+      );
+      expect(result.current.size).toBe(480);
+      act(() => result.current.collapse());
+      expect(
+        localStorage.getItem('astryx-resizable:structured-early-collapse'),
+      ).toBeNull();
+      act(() => {
+        content = 500;
+        StubResizeObserver.resizeAll();
+      });
+      expect(
+        localStorage.getItem('astryx-resizable:structured-early-collapse'),
+      ).toBe(JSON.stringify({size: 333, isCollapsed: true}));
     });
 
     it('waits for a positive basis and then removes a default-only observer', () => {
@@ -1062,9 +1204,9 @@ describe('useResizable percentage configuration (AST-010)', () => {
         StubResizeObserver.resizeAll();
       });
       expect(result.current.size).toBe(333);
-      expect(localStorage.getItem('astryx-resizable:structured-zero')).toBe(
-        JSON.stringify({size: 333, isCollapsed: false}),
-      );
+      expect(
+        localStorage.getItem('astryx-resizable:structured-zero'),
+      ).toBeNull();
       expect(onSizeChange).not.toHaveBeenCalled();
       expect(observedTargets()).not.toContain(containerRef.current);
     });
@@ -1701,9 +1843,7 @@ describe('useResizable percentage configuration (AST-010)', () => {
         StubResizeObserver.resizeAll();
       });
       expect(region?.size).toBe(240);
-      expect(localStorage.getItem('astryx-resizable:pct-activity')).toBe(
-        JSON.stringify({size: 240, isCollapsed: false}),
-      );
+      expect(localStorage.getItem('astryx-resizable:pct-activity')).toBeNull();
       localStorage.clear();
     });
 

@@ -141,6 +141,29 @@ async function darkestNear(page: Page, x: number, y: number): Promise<Rgb> {
   }, shot.toString('base64'));
 }
 
+/** The pixel at `x`, `y`. */
+async function colorAt(page: Page, x: number, y: number): Promise<Rgb> {
+  const shot = await page.screenshot({
+    clip: {x, y, width: 1, height: 1},
+    scale: 'css',
+  });
+  return page.evaluate(async b64 => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${b64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d');
+    if (context == null) {
+      return [255, 255, 255];
+    }
+    context.drawImage(image, 0, 0);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    return [r, g, b];
+  }, shot.toString('base64'));
+}
+
 /** Where a body row's divider is now, under its pinned and an unpinned cell. */
 async function rowBottom(page: Page, index: number) {
   return page.evaluate(i => {
@@ -223,6 +246,46 @@ test("mid-open the panel's divider rides its cell's bottom", async ({page}) => {
   expect((await darkestNear(page, cell?.x ?? 0, cell?.y ?? 0))[0]).toBeLessThan(
     248,
   );
+});
+
+test("mid-open a muted panel's wash slides in with its cell, and the divider rides the cell's bottom", async ({
+  page,
+}) => {
+  await mount(page, 'gliding-rows', '&args=muted:!true');
+  expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
+  const panel = await page.evaluate(() => {
+    const row = document.querySelector('tr[data-expansion-panel]');
+    const cell = row?.firstElementChild ?? null;
+    const animates = (element: Element | null | undefined) =>
+      (element?.getAnimations() ?? []).flatMap(animation =>
+        Object.keys(
+          (animation.effect as KeyframeEffect | null)?.getKeyframes()[0] ?? {},
+        ),
+      );
+    const box = cell?.getBoundingClientRect();
+    return {
+      row: animates(row),
+      cell: animates(cell),
+      at:
+        box == null
+          ? null
+          : {
+              x: Math.round((box.left + box.right) / 2),
+              y: Math.round(box.bottom),
+            },
+    };
+  });
+  // The row paints nothing, so its clip stays still and the cell slides. A
+  // clip that moves with the edge can trail the rows below it on iOS.
+  expect(panel.row).not.toContain('clipPath');
+  expect(panel.cell).toContain('translate');
+  expect(panel.at, 'the panel cell').not.toBeNull();
+  const x = panel.at?.x ?? 0;
+  const y = panel.at?.y ?? 0;
+  // The wash shows where the cell is now, and the line under it is darker.
+  const wash = await colorAt(page, x, y - 8);
+  expect(wash[0], 'the wash').toBeLessThan(250);
+  expect((await darkestNear(page, x, y))[0]).toBeLessThan(wash[0] - 8);
 });
 
 test("a theme's divider and an app's override move with their rows, pinned cells included", async ({
@@ -328,6 +391,39 @@ for (const [name, args] of [
   });
 }
 
+test("with a column pinned to the end, a theme's 2 px divider still glides under the scrolling cells", async ({
+  page,
+}) => {
+  await mount(page, 'gliding-rows', '&args=wideBorder:!true;pinEnd:!true');
+  expect(await toggleAndHold(page, 0, 90)).toBeGreaterThan(0);
+  // Between the start-pinned and the end-pinned cell.
+  const {pinnedX, unpinnedX} = await page.evaluate(() => {
+    const row = document.querySelectorAll(
+      '.astryx-table-scroll-wrapper tbody tr',
+    )[4] as HTMLElement;
+    const cells = [...row.children];
+    const start = cells[0].getBoundingClientRect();
+    const end = cells[cells.length - 1].getBoundingClientRect();
+    const scrolling = cells
+      .find(cell => !cell.hasAttribute('data-astryx-table-pinned'))
+      ?.getBoundingClientRect();
+    return {
+      pinnedX: Math.round(start.left + start.width / 2),
+      unpinnedX: Math.round(
+        ((scrolling?.left ?? 0) + Math.min(scrolling?.right ?? 0, end.left)) /
+          2,
+      ),
+    };
+  });
+  const pinned = await greenRowsAt(page, pinnedX);
+  const unpinned = await greenRowsAt(page, unpinnedX);
+  expect(unpinned.length, 'the line under the scrolling cells').toBeGreaterThan(
+    0,
+  );
+  expect(Math.min(...pinned)).toBe(Math.min(...unpinned));
+  expect(Math.max(...pinned)).toBe(Math.max(...unpinned));
+});
+
 for (const edge of ['tbody', 'top'] as const) {
   test(`a divider the collapse takes from ${edge === 'tbody' ? "the body's bottom border" : "the next row's top border"} is drawn once while it glides`, async ({
     page,
@@ -343,7 +439,7 @@ for (const edge of ['tbody', 'top'] as const) {
   });
 }
 
-test('the chevron turns on the glide; column lines and Reduce Motion change at once', async ({
+test('the chevron turns on the glide; column lines change at once, and Reduce Motion fades in place', async ({
   page,
 }) => {
   await mount(page, 'gliding-rows');
@@ -388,7 +484,24 @@ test('the chevron turns on the glide; column lines and Reduce Motion change at o
 
   await page.emulateMedia({reducedMotion: 'reduce'});
   await mount(page, 'gliding-rows');
-  expect(await toggleAndHold(page, 0, 90)).toBe(0);
+  // The rows animate, so the check below has animations to read.
+  expect(await toggleAndHold(page, 0, 0)).toBeGreaterThan(0);
+  // With a mouse too, the rows fade at their new place, never translate
+  // (design:reduced-motion DR2).
+  const moves = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(animation => !(animation instanceof CSSTransition))
+        .flatMap(
+          animation =>
+            (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [],
+        )
+        .filter(
+          keyframe => keyframe.translate != null || keyframe.transform != null,
+        ).length,
+  );
+  expect(moves).toBe(0);
 });
 
 test('under Reduce Motion a finger sees the rows fade in place, not move', async ({

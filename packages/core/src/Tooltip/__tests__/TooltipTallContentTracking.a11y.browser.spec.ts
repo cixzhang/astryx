@@ -794,12 +794,13 @@ const STATE_ROWS: Record<
   timeline: {
     set: 'a.timeline = new ScrollTimeline({source: document.documentElement})',
   },
+  // The tooltip is a scroll container, so these follow the page by name.
   rangeStart: {
-    css: 'animation-timeline:scroll(nearest block);animation-range:entry 10% exit 80%',
+    css: 'animation-timeline:scroll(root block);animation-range:entry 10% exit 80%',
     set: "a.rangeStart = 'cover 20%'",
   },
   rangeEnd: {
-    css: 'animation-timeline:scroll(nearest block);animation-range:entry 10% exit 80%',
+    css: 'animation-timeline:scroll(root block);animation-range:entry 10% exit 80%',
     set: "a.rangeEnd = 'cover 70%'",
   },
   effect: {
@@ -973,7 +974,21 @@ test('placing a shown tooltip afresh keeps every animation in its content in its
     );
   });
   const read = async () =>
-    page.evaluate(names => {
+    page.evaluate(async names => {
+      // When the test asks for one, a long task runs in a frame right before
+      // the read, so no frame runs between them.
+      const busyMs = (window as unknown as {__busyMs?: number}).__busyMs ?? 0;
+      if (busyMs > 0) {
+        await new Promise<void>(resolve => {
+          requestAnimationFrame(() => {
+            const end = performance.now() + busyMs;
+            while (performance.now() < end) {
+              // Keep the main thread busy.
+            }
+            resolve();
+          });
+        });
+      }
       const handler = (window as unknown as {__handler: unknown}).__handler;
       type Serialized =
         | string
@@ -1061,7 +1076,10 @@ test('placing a shown tooltip afresh keeps every animation in its content in its
       const w = window as unknown as Record<string, unknown>;
       return {
         rows,
-        at: performance.now(),
+        // The clock of the running rows on the document timeline. It moves
+        // only when the page renders a frame, so it can be behind
+        // performance.now().
+        at: Number(document.timeline.currentTime),
         scrollY: window.scrollY,
         scriptSame: script === w.__scriptAnimation,
         recreated: running !== w.__runningBefore,
@@ -1075,6 +1093,12 @@ test('placing a shown tooltip afresh keeps every animation in its content in its
   if (browserName === 'chromium') {
     await expectPlacedClear(page);
   }
+  // The document timeline moves only when a frame runs, so after a long task
+  // it is behind performance.now(). The running rows on it must still match
+  // it.
+  await page.evaluate(() => {
+    (window as unknown as {__busyMs: number}).__busyMs = 500;
+  });
   const after = await read();
   // In Chromium the browser recreated the content's CSS animations: this is
   // the path that has to put them back. (WebKit can choose again itself, so

@@ -6,16 +6,17 @@
  *   Element.animate (its KeyframeEffect's `setKeyframes` and `updateTiming`
  *   included, and a current time read off a stubbed document timeline) and
  *   stubbed layout rectangles (jsdom lays nothing out)
- * @output Checks `spec:AST-105` FR9's edge reveal: the one-state reveal and
- *   conceal from each edge, left to right and right to left; a reversal that
- *   starts from what shows; the moving edge riding the glide of the content
- *   after it, through a reversal too; and the two-state form, which holds the
- *   old state as one copy while the edge rides a gliding element, the element
- *   raised above the copy while it conceals, a reversal starting from the
- *   extent it shows, and Reduce Motion by pointer; and a resized element's
- *   reveal with no copy (a resize controller's pane): held at the extent it
- *   was laid out at while it conceals, its edge's margin freeing the
- *   difference, clipped to its new extent, riding the content beside it
+ * @output Checks `spec:AST-105` FR9's edge reveal. The one-state reveal and
+ *   conceal play from each edge, left to right and right to left. A reversal
+ *   starts from what shows. The moving edge rides the glide of the content
+ *   after it, through a reversal too. The two-state form holds the old state
+ *   as one copy while the edge rides a gliding element. That element stays
+ *   above the copy while it conceals, a reversal starts from the extent it
+ *   shows, and Reduce Motion goes by pointer. A resized element's reveal (a
+ *   resize controller's pane) uses no copy. While it conceals, it holds the
+ *   extent it was laid out at, and its edge's margin frees the difference.
+ *   Its padding, overflow and scroll offset stay as laid out. It is clipped
+ *   to its new extent and rides the content beside it
  * @position Testing; the real geometry is proven in
  *   __tests__/animatedLayout.interaction.browser.spec.ts and, for the SideNav
  *   rail's two-state form, SideNav's rail-motion specs
@@ -133,6 +134,15 @@ const flushMicrotasks = async () => {
   await Promise.resolve();
 };
 
+/**
+ * Runs the next frame. A change made with no motion running starts its
+ * motions there, at the first frame drawn after its task.
+ */
+const nextFrame = async () =>
+  new Promise<void>(resolve => {
+    requestAnimationFrame(() => resolve());
+  });
+
 function lastOn(element: Element): Played | undefined {
   return played.filter(entry => entry.element === element).at(-1);
 }
@@ -242,6 +252,7 @@ describe('the one-state edge reveal (spec:AST-105 FR9)', () => {
       toggle(true);
       playLayoutChange(handle, content);
       await flushMicrotasks();
+      await nextFrame();
       // Long after the reveal ended.
       setTimeline(61_000);
       toggle(false);
@@ -262,6 +273,7 @@ describe('the one-state edge reveal (spec:AST-105 FR9)', () => {
     toggle(true);
     playLayoutChange(handle, content);
     await flushMicrotasks();
+    await nextFrame();
     const reveal = lastOn(content) as Played;
     const {frame, at} = frameAt(reveal, 6);
     setTimeline(1000 + at);
@@ -541,6 +553,41 @@ describe('the two-state edge reveal (spec:AST-105 FR9)', () => {
     expect(motion.shown()).toBeNull();
   });
 
+  it('reads no layout when it reports what it shows while its edge rides a glide', async () => {
+    const {handle, panel, column, resize} = rowSetup();
+    const hold = resize(48);
+    const motion = playLayoutEdge(hold!, panel, handle, {
+      edge: 'inline-end',
+      rideWith: column,
+    });
+    await flushMicrotasks();
+    // The first frame starts every motion the change holds, at the change's
+    // start, as a browser's first frame does.
+    for (const entry of played) {
+      entry.startTime = 1000;
+    }
+    const boxes = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+    const boxesBefore = boxes.mock.calls.length;
+    const styles = vi.spyOn(window, 'getComputedStyle');
+    const extents: (number | undefined)[] = [];
+    for (const t of [0, 60, 120, 180, 240, 300]) {
+      setTimeline(1000 + t);
+      extents.push(motion.shown()?.extent);
+    }
+    // Asked six times, it reads no box and no style. Its extents are the
+    // column's edge on its glide, the ones a read of the boxes then gives.
+    expect(boxes.mock.calls.length - boxesBefore).toBe(0);
+    expect(styles).not.toHaveBeenCalled();
+    const fromReads: number[] = [
+      260, 152.42062830332813, 91.24889839405608, 63.640352757033256,
+      52.82841405370557, 49.03369375603272,
+    ];
+    expect(extents).toHaveLength(fromReads.length);
+    extents.forEach((extent, index) => {
+      expect(extent).toBeCloseTo(fromReads[index], 6);
+    });
+  });
+
   it('only cross-fades under Reduce Motion with a coarse pointer (design:reduced-motion DR2)', async () => {
     media = {
       '(prefers-reduced-motion: reduce)': true,
@@ -562,19 +609,23 @@ describe('the two-state edge reveal (spec:AST-105 FR9)', () => {
     }
   });
 
-  it('changes at once under Reduce Motion with a fine pointer (design:reduced-motion DR3)', async () => {
+  it('cross-fades the same way under Reduce Motion with a fine pointer (design:reduced-motion DR3)', async () => {
     media = {'(prefers-reduced-motion: reduce)': true};
     const {handle, panel, column, resize} = rowSetup();
     const hold = resize(48);
-    // Nothing to hold: the change lands at once.
-    expect(hold?.swap).toBeNull();
-    const motion = playLayoutEdge(hold!, panel, handle, {
+    playLayoutEdge(hold!, panel, handle, {
       edge: 'inline-end',
       rideWith: column,
     });
     await flushMicrotasks();
-    expect(played).toEqual([]);
-    expect(motion.shown()).toBeNull();
+    expect(played.length).toBeGreaterThan(0);
+    for (const entry of played) {
+      for (const frame of entry.keyframes) {
+        expect(Object.keys(frame).filter(key => key !== 'offset')).toEqual([
+          'opacity',
+        ]);
+      }
+    }
   });
 });
 
@@ -643,11 +694,15 @@ function paneSetup({
     handle,
     pane: paneEl,
     grip,
-    /** Collapses or opens the pane, as the controller does, around the report. */
-    resize(next: number, edge: LayoutEdge) {
+    /**
+     * Collapses or opens the pane, as the controller does, around the report.
+     * `commit` changes what else the new size changes in the same commit.
+     */
+    resize(next: number, edge: LayoutEdge, commit?: () => void) {
       const report = reportLayoutEdge(handle, () => paneEl, {edge});
       report.measureBefore();
       width = next;
+      commit?.();
       report.animate();
       return report;
     },
@@ -676,6 +731,48 @@ describe('the edge reveal of a resized element, with no copy (spec:AST-105 FR9)'
     clip.finish?.();
     expect(pane.style.getPropertyValue('inline-size')).toBe('');
     expect(pane.style.getPropertyValue('margin-inline-end')).toBe('');
+  });
+
+  it('keeps the padding and overflow it was laid out with while it conceals, and puts back its own once the motion ends', () => {
+    const {pane, resize} = paneSetup();
+    pane.style.setProperty('padding-inline-start', '16px');
+    pane.style.setProperty('padding-inline-end', '16px');
+    pane.style.setProperty('overflow-y', 'auto');
+    resize(0, 'inline-end', () => {
+      // A LayoutPanel at width 0 drops its padding and stops scrolling.
+      pane.style.setProperty('padding-inline-start', '0px');
+      pane.style.setProperty('padding-inline-end', '0px');
+      pane.style.setProperty('overflow-y', 'clip');
+    });
+    expect(pane.style.getPropertyValue('padding-inline-start')).toBe('16px');
+    expect(pane.style.getPropertyValue('padding-inline-end')).toBe('16px');
+    expect(pane.style.getPropertyValue('overflow-y')).toBe('auto');
+    clipsOf(pane)[0].finish?.();
+    expect(pane.style.getPropertyValue('padding-inline-start')).toBe('0px');
+    expect(pane.style.getPropertyValue('padding-inline-end')).toBe('0px');
+    expect(pane.style.getPropertyValue('overflow-y')).toBe('clip');
+  });
+
+  it('keeps the scroll offset it was laid out at while it conceals, and a reveal that reverses it scrolls back there', () => {
+    const {pane, resize} = paneSetup();
+    let scrollTop = 120;
+    Object.defineProperty(pane, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value;
+      },
+    });
+    // A pane that stops scrolling in the commit loses its offset.
+    resize(48, 'inline-end', () => {
+      scrollTop = 0;
+    });
+    expect(scrollTop).toBe(120);
+    // Releasing the hold to reverse loses it again.
+    resize(260, 'inline-end', () => {
+      scrollTop = 0;
+    });
+    expect(scrollTop).toBe(120);
   });
 
   it('conceals entirely to a size of 0', () => {
@@ -722,6 +819,7 @@ describe('the edge reveal of a resized element, with no copy (spec:AST-105 FR9)'
   it('starts a change made while it runs from the extent it shows', async () => {
     const {pane, resize} = paneSetup();
     resize(48, 'inline-end');
+    await nextFrame();
     const [conceal] = clipsOf(pane);
     const index = 6;
     const frame = conceal.keyframes[index];
@@ -784,12 +882,15 @@ describe('the edge reveal of a resized element, with no copy (spec:AST-105 FR9)'
     expect(Object.keys(fades[0].keyframes[0])).toEqual(['opacity']);
   });
 
-  it('under Reduce Motion with a fine pointer every change lands at once (design:reduced-motion DR3)', () => {
+  it('under Reduce Motion with a fine pointer a reveal fades in the same way (design:reduced-motion DR3)', () => {
     media = {'(prefers-reduced-motion: reduce)': true};
     const {pane, resize} = paneSetup();
     resize(48, 'inline-end');
-    resize(260, 'inline-end');
     expect(played.filter(entry => entry.element === pane)).toEqual([]);
+    resize(260, 'inline-end');
+    const fades = played.filter(entry => entry.element === pane);
+    expect(fades).toHaveLength(1);
+    expect(Object.keys(fades[0].keyframes[0])).toEqual(['opacity']);
     expect(pane.style.getPropertyValue('inline-size')).toBe('');
   });
 });

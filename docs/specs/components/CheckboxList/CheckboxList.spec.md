@@ -29,6 +29,7 @@ verified_by:
     packages/core/src/CheckboxList/__tests__/CheckboxList.a11y.chromium.spec.ts,
     packages/core/src/CheckboxInput/__tests__/Checkbox.a11y.test.tsx,
     packages/core/src/CheckboxInput/__tests__/Checkbox.a11y.chromium.spec.ts,
+    packages/core/src/CheckboxInput/__tests__/Checkbox.inventory.a11y.chromium.spec.ts,
     packages/core/src/theme/themingTargets.test.ts,
     packages/core/src/CheckboxList/CheckboxList.fr10.test.tsx,
     packages/core/src/CheckboxList/CheckboxList.required.test.tsx,
@@ -45,7 +46,8 @@ architecture:
     architecture:interaction-modality,
   ]
 contributing: []
-system_specs: [spec:AST-011, spec:AST-021, spec:AST-038, spec:AST-085]
+system_specs:
+  [spec:AST-011, spec:AST-021, spec:AST-038, spec:AST-085, spec:AST-002/DEC-1]
 ---
 
 # CheckboxList component contract
@@ -323,7 +325,7 @@ CheckboxInput, Spinner, and FieldStatus targets.
   against `spec:AST-085` FR5 and FR7.
 - **Status without a message (FR14).** A status without a message renders
   nothing; its meaning is OQ3.
-- **Required announcement (FR17).** `role="group"` cannot carry `aria-required`, and browsers expose an unchecked `required` checkbox as invalid rather than required, so while the group is empty its first checkbox alone reports that state, as a `CheckboxInput` with `isRequired` does today; a required `RadioList` keeps each radio's invalid state on its status instead (`component:RadioList` FR6).
+- **Required announcement (FR17).** `role="group"` cannot carry `aria-required`, and browsers expose an unchecked `required` checkbox as invalid rather than required, so while the group is empty its first checkbox alone reports that state; a required `RadioList` keeps each radio's invalid state on its status instead (`component:RadioList` FR6).
 
 ## Decision log
 

@@ -18,8 +18,6 @@
  */
 
 import React, {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -31,6 +29,10 @@ import React, {
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type {BaseProps} from '../BaseProps';
+import {
+  fieldBoxProps,
+  fieldEditorProps,
+} from '../privateAttributes/focusOwner.stylex';
 import {
   Tokenizer,
   type TokenizerHandle,
@@ -55,14 +57,14 @@ import {
   inputWrapperStyles,
 } from '../Field/inputStyles.stylex';
 import {usePopover} from '../Popover/usePopover';
-import {useTooltip} from '../Tooltip/useTooltip';
+import {useTooltip} from '../Tooltip/tooltipTrigger';
 import {layerViewportInset} from '../Layer/layerViewportInset.stylex';
 import {useAnnounce} from '../hooks/useAnnounce';
 import {
   type AdaptivePresentation,
   useAdaptivePresentation,
 } from '../hooks/useAdaptivePresentation';
-import {useDevWarning} from '../hooks/useDevWarning';
+import {useDevWarning, useDevWarningPerMessage} from '../hooks/useDevWarning';
 import {useIsHydrating} from '../hooks/useIsHydrating';
 import {
   spacingVars,
@@ -74,17 +76,20 @@ import {
 } from '../theme/tokens.stylex';
 import {useSize} from '../SizeContext/SizeContext';
 import {isFocusDetached} from '../utils/isFocusDetached';
+import {lazySurface, LazySurfaceBoundary} from '../utils/lazySurface';
 import {isRenderable} from '../utils/isRenderable';
 import {useInternalConfig} from './useInternalConfig';
 import {usePowerSearchSource} from './usePowerSearchSource';
-import {formatFilterValue} from './formatFilterValue';
-import {NestedEditor, PowerSearchEditPopover} from './PowerSearchEditPopover';
 import {
-  buildRelativeDateOptions,
-  PowerSearchValueEditor,
-} from './PowerSearchValueEditor';
+  findDisallowedOptIns,
+  hasValueOnlyOptIn,
+  startValueOnlyMatchesLoad,
+} from './valueOnlyMatchLoader';
+import {formatDateRange, formatFilterValueForRender} from './formatFilterValue';
+import {NestedEditor, PowerSearchEditPopover} from './PowerSearchEditPopover';
+import {PowerSearchValueEditor} from './PowerSearchValueEditor';
 import {resolveOperatorLabel} from './resolveOperatorLabel';
-import {themeProps} from '../utils/themeProps';
+import {pickDataAttributes, themeProps} from '../utils/themeProps';
 import {useLocale} from '../i18n/useLocale';
 import {useCalendarSystem} from '../i18n/useCalendarSystem';
 import type {Locale} from '../i18n/types';
@@ -106,15 +111,28 @@ import type {
   PowerSearchBottomSheetProps,
   PowerSearchSheetEditors,
 } from './PowerSearchBottomSheet';
-import {formatTokenValueText} from './formatTokenValue';
+import {
+  formatTokenLabel,
+  formatTokenText,
+  formatTokenValueText,
+  tokenTextKeepsParts,
+} from './formatTokenValue';
 
 import {useMergedRefs} from '../hooks/useMergedRefs';
+import {useInputStatusIcon} from '../hooks/useInputStatusIcon';
+import {hasInteractiveAncestor} from '../hooks/useClickableContainer';
 import type {FieldStatusPlacement} from '../Field/fieldStatusPlacement';
 import {
   registerEnglishFallback,
   useComponentTranslator,
 } from '../i18n/useComponentTranslator';
 import english from '../i18n/generated-english/PowerSearch/PowerSearch.generated';
+import {fieldFrameProps} from '../privateAttributes/fieldFrame.stylex';
+import {devPropError} from '../utils/devWarning';
+
+// Bundlers replace this value at build time. The declaration lets a product
+// without Node's types type-check this file.
+declare const process: {readonly env: {readonly NODE_ENV?: string}};
 
 registerEnglishFallback(english);
 // =============================================================================
@@ -124,6 +142,8 @@ registerEnglishFallback(english);
 // Ranked suggestions shown for a non-empty query. The field list itself is
 // never capped -- see the maxSearchResults prop.
 const DEFAULT_MAX_SEARCH_RESULTS = 10;
+// The rows a value editor's typeahead lists without `maxOperatorMenuItems`.
+const DEFAULT_MAX_OPERATOR_MENU_ITEMS = 10;
 
 // Empty-query browsing gets a high safety ceiling, matching XDS. This shows
 // every practical field list without allowing an accidental unbounded DOM.
@@ -160,9 +180,8 @@ const popoverLayerStyles = stylex.create({
   layer: {
     width: 'anchor-size(width)',
     // Floor for comfortable editing, clamped by the layer runtime's viewport
-    // cap (spec:AST-059 FR7) rather than by the room beside the anchor; the
-    // runtime flips or slides the editor into view when it does not fit there
-    // (#4761).
+    // cap rather than by the room beside the anchor; the runtime flips or
+    // slides the editor into view when it does not fit there.
     minWidth: stylex.firstThatWorks(
       `min(400px, ${layerViewportInset.maxInlineSize})`,
       `min(400px, ${layerViewportInset.maxInlineSizeFallback})`,
@@ -258,7 +277,13 @@ const sheetTriggerStyles = stylex.create({
     position: 'absolute',
     inset: 0,
     minWidth: 0,
-    padding: 0,
+    paddingBlock: 0,
+    paddingInline: 0,
+  },
+  // Holds the status icon without a box of its own, so the icon stays a
+  // direct item of the end lane.
+  statusIconSlot: {
+    display: 'contents',
   },
   endSection: {
     display: 'flex',
@@ -278,7 +303,7 @@ const sheetTriggerStyles = stylex.create({
 // until a press.
 const loadPowerSearchBottomSheet = async () =>
   import('./PowerSearchBottomSheet');
-const LazyPowerSearchBottomSheet = lazy(async () =>
+const LazyPowerSearchBottomSheet = lazySurface(async () =>
   loadPowerSearchBottomSheet().then(module => ({
     default: module.PowerSearchBottomSheet,
   })),
@@ -288,7 +313,6 @@ const LazyPowerSearchBottomSheet = lazy(async () =>
 const SHEET_EDITORS: PowerSearchSheetEditors = {
   NestedEditor,
   PowerSearchValueEditor,
-  buildRelativeDateOptions,
 };
 
 /**
@@ -297,17 +321,23 @@ const SHEET_EDITORS: PowerSearchSheetEditors = {
  * would leave server markup incomplete and abort hydration. The closed flow
  * has no visible markup, so it first renders right after hydration.
  */
-function PowerSearchSheetHost(
-  props: Omit<PowerSearchBottomSheetProps, 'editors'>,
-) {
+function PowerSearchSheetHost({
+  onLoadFailure,
+  ...props
+}: Omit<PowerSearchBottomSheetProps, 'editors'> & {onLoadFailure: () => void}) {
   const isHydrating = useIsHydrating();
   if (isHydrating) {
     return null;
   }
   return (
-    <Suspense fallback={null}>
+    <LazySurfaceBoundary
+      resetKey={props.isOpen}
+      onLoadFailure={() => {
+        props.onOpenChange(false);
+        onLoadFailure();
+      }}>
       <LazyPowerSearchBottomSheet {...props} editors={SHEET_EDITORS} />
-    </Suspense>
+    </LazySurfaceBoundary>
   );
 }
 
@@ -374,10 +404,14 @@ export interface PowerSearchProps extends Omit<
    * How the status message is placed relative to the input.
    * - 'attached': message overlaps directly below the input (bordered treatment)
    * - 'detached': message floats below as a separate element with spacing
+   * - 'tooltip': the status icon is an info-tip button that reveals the message
    * @default 'attached'
    */
   statusVariant?: FieldStatusPlacement;
-  /** Max width for dropdown menu. */
+  /**
+   * Width in pixels of the main field/search menu. It never shrinks below the
+   * input width. It does not affect the field value editors.
+   */
   menuWidth?: number;
   /** Max display length for filter token values. @default 40 */
   maxTokenLength?: number;
@@ -468,6 +502,8 @@ type PopoverState =
   | {
       type: 'adding';
       partialFilter: PartialFilter;
+      /** The text a value-only "More" row opens the value editor on. */
+      openingQuery?: string;
     }
   | {
       type: 'editing';
@@ -594,10 +630,39 @@ export function PowerSearch({
   style,
   components: componentOverrides,
   presentation = 'adaptive',
+  ...rest
 }: PowerSearchProps) {
+  if (process.env.NODE_ENV !== 'production' && configProp == null) {
+    throw devPropError(
+      'PowerSearch',
+      'config',
+      'is required: the fields people can filter by, for example config={{fields: [...]}}.',
+    );
+  }
+  if (process.env.NODE_ENV !== 'production' && !Array.isArray(filters)) {
+    throw devPropError(
+      'PowerSearch',
+      'filters',
+      'must be an array of the applied filters, for example filters={filters} with onChange={setFilters} and useState([]).',
+    );
+  }
+  const dataAttributes = pickDataAttributes(rest);
   const size = useSize(sizeProp, 'md');
   const config = useInternalConfig(configProp);
-  const searchSource = usePowerSearchSource(config, maxSearchResults);
+  const disallowedOptIns = useMemo(
+    () =>
+      process.env.NODE_ENV !== 'production' ? findDisallowedOptIns(config) : [],
+    [config],
+  );
+  useDevWarningPerMessage(
+    'PowerSearch',
+    `${disallowedOptIns
+      .map(({field, operator}) => `field "${field}", operator "${operator}"`)
+      .join(
+        '; ',
+      )}: \`isValueOnlyMatchAllowed\` adds no value-only match while the field sets \`isValueMatchAllowed: false\`, which turns off every value suggestion of the field. Remove one of the two.`,
+    disallowedOptIns.length > 0,
+  );
   const t = useComponentTranslator();
   const locale = useLocale();
   const calendar = useCalendarSystem(undefined, 'PowerSearch');
@@ -618,6 +683,12 @@ export function PowerSearch({
   const [isSheetPresented, setIsSheetPresented] = useState(false);
   const isSheetPresentation =
     isSheetOpen || isSheetPresented || resolvedPresentation === 'bottom-sheet';
+  // One source for the presentation that renders. Both list value-only
+  // matches under incremental search results.
+  const searchSource = usePowerSearchSource(config, maxSearchResults, {
+    maxSourceItems: maxOperatorMenuItems ?? DEFAULT_MAX_OPERATOR_MENU_ITEMS,
+    presentation: isSheetPresentation ? 'sheet' : 'popover',
+  });
   const triggerRef = useRef<HTMLButtonElement>(null);
   // `hasAutoFocus` applies only to the control the field first mounts. A
   // presentation swap remounts the control (combobox input or trigger), and
@@ -706,6 +777,10 @@ export function PowerSearch({
     type: 'idle',
   });
 
+  // The server and the hydrating render write a range's days only when no
+  // clock reading is needed, so the markup matches.
+  const isHydrating = useIsHydrating();
+
   // A default filter token's visible text: its label (field and operator)
   // and its value. The token's remove button and editor dialog are named by
   // the same text.
@@ -713,9 +788,11 @@ export function PowerSearch({
     (filter: PowerSearchFilter) => {
       const field = config.getField(filter.field);
       const operator = config.getOperator(filter.field, filter.operator);
-      const fieldLabel = field?.label ?? '';
+      // A field the config no longer has shows its key, so the token keeps
+      // a visible text and a name.
+      const fieldLabel = field?.label ?? filter.field;
       const operatorLabel = operator ? resolveOperatorLabel(operator, t) : '';
-      const label = `${fieldLabel}: ${operatorLabel}`.trim();
+      const label = formatTokenLabel(t, fieldLabel, operatorLabel);
       const value = operator
         ? formatTokenValueText(
             operator.value,
@@ -726,14 +803,18 @@ export function PowerSearch({
             ),
             locale,
             calendar,
-            undefined,
-            undefined,
+            t,
             timezoneID,
+            !isHydrating,
           )
         : null;
-      return {label, value, full: value != null ? `${label} ${value}` : label};
+      return {
+        label,
+        value,
+        full: value != null ? formatTokenText(t, label, value) : label,
+      };
     },
-    [config, maxTokenLength, t, locale, timezoneID, calendar],
+    [config, maxTokenLength, t, locale, timezoneID, calendar, isHydrating],
   );
   // The built-in token being edited. A token from a `components` override
   // names itself, so its editor keeps the plain popover.
@@ -783,6 +864,9 @@ export function PowerSearch({
       editedBuiltInFilter != null
         ? tokenText(editedBuiltInFilter).full
         : undefined,
+    // The entrance runs on the surface: an anchored layer lays out again on
+    // each frame its own style animates.
+    xstyle: layerAnimations.below,
   });
 
   // A presentation swap removes the focused control, so the other
@@ -806,7 +890,8 @@ export function PowerSearch({
       // The sheet presentation preloads the flow's chunk, so the first press
       // opens without waiting for the network; nothing renders.
       if (isSheetRoot) {
-        void loadPowerSearchBottomSheet();
+        // A failed preload is silent: the press asks for the flow again.
+        loadPowerSearchBottomSheet().catch(() => {});
       }
       if (isSheetRoot && isPopoverOpenRef.current) {
         isPopoverOpenRef.current = false;
@@ -868,15 +953,36 @@ export function PowerSearch({
     },
   }));
 
+  // A `NOW` or `RELATIVE` part of a date range can read other days at each
+  // render. The days every range reads now key the items' labels, so the
+  // removal announcement names the days the token shows.
+  const dateRangeDays = filters
+    .map(filter =>
+      filter.value.type === 'date_range'
+        ? formatDateRange(
+            filter.value.value,
+            locale,
+            timezoneID,
+            calendar,
+            !isHydrating,
+          )
+        : '',
+    )
+    .join('|');
+
   // Convert filters to tokenizer items
   const tokenizerValue: PowerSearchItem[] = useMemo(() => {
     return filters.map((filter, index) => {
       const field = config.getField(filter.field);
       const operator = config.getOperator(filter.field, filter.operator);
       const resolvedOp = operator ? resolveOperatorLabel(operator, t) : '';
-      const operatorLabel = resolvedOp ? `: ${resolvedOp}` : '';
+      const label = formatTokenLabel(
+        t,
+        field?.label ?? filter.field,
+        resolvedOp,
+      );
       const valueStr = operator
-        ? formatFilterValue(
+        ? formatFilterValueForRender(
             config,
             operator.value,
             filter.value,
@@ -885,12 +991,13 @@ export function PowerSearch({
             locale,
             timezoneID,
             calendar,
+            !isHydrating,
           )
         : '';
 
       const displayLabel = valueStr
-        ? `${field?.label ?? filter.field}${operatorLabel} ${valueStr}`
-        : `${field?.label ?? filter.field}${operatorLabel}`;
+        ? formatTokenText(t, label, valueStr)
+        : label;
 
       return {
         id: `filter-${index}-${filter.field}-${filter.operator}`,
@@ -903,7 +1010,18 @@ export function PowerSearch({
         },
       };
     });
-  }, [filters, config, maxTokenLength, timezoneID, t, locale, calendar]);
+    // eslint-disable-next-line @eslint-react/exhaustive-deps -- `dateRangeDays` re-reads a NOW or RELATIVE date range when its days change
+  }, [
+    filters,
+    config,
+    maxTokenLength,
+    timezoneID,
+    t,
+    locale,
+    calendar,
+    isHydrating,
+    dateRangeDays,
+  ]);
 
   // Handle tokenizer onChange (field selected from typeahead)
   const handleTokenizerChange = useCallback(
@@ -934,6 +1052,27 @@ export function PowerSearch({
             value: auxData.filterValue,
           };
           onChange([...filters, newFilter], 'add', filters.length);
+          return;
+        }
+
+        // A value-only "More" row opens the editor of its operator on the
+        // typed text: a text field holds it as its value, and an editor that
+        // searches opens with it as its query.
+        if (auxData.openingQuery != null && operator != null) {
+          const isTextField =
+            operator.value.type === 'string' &&
+            operator.value.searchSource == null;
+          setPopoverState({
+            type: 'adding',
+            partialFilter: {
+              field: auxData.fieldKey,
+              operator: operator.key,
+              value: isTextField
+                ? {type: 'string', value: auxData.openingQuery}
+                : undefined,
+            },
+            openingQuery: isTextField ? undefined : auxData.openingQuery,
+          });
           return;
         }
 
@@ -1118,12 +1257,20 @@ export function PowerSearch({
       const text =
         filter != null
           ? tokenText(filter)
-          : {label: `${fieldLabel}: ${operatorLabel}`.trim(), value: null};
-      const tokenLabel = text.label;
+          : {
+              label: formatTokenLabel(t, fieldLabel, operatorLabel),
+              value: null,
+            };
       const fullText =
-        text.value != null ? `${text.label} ${text.value}` : text.label;
+        text.value != null
+          ? formatTokenText(t, text.label, text.value)
+          : text.label;
+      // The pill shows the text that names it. A locale that writes the full
+      // text in another shape than "label value" gets it as one text.
+      const showsParts = text.value == null || tokenTextKeepsParts(t);
+      const tokenLabel = showsParts ? text.label : fullText;
       const valueContent =
-        text.value != null ? (
+        showsParts && text.value != null ? (
           <PowerSearchTokenValue text={text.value} />
         ) : undefined;
 
@@ -1296,6 +1443,9 @@ export function PowerSearch({
         maxMenuItems={maxOperatorMenuItems}
         isReadOnly={isReadOnly}
         timezoneID={timezoneID}
+        openingQuery={
+          popoverState.type === 'adding' ? popoverState.openingQuery : undefined
+        }
       />
     );
   }, [
@@ -1408,26 +1558,37 @@ export function PowerSearch({
     // The flow restores focus to the element that was active when it opened;
     // make sure that is the trigger even for a tap on a token.
     triggerRef.current?.focus({preventScroll: true});
+    // Opening the flow is the first intent for Add filter's value-only rows.
+    if (hasValueOnlyOptIn(config)) {
+      startValueOnlyMatchesLoad();
+    }
     setIsSheetPresented(true);
     setIsSheetOpen(true);
-  }, [isDisabled]);
+  }, [config, isDisabled]);
 
   // The field's end lane — the result count and `endContent` — sits outside
   // the trigger button: a caller's action button there keeps its own tab stop
   // and taps, and an interactive control must not nest in a component
   // button, so a tap on it must not open the flow.
   const endLaneRef = useRef<HTMLDivElement>(null);
+  const statusIconRef = useRef<HTMLSpanElement>(null);
   const handleTriggerWrapperClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      // Tokens are display-only; a tap on them or the empty space around them
-      // opens the flow. The trigger button handles its own click, and the end
-      // lane handles its own.
-      if (
-        event.target instanceof Node &&
-        (triggerRef.current?.contains(event.target) ||
-          endLaneRef.current?.contains(event.target))
-      ) {
-        return;
+      // Tokens are display-only; a tap on them, the empty space around them or
+      // the plain status icon opens the flow. The trigger button handles its
+      // own click, and the rest of the end lane (the result count,
+      // `endContent`, the status info-tip) handles its own.
+      const target = event.target;
+      if (target instanceof Element) {
+        const isOnPlainStatusIcon =
+          statusIconRef.current?.contains(target) === true &&
+          !hasInteractiveAncestor(target, event.currentTarget);
+        if (
+          triggerRef.current?.contains(target) ||
+          (endLaneRef.current?.contains(target) && !isOnPlainStatusIcon)
+        ) {
+          return;
+        }
       }
       openSheet();
     },
@@ -1470,10 +1631,21 @@ export function PowerSearch({
     [handleFieldBlur],
   );
 
+  // The popover presentation's Tokenizer draws its own status icon; the sheet
+  // trigger's field draws this one.
+  const {statusIcon, describedBy: statusTooltipDescribedBy} =
+    useInputStatusIcon({
+      status: isSheetPresentation ? status : undefined,
+      statusVariant,
+    });
+
   if (isSheetPresentation) {
     const triggerDescribedBy =
       [
-        status?.message ? statusMessageId : null,
+        // The tooltip variant renders no message box; the info-tip's tooltip
+        // describes the trigger instead.
+        status?.message && statusVariant !== 'tooltip' ? statusMessageId : null,
+        statusTooltipDescribedBy,
         showsDisabledMessage ? disabledMessageTooltip.describedBy : null,
       ]
         .filter(Boolean)
@@ -1501,6 +1673,8 @@ export function PowerSearch({
           className={className}
           style={style}>
           <div
+            {...fieldBoxProps}
+            {...fieldFrameProps}
             ref={disabledMessageTooltip.ref}
             onClick={handleTriggerWrapperClick}
             onFocus={handleTriggerFocusWithin}
@@ -1508,6 +1682,7 @@ export function PowerSearch({
             aria-disabled={isDisabled ? true : undefined}
             {...stylex.props(
               inputWrapperStyles.base,
+              inputWrapperStyles.textField,
               sheetTriggerStyles.wrapper,
               filters.length > 0 && sheetTriggerStyles.wrapperWithTokens,
               sheetTriggerSizeStyles[size],
@@ -1540,11 +1715,13 @@ export function PowerSearch({
                 </React.Fragment>
               ))}
               <button
+                {...fieldEditorProps}
+                {...dataAttributes}
                 type="button"
                 id={triggerId}
                 ref={triggerRef}
-                // The field's primary control: `data-testid` lands here, as it
-                // lands on the combobox input in the popover presentation.
+                // The field's primary control: `data-*` attributes land here, as
+                // they land on the combobox input in the popover presentation.
                 data-testid={testId}
                 autoFocus={autoFocusOnMount}
                 onClick={openSheet}
@@ -1564,7 +1741,9 @@ export function PowerSearch({
                 ) : null}
               </button>
             </div>
-            {(endContent || isRenderable(resultCountText)) && (
+            {(endContent ||
+              isRenderable(resultCountText) ||
+              isRenderable(statusIcon)) && (
               <div
                 ref={endLaneRef}
                 {...stylex.props(sheetTriggerStyles.endSection)}>
@@ -1574,6 +1753,11 @@ export function PowerSearch({
                   </span>
                 )}
                 {endContent}
+                <span
+                  ref={statusIconRef}
+                  {...stylex.props(sheetTriggerStyles.statusIconSlot)}>
+                  {statusIcon}
+                </span>
               </div>
             )}
           </div>
@@ -1588,6 +1772,7 @@ export function PowerSearch({
           <PowerSearchSheetHost
             isOpen={isSheetOpen}
             onOpenChange={setIsSheetOpen}
+            onLoadFailure={() => setIsSheetPresented(false)}
             finalFocusRef={triggerRef}
             resultCountText={resultCountText}
             config={config}
@@ -1646,6 +1831,7 @@ export function PowerSearch({
               containerXstyle={xstyle}
               containerClassName={className}
               containerStyle={style}
+              {...dataAttributes}
               data-testid={testId}
               presentation="popover"
             />
@@ -1656,7 +1842,7 @@ export function PowerSearch({
         placement: 'below',
         alignment: 'start',
         offset: spacingVars['--spacing-1'],
-        xstyle: [popoverLayerStyles.layer, layerAnimations.below],
+        xstyle: popoverLayerStyles.layer,
       })}
     </>
   );

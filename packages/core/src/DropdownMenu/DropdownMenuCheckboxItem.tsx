@@ -33,6 +33,8 @@ import {
   type ReactNode,
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
+import {menuRowCornerStyles} from './menuRowCorners.stylex';
+import {menuRowIndicatorFit, menuRowSizeStyles} from './menuRowSize.stylex';
 import {renderIconSlot, type IconType} from '../Icon';
 import {useIndicator} from '../Indicator';
 import {Item} from '../Item';
@@ -40,14 +42,16 @@ import {useDropdownMenuContext} from './DropdownMenuContext';
 import {focusOutlineStyles} from '../utils/focusOutline.stylex';
 import {menuPressLitRowStyle} from '../privateAttributes/menuPressLit.stylex';
 import {focusMenuItemOnHover} from './menuItemHover';
-import {colorVars, focusVars, spacingVars} from '../theme/tokens.stylex';
-import {composeEventHandlers, mergeProps, themeProps} from '../utils';
+import {colorVars, focusVars} from '../theme/tokens.stylex';
+import {composeEventHandlers} from '../utils/composeEventHandlers';
+import {mergeProps} from '../utils/mergeProps';
+import {themeProps} from '../utils/themeProps';
 import type {BaseProps} from '../BaseProps';
+import {keepDisabledRowUnfocused} from './menuItemRoles';
 
 const styles = stylex.create({
   root: {
     width: '100%',
-    borderRadius: `max(0px, calc(var(--_dropdown-menu-radius, ${spacingVars['--spacing-2']}) - var(--_dropdown-menu-padding, ${spacingVars['--spacing-1']})))`,
     color: colorVars['--color-text-primary'],
     backgroundColor: {
       default: 'transparent',
@@ -118,8 +122,9 @@ export interface DropdownMenuCheckboxItemProps extends Omit<
   onChange?: (checked: boolean) => void;
   /**
    * Whether the item is disabled. A disabled item stays in the accessibility
-   * tree as disabled (`aria-disabled`) but takes no focus: the arrow keys,
-   * typeahead, and the pointer highlight skip it, and activation is blocked.
+   * tree as disabled (`aria-disabled`), and the arrow keys and typeahead reach
+   * it so keyboard users find it. The pointer highlight skips it, and
+   * activation is blocked.
    * @default false
    */
   isDisabled?: boolean;
@@ -204,9 +209,13 @@ export function DropdownMenuCheckboxItem({
   return (
     <Item
       {...rest}
+      onMouseDown={composeEventHandlers(
+        rest.onMouseDown,
+        isDisabled ? keepDisabledRowUnfocused : undefined,
+      )}
       role="menuitemcheckbox"
       aria-checked={value}
-      tabIndex={isDisabled ? undefined : -1}
+      tabIndex={-1}
       onPointerMove={composeEventHandlers(handlePointerMove, onPointerMove)}
       marker={
         // No wrapper, and no menu-specific theme target: the shared
@@ -218,7 +227,7 @@ export function DropdownMenuCheckboxItem({
           state={value ? 'checked' : 'unchecked'}
           size={controlSize}
           isDisabled={isDisabled}
-          xstyle={styles.marker}
+          xstyle={[styles.marker, menuRowIndicatorFit[controlSize]]}
         />
       }
       startContent={
@@ -234,6 +243,8 @@ export function DropdownMenuCheckboxItem({
       xstyle={[
         focusOutlineStyles.focusVisible,
         styles.root,
+        menuRowSizeStyles[menuSize],
+        menuRowCornerStyles.root,
         menuPressLitRowStyle,
         isDisabled && styles.disabled,
         xstyle,

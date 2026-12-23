@@ -28,11 +28,27 @@ import {
 import {Profiler, useState} from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {readFileSync} from 'node:fs';
-import {render, screen, fireEvent, within} from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  within,
+  waitFor,
+} from '@testing-library/react';
 import {getOnlyButton} from '../__tests__/fastRoleQueries';
 import {InternationalizationProvider} from '../i18n';
 import {DateTimeInput as CoreDateTimeInput} from './DateTimeInput';
 import type {DateTimeInputProps, ISODateTimeString} from './DateTimeInput';
+import {getTooltipDescription} from '../__tests__/tooltipDescription';
+
+// A press that starts and ends on the scrim: the browser targets the dialog
+// element with the pointer events and with the click.
+function pressScrim(dialog: HTMLElement) {
+  fireEvent.pointerDown(dialog);
+  fireEvent.pointerUp(dialog);
+  fireEvent.click(dialog);
+}
 
 function DateTimeInput(props: DateTimeInputProps) {
   return <CoreDateTimeInput {...props} nativePicker="never" />;
@@ -191,6 +207,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// React entangles each pending async transition with the others, so an
+// Action that never settles holds back every later transition: a later case's
+// optimistic value never reverts and its field stays busy. Each Action a case
+// leaves pending settles after the case: pendingAction makes one, and a case
+// that settles its own Action also adds its resolver here, in case an
+// assertion fails first.
+const pendingActionSettles = new Set<() => void>();
+function pendingAction() {
+  return vi.fn(
+    async () =>
+      new Promise<void>(resolve => {
+        pendingActionSettles.add(resolve);
+      }),
+  );
+}
+afterEach(async () => {
+  await act(async () => {
+    for (const settle of pendingActionSettles) {
+      settle();
+    }
+  });
+  pendingActionSettles.clear();
+});
+
 describe('DateTimeInput touch surface', () => {
   it('uses the bottom-sheet picker on a coarse pointer', () => {
     withMonthLayout(() => {
@@ -311,6 +351,148 @@ describe('DateTimeInput touch surface', () => {
     expect(dateField()).toHaveValue('March 15, 2026');
     expect(timeField()).toHaveValue('2:30 PM');
     expect(dateField()).not.toHaveValue('March 15, 2026, 2:30 PM');
+  });
+
+  it('opens on the month of a value set after mount while closed', () => {
+    withMonthLayout(() => {
+      const {rerender} = render(
+        <DateTimeInput
+          label="Meeting"
+          presentation="bottom-sheet"
+          onChange={() => {}}
+        />,
+      );
+      rerender(
+        <DateTimeInput
+          label="Meeting"
+          presentation="bottom-sheet"
+          value={'2026-06-14T09:30' as ISODateTimeString}
+          onChange={() => {}}
+        />,
+      );
+      openDateSheet();
+    });
+    expect(
+      document.querySelector('[data-panel="date"] button[aria-expanded]'),
+    ).toHaveTextContent('June 2026');
+    const junePane = screen.getByRole('grid', {name: 'June 2026'});
+    expect(
+      within(junePane)
+        .getByRole('button', {name: /June 14, 2026/})
+        .closest('[role="gridcell"]'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it("reopens on the value's month after browsing away, the value unchanged", () => {
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          presentation="bottom-sheet"
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          value={'2026-03-21T09:30' as ISODateTimeString}
+          onChange={() => {}}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(screen.getByRole('button', {name: 'Next month'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Next month'}));
+      expect(
+        document.querySelector('[data-panel="date"] button[aria-expanded]'),
+      ).toHaveTextContent('May 2026');
+      fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+      openDateSheet();
+      expect(
+        document.querySelector('[data-panel="date"] button[aria-expanded]'),
+      ).toHaveTextContent('March 2026');
+      const tabStops = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-scroller="months"] [data-date]',
+        ),
+      ].filter(day => day.tabIndex === 0);
+      expect(tabStops.map(day => day.dataset.date)).toEqual(['2026-03-21']);
+    });
+  });
+
+  it('repositions the date grid when the selected day changes after browsing away', () => {
+    withMonthLayout(() => {
+      const props = {
+        label: 'Meeting',
+        presentation: 'bottom-sheet' as const,
+        min: '2026-01-01T00:00' as ISODateTimeString,
+        max: '2026-12-31T23:59' as ISODateTimeString,
+        onChange: () => {},
+      };
+      const {rerender} = render(
+        <DateTimeInput
+          {...props}
+          value={'2026-06-14T09:30' as ISODateTimeString}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(screen.getByRole('button', {name: 'Next month'}));
+      expect(
+        document.querySelector('[data-panel="date"] button[aria-expanded]'),
+      ).toHaveTextContent('July 2026');
+      fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+      rerender(
+        <DateTimeInput
+          {...props}
+          value={'2026-06-20T09:30' as ISODateTimeString}
+        />,
+      );
+      openDateSheet();
+      expect(
+        document.querySelector('[data-panel="date"] button[aria-expanded]'),
+      ).toHaveTextContent('June 2026');
+      expect(
+        within(screen.getByRole('grid', {name: 'June 2026'}))
+          .getByRole('button', {name: /June 20, 2026/})
+          .closest('[role="gridcell"]'),
+      ).toHaveAttribute('aria-selected', 'true');
+      // The month the grid shows holds the one tab stop: the selected day.
+      const tabStops = [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-scroller="months"] [data-date]',
+        ),
+      ].filter(day => day.tabIndex === 0);
+      expect(tabStops.map(day => day.dataset.date)).toEqual(['2026-06-20']);
+    });
+  });
+
+  it('opens on the month of a value set after mount while closed when min and max are set', () => {
+    withMonthLayout(() => {
+      const {rerender} = render(
+        <DateTimeInput
+          label="Meeting"
+          presentation="bottom-sheet"
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          onChange={() => {}}
+        />,
+      );
+      rerender(
+        <DateTimeInput
+          label="Meeting"
+          presentation="bottom-sheet"
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          value={'2026-08-14T09:30' as ISODateTimeString}
+          onChange={() => {}}
+        />,
+      );
+      openDateSheet();
+    });
+    expect(
+      document.querySelector('[data-panel="date"] button[aria-expanded]'),
+    ).toHaveTextContent('August 2026');
+    const augustPane = screen.getByRole('grid', {name: 'August 2026'});
+    expect(
+      within(augustPane)
+        .getByRole('button', {name: /August 14, 2026/})
+        .closest('[role="gridcell"]'),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   it('uses a custom timePlaceholder on the touch time segment', () => {
@@ -505,6 +687,24 @@ describe('DateTimeInput touch surface', () => {
     expect(timeField()).toHaveValue('3:45 PM');
   });
 
+  it('keeps the hour and the date as the minute wheel passes its seam at 11:59 PM', () => {
+    const onChange = vi.fn();
+    render(
+      <DateTimeInput
+        label="Meeting"
+        value={'2026-03-21T23:59' as ISODateTimeString}
+        onChange={onChange}
+      />,
+    );
+    openDateSheet();
+    switchToTimePanel();
+
+    fireEvent.keyDown(screen.getByRole('listbox', {name: 'Minute'}), {
+      key: 'ArrowDown',
+    });
+    expect(onChange).toHaveBeenCalledWith('2026-03-21T23:00');
+  });
+
   it('clears an uncommitted time draft when Time Save closes without a date', () => {
     render(<DateTimeInput label="Meeting" onChange={() => {}} />);
     openTimeSheet();
@@ -540,8 +740,129 @@ describe('DateTimeInput touch surface', () => {
     fireEvent.click(optionIn('Minute', '45'));
     expect(timeField()).toHaveValue('3:45 PM');
 
-    fireEvent.click(screen.getByRole('dialog'));
+    pressScrim(screen.getByRole('dialog'));
     expect(timeField()).toHaveValue('');
+  });
+
+  it('under a finger: moves the chosen date with the month wheel, keeping the day and the time', () => {
+    // UIDatePicker's wheels, under a finger (this file's coarse pointer).
+    const onChange = vi.fn();
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          value={'2026-03-21T09:30' as ISODateTimeString}
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          onChange={onChange}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(
+        screen.getByRole('button', {name: /Choose month and year/}),
+      );
+      fireEvent.click(
+        within(screen.getByRole('listbox', {name: 'Month'})).getByText('May'),
+      );
+      expect(onChange).toHaveBeenLastCalledWith('2026-05-21T09:30');
+    });
+  });
+
+  it('under a finger: a date the month wheel moves runs changeAction after onChange, shows at once, and is busy until it settles (family:input-fields FR6)', async () => {
+    const calls: string[] = [];
+    let resolve: () => void = () => {};
+    const changeAction = vi.fn(async (value: string | undefined) => {
+      calls.push(`changeAction ${value}`);
+      return new Promise<void>(done => {
+        pendingActionSettles.add(done);
+        resolve = done;
+      });
+    });
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          value={'2026-03-21T09:30' as ISODateTimeString}
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          onChange={value => calls.push(`onChange ${value}`)}
+          changeAction={changeAction}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(
+        screen.getByRole('button', {name: /Choose month and year/}),
+      );
+      fireEvent.click(
+        within(screen.getByRole('listbox', {name: 'Month'})).getByText('May'),
+      );
+    });
+    await waitFor(() => {
+      expect(calls).toEqual([
+        'onChange 2026-05-21T09:30',
+        'changeAction 2026-05-21T09:30',
+      ]);
+    });
+    // Optimistic: the moved date shows while the Action is pending, though
+    // the controlled value is still March 21.
+    expect(dateField()).toHaveValue('May 21, 2026');
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await act(async () => {
+      resolve();
+    });
+    await waitFor(() => {
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+  });
+
+  it('under a finger: opening the month/year wheels on a date outside the range changes nothing', () => {
+    const onChange = vi.fn();
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          value={'2025-12-15T09:30' as ISODateTimeString}
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          onChange={onChange}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(
+        screen.getByRole('button', {name: /Choose month and year/}),
+      );
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('under a finger: keeps a date a custom constraint refuses, while the calendar moves', () => {
+    const onChange = vi.fn();
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          value={'2026-03-21T09:30' as ISODateTimeString}
+          min={'2026-01-01T00:00' as ISODateTimeString}
+          max={'2026-12-31T23:59' as ISODateTimeString}
+          // May 21, 2026 is refused; the wheels must not choose it.
+          dateConstraints={[
+            date => !(date.getMonth() === 4 && date.getDate() === 21),
+          ]}
+          onChange={onChange}
+        />,
+      );
+      openDateSheet();
+      fireEvent.click(
+        screen.getByRole('button', {name: /Choose month and year/}),
+      );
+      fireEvent.click(
+        within(screen.getByRole('listbox', {name: 'Month'})).getByText('May'),
+      );
+      expect(onChange).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('button', {name: /Choose month and year/}),
+      ).toHaveTextContent('May 2026');
+    });
   });
 
   it('commits 12-hour wheel changes against the controlled date', () => {
@@ -592,6 +913,29 @@ describe('DateTimeInput touch surface', () => {
 
     fireEvent.click(optionIn('Second', '45'));
     expect(onChange).toHaveBeenCalledWith('2026-03-15T14:30:45');
+  });
+
+  it('keeps a bound with no whole minute when a date change clamps the drafted time', () => {
+    const onChange = vi.fn();
+    withMonthLayout(() => {
+      render(
+        <DateTimeInput
+          label="Meeting"
+          min={'2026-03-21T23:59:30' as ISODateTimeString}
+          onChange={onChange}
+        />,
+      );
+      openDateSheet();
+      switchToTimePanel();
+      fireEvent.click(optionIn('Hour', '3'));
+
+      fireEvent.click(screen.getByRole('radio', {name: 'Date'}));
+      fireEvent.click(
+        screen.getByRole('button', {name: 'Saturday, March 21, 2026'}),
+      );
+
+      expect(onChange).toHaveBeenLastCalledWith('2026-03-21T23:59:30');
+    });
   });
 
   it('disables out-of-range hours on the min/max boundary date', () => {
@@ -663,7 +1007,7 @@ describe('DateTimeInput touch surface', () => {
 
   it('keeps accepting in-sheet edits while a changeAction is pending', () => {
     const onChange = vi.fn();
-    const changeAction = vi.fn(async () => new Promise<void>(() => {}));
+    const changeAction = pendingAction();
     render(
       <DateTimeInput
         label="Meeting"
@@ -993,7 +1337,7 @@ describe('DateTimeInput touch surface', () => {
 
   it('clicking the pending spinner inside an enabled date segment does not open the sheet', () => {
     const onChange = vi.fn();
-    const changeAction = vi.fn(async () => new Promise<void>(() => {}));
+    const changeAction = pendingAction();
     const {container} = render(
       <DateTimeInput
         label="Meeting"
@@ -1031,7 +1375,7 @@ describe('DateTimeInput touch surface', () => {
     expect(field).not.toBeDisabled();
     expect(field).toHaveAttribute('aria-disabled', 'true');
     expect(field.getAttribute('aria-describedby')).toContain(
-      screen.getByRole('tooltip', {hidden: true}).id,
+      getTooltipDescription().id,
     );
     fireEvent.click(field);
     expect(field).toHaveAttribute('aria-expanded', 'false');

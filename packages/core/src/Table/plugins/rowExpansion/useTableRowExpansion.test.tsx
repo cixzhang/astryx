@@ -1,8 +1,9 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 
 import {describe, it, expect, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
-import {useState} from 'react';
+import {render, screen, fireEvent, act} from '@testing-library/react';
+import {renderToString} from 'react-dom/server';
+import {useCallback, useState} from 'react';
 import {Table} from '../../Table';
 import type {TableColumn} from '../../types';
 import {useTableRowExpansion} from './useTableRowExpansion';
@@ -181,6 +182,21 @@ describe('useTableRowExpansion (detail panel)', () => {
       ).toHaveAttribute('aria-expanded', 'true');
     },
   );
+  it('retains the original focused chevron and row across expansion and collapse', () => {
+    render(<Harness />);
+    const trigger = screen.getAllByRole('button', {name: /expand row/i})[1];
+    const row = trigger.closest('tr');
+    act(() => trigger.focus());
+    fireEvent.click(trigger);
+    expect(row?.isConnected).toBe(true);
+    expect(trigger.isConnected).toBe(true);
+    expect(screen.getByRole('button', {name: /collapse row/i})).toBe(trigger);
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    expect(trigger.closest('tr')).toBe(row);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+  });
   it('renders an "Expand row" chevron button for every expandable row', () => {
     render(<Harness />);
     expect(screen.getAllByRole('button', {name: /expand row/i})).toHaveLength(
@@ -230,6 +246,171 @@ describe('useTableRowExpansion (detail panel)', () => {
       screen.getAllByRole('menuitem', {name: 'Expand row', hidden: true})
         .length,
     ).toBeGreaterThan(0);
+  });
+
+  it('re-renders no other row when one row toggles', () => {
+    type Row = {id: string; name: string};
+    const rows: Row[] = Array.from({length: 40}, (_, i) => ({
+      id: `r${i}`,
+      name: `Row ${i}`,
+    }));
+    let cellRenders = 0;
+    const cols: TableColumn<Row>[] = [
+      {
+        key: 'name',
+        header: 'Name',
+        renderCell: item => {
+          cellRenders++;
+          return item.name;
+        },
+      },
+    ];
+    const getRowKey = (item: Row) => item.id;
+    const renderExpanded = (item: Row) => <div>Detail for {item.name}</div>;
+    function Harness() {
+      const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
+        () => new Set(),
+      );
+      const [onToggle] = useState(() => (key: string) => {
+        setExpandedKeys(prev => {
+          const next = new Set(prev);
+          if (next.has(key)) {
+            next.delete(key);
+          } else {
+            next.add(key);
+          }
+          return next;
+        });
+      });
+      const expansion = useTableRowExpansion<Row>({
+        expandedKeys,
+        onToggle,
+        getRowKey,
+        renderExpanded,
+      });
+      return (
+        <Table data={rows} columns={cols} idKey="id" plugins={{expansion}} />
+      );
+    }
+    render(<Harness />);
+    const chevrons = screen.getAllByRole('button', {name: 'Expand row'});
+    cellRenders = 0;
+    fireEvent.click(chevrons[3]);
+    expect(screen.getByText('Detail for Row 3')).toBeInTheDocument();
+    expect(chevrons[3]).toHaveAttribute('aria-expanded', 'true');
+    // The toggle reaches only the chevron and the panel: no row renders its
+    // cells again.
+    expect(cellRenders).toBe(0);
+    fireEvent.click(chevrons[3]);
+    expect(screen.queryByText('Detail for Row 3')).toBeNull();
+    expect(chevrons[3]).toHaveAttribute('aria-expanded', 'false');
+    expect(cellRenders).toBe(0);
+  });
+
+  it('passes a changed getIsItemExpandable or getRowLabel result on to mounted rows', () => {
+    type Row = {id: string; name: string};
+    const rows: Row[] = [
+      {id: 'a', name: 'Ada'},
+      {id: 'b', name: 'Bo'},
+    ];
+    const cols: TableColumn<Row>[] = [
+      {key: 'name', header: 'Name', renderCell: item => item.name},
+    ];
+    const getRowKey = (item: Row) => item.id;
+    const renderExpanded = (item: Row) => <div>Detail for {item.name}</div>;
+    function Harness({lockB, prefix}: {lockB: boolean; prefix: string}) {
+      const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
+        () => new Set(),
+      );
+      const getIsItemExpandable = useCallback(
+        (item: Row) => !(lockB && item.id === 'b'),
+        [lockB],
+      );
+      const getRowLabel = useCallback(
+        (item: Row) => `${prefix} ${item.name}`,
+        [prefix],
+      );
+      const expansion = useTableRowExpansion<Row>({
+        expandedKeys,
+        onToggle: key =>
+          setExpandedKeys(prev => {
+            const next = new Set(prev);
+            if (next.has(key)) {
+              next.delete(key);
+            } else {
+              next.add(key);
+            }
+            return next;
+          }),
+        getRowKey,
+        renderExpanded,
+        getIsItemExpandable,
+        getRowLabel,
+      });
+      return (
+        <Table data={rows} columns={cols} idKey="id" plugins={{expansion}} />
+      );
+    }
+    const {rerender} = render(<Harness lockB={false} prefix="Order" />);
+    expect(screen.getByRole('button', {name: /Order Bo/})).toBeInTheDocument();
+    rerender(<Harness lockB={true} prefix="Invoice" />);
+    // The row the caller made non-expandable loses its chevron.
+    expect(screen.queryByRole('button', {name: /Bo/})).toBeNull();
+    // The other row's chevron takes the new name.
+    expect(
+      screen.getByRole('button', {name: /Invoice Ada/}),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: /Order Ada/})).toBeNull();
+  });
+
+  it('gives a row that renders open its divider hand-off in the server markup, and only that row', () => {
+    type Row = {id: string; name: string};
+    const rows: Row[] = [
+      {id: 'a', name: 'Ada'},
+      {id: 'b', name: 'Bo'},
+    ];
+    const cols: TableColumn<Row>[] = [
+      {key: 'name', header: 'Name', renderCell: item => item.name},
+    ];
+    function Server() {
+      const expansion = useTableRowExpansion<Row>({
+        expandedKeys: new Set(['a']),
+        onToggle: () => {},
+        getRowKey: item => item.id,
+        renderExpanded: item => <div>Detail for {item.name}</div>,
+      });
+      return (
+        <Table data={rows} columns={cols} idKey="id" plugins={{expansion}} />
+      );
+    }
+    const html = renderToString(<Server />);
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const row = (key: string) =>
+      container.querySelector(`tr[data-expansion-key="${key}"]`);
+    const width = (key: string) =>
+      (row(key) as HTMLElement | null)?.style.getPropertyValue(
+        '--_table-open-row-divider-width',
+      );
+    expect(width('a')).toBe('0px');
+    expect(row('a')?.nextElementSibling).toHaveAttribute(
+      'data-expansion-panel',
+    );
+    expect(width('b')).toBe('');
+  });
+
+  it("hands the row's divider to its panel and back across toggles", () => {
+    render(<Harness />);
+    const chevron = () =>
+      screen.getAllByRole('button', {name: /expand|collapse/i})[0];
+    const row = chevron().closest('tr') as HTMLTableRowElement;
+    const width = () =>
+      row.style.getPropertyValue('--_table-open-row-divider-width');
+    expect(width()).toBe('');
+    fireEvent.click(chevron());
+    expect(width()).toBe('0px');
+    fireEvent.click(chevron());
+    expect(width()).toBe('');
   });
 
   it('does not render the detail panel while collapsed', () => {
@@ -412,8 +593,16 @@ describe('useTableRowExpansion (detail panel)', () => {
       // row off from the detail it opened, and leaves the panel running flush
       // into the next row — the wrong way round on both counts.
       render(<Harness initialExpanded={new Set(['a'])} />);
+      // The open row sets its private divider width to 0, and its cells'
+      // divider reads it (jsdom does not resolve the var() itself).
+      const row = cellsOf('Ada')[0].parentElement as HTMLElement;
+      expect(
+        row.style.getPropertyValue('--_table-open-row-divider-width'),
+      ).toBe('0px');
       for (const cell of cellsOf('Ada')) {
-        expect(cell).toHaveStyle({borderBottomWidth: '0'});
+        expect(getComputedStyle(cell).borderBottomWidth).toMatch(
+          /var\(--_table-open-row-divider-width,/,
+        );
       }
       // The token width, unless the row hands down its own.
       expect(getComputedStyle(panelCell()).borderBottomWidth).toMatch(
@@ -423,6 +612,10 @@ describe('useTableRowExpansion (detail panel)', () => {
 
     it('leaves collapsed rows keeping their own divider', () => {
       render(<Harness initialExpanded={new Set(['a'])} />);
+      const row = cellsOf('Bo')[0].parentElement as HTMLElement;
+      expect(
+        row.style.getPropertyValue('--_table-open-row-divider-width'),
+      ).toBe('');
       for (const cell of cellsOf('Bo')) {
         expect(cell).not.toHaveStyle({borderBottomWidth: '0'});
       }
@@ -527,21 +720,24 @@ describe('useTableRowExpansion (detail panel)', () => {
   describe('panel variant', () => {
     const panelRow = () =>
       screen.getByTestId('panel').closest('tr') as HTMLTableRowElement;
+    const panelCell = () =>
+      screen.getByTestId('panel').closest('td') as HTMLTableCellElement;
+    const wash = {backgroundColor: 'var(--color-background-muted)'};
 
     it('leaves the panel on the surface behind the table by default', () => {
       // The panel is the row's continuation, not a surface of its own: it
       // takes whatever the table sits on, the way the row does.
       render(<Harness initialExpanded={new Set(['a'])} />);
-      expect(panelRow()).not.toHaveStyle({
-        backgroundColor: 'var(--color-background-muted)',
-      });
+      expect(panelRow()).not.toHaveStyle(wash);
+      expect(panelCell()).not.toHaveStyle(wash);
     });
 
-    it('washes the panel when muted is asked for', () => {
+    it('washes the panel cell, not its row, when muted is asked for', () => {
+      // A row that paints its own box keeps a moving clip as the panel plays
+      // in. The cell slides in with the content instead.
       render(<Harness initialExpanded={new Set(['a'])} panelVariant="muted" />);
-      expect(panelRow()).toHaveStyle({
-        backgroundColor: 'var(--color-background-muted)',
-      });
+      expect(panelCell()).toHaveStyle(wash);
+      expect(panelRow()).not.toHaveStyle(wash);
     });
   });
 
@@ -628,6 +824,18 @@ describe('useTableRowExpansion (detail panel)', () => {
       expect(screen.getByTestId('panel')).toHaveTextContent('Ada: Ada bio');
     });
 
+    it('expands a row on a click when the whole table sits inside an editable region', () => {
+      // The editable region is around the table, not a control in the row,
+      // so the row's own click still toggles it.
+      render(
+        <div contentEditable suppressContentEditableWarning>
+          <Harness hasRowClickExpansion />
+        </div>,
+      );
+      fireEvent.click(screen.getByText('Ada'));
+      expect(screen.getByTestId('panel')).toHaveTextContent('Ada: Ada bio');
+    });
+
     it('collapses an expanded row when its body is clicked', () => {
       render(<Harness hasRowClickExpansion initialExpanded={new Set(['a'])} />);
       fireEvent.click(screen.getByText('Ada'));
@@ -685,6 +893,42 @@ describe('useTableRowExpansion (detail panel)', () => {
         />,
       );
       fireEvent.click(screen.getByTestId('editable-a'));
+      expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a disclosure summary', 'summary'],
+      ['a menu checkbox', 'menuitemcheckbox'],
+      ['a menu radio', 'menuitemradio'],
+    ] as const)('yields to %s in a cell', (_name, kind) => {
+      render(
+        <Harness
+          hasRowClickExpansion
+          columnsOverride={[
+            {
+              key: 'name',
+              header: 'Name',
+              renderCell: item =>
+                kind === 'summary' ? (
+                  <details>
+                    <summary data-testid={`control-${item.id}`}>
+                      {item.name}
+                    </summary>
+                  </details>
+                ) : (
+                  <span
+                    role={kind}
+                    aria-checked="false"
+                    tabIndex={0}
+                    data-testid={`control-${item.id}`}>
+                    {item.name}
+                  </span>
+                ),
+            },
+          ]}
+        />,
+      );
+      fireEvent.click(screen.getByTestId('control-a'));
       expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
     });
 

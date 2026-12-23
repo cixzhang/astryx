@@ -1,10 +1,14 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 
 import {describe, it, expect, vi} from 'vitest';
-import {createRef} from 'react';
+import {createRef, useEffect, useRef} from 'react';
 import {act, render, screen, fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Carousel, type CarouselHandle} from './Carousel';
+import {
+  makeSnapPaging,
+  type HeldRowListener,
+} from '../SnapPaging/snapPagingValue';
 
 // Mock ResizeObserver (not available in jsdom)
 class MockResizeObserver {
@@ -35,6 +39,51 @@ describe('Carousel', () => {
     );
     const region = screen.getByRole('region', {name: 'Photos'});
     expect(region).toHaveAttribute('aria-roledescription', 'carousel');
+  });
+
+  it('names the region and its scroll area from label', () => {
+    render(
+      <Carousel label="Featured products">
+        <div>Item</div>
+      </Carousel>,
+    );
+    expect(
+      screen.getByRole('region', {name: 'Featured products'}),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', {name: 'Featured products'}),
+    ).toBeInTheDocument();
+  });
+
+  it('lets a caller aria-labelledby name the region beside label', () => {
+    render(
+      <>
+        <h2 id="carousel-heading">Recent work</h2>
+        <Carousel label="Team members" aria-labelledby="carousel-heading">
+          <div>Item</div>
+        </Carousel>
+      </>,
+    );
+    expect(
+      screen.getByRole('region', {name: 'Recent work'}),
+    ).toBeInTheDocument();
+  });
+
+  it('takes label over a caller aria-label, and falls back to the translated name', () => {
+    const view = render(
+      <Carousel label="Team members" aria-label="Ignored">
+        <div>Item</div>
+      </Carousel>,
+    );
+    expect(
+      screen.getByRole('region', {name: 'Team members'}),
+    ).toBeInTheDocument();
+    view.rerender(
+      <Carousel>
+        <div>Item</div>
+      </Carousel>,
+    );
+    expect(screen.getByRole('region', {name: 'Carousel'})).toBeInTheDocument();
   });
 
   it('exposes each slide as a group with aria-roledescription="slide" and a positional name', () => {
@@ -252,6 +301,75 @@ describe('Carousel', () => {
     expect(screen.getByLabelText('Scroll right')).toBeInTheDocument();
   });
 
+  it('unmounts while the paging holds the row, with no flushSync in the commit', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let report: HeldRowListener | undefined;
+    // A stand-in paging: it reports a held row, and hands the row back as it
+    // detaches, as the pager does.
+    const paging = makeSnapPaging((_element, onHeld) => {
+      report = onHeld;
+      return {
+        detach: () => {
+          onHeld?.({offset: 0, travel: 400});
+          onHeld?.(null);
+        },
+        move: () => {},
+        moveHeld: () => false,
+      };
+    });
+    const view = render(
+      <Carousel aria-label="Held" hasSnap={paging}>
+        <div>Item 1</div>
+        <div>Item 2</div>
+      </Carousel>,
+    );
+    act(() => report?.({offset: 150, travel: 400}));
+    expect(screen.getByLabelText('Scroll left')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    // The detach runs in an effect cleanup, inside React's commit.
+    view.unmount();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('scrolls from an Effect after a slide is added, with no flushSync in the commit', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A stand-in paging: a move takes the row over and reports it at once,
+    // as the pager does.
+    const paging = makeSnapPaging((_element, onHeld) => ({
+      detach: () => {},
+      move: () => {
+        onHeld?.({offset: 150, travel: 400});
+      },
+      moveHeld: () => false,
+    }));
+    function Grows({count}: {count: number}) {
+      const ref = useRef<CarouselHandle>(null);
+      useEffect(() => {
+        if (count > 2) {
+          ref.current?.scrollNext();
+        }
+      }, [count]);
+      return (
+        <Carousel handleRef={ref} aria-label="Grows" hasSnap={paging}>
+          {Array.from({length: count}, (_, i) => (
+            <div key={i}>Item {i + 1}</div>
+          ))}
+        </Carousel>
+      );
+    }
+    const view = render(<Grows count={2} />);
+    view.rerender(<Grows count={3} />);
+    expect(screen.getByLabelText('Scroll left')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('disables edge scroll buttons instead of removing them from the tab order', () => {
     // In jsdom there is no measurable overflow, so both edges are at rest and
     // the scroll buttons are in their hidden/inert state. They must stay
@@ -274,6 +392,69 @@ describe('Carousel', () => {
     // around each is inert: an invisible button is never a Tab stop.
     expect(left.closest('[inert]')).not.toBeNull();
     expect(right.closest('[inert]')).not.toBeNull();
+  });
+
+  it('shows a scroll button from the first measurement without its fade, and fades the later changes', async () => {
+    render(
+      <Carousel aria-label="Photos">
+        <div>Item 1</div>
+        <div>Item 2</div>
+      </Carousel>,
+    );
+    const scroller = screen.getByRole('group', {name: 'Photos'});
+    // A 200 px scroll area over 500 px of slides.
+    let scrollLeft = 0;
+    Object.defineProperty(scroller, 'scrollWidth', {
+      value: 500,
+      configurable: true,
+    });
+    Object.defineProperty(scroller, 'clientWidth', {
+      value: 200,
+      configurable: true,
+    });
+    Object.defineProperty(scroller, 'scrollLeft', {
+      get: () => scrollLeft,
+      configurable: true,
+    });
+    const pillOf = (label: string) => {
+      const pill = screen.getByLabelText(label).closest('[inert]');
+      if (!(pill instanceof HTMLElement)) {
+        throw new Error(`no hidden pill around "${label}"`);
+      }
+      return pill;
+    };
+    const start = pillOf('Scroll left');
+    const end = pillOf('Scroll right');
+    // The mount renders both pills hidden, and the first frame styles that.
+    expect(getComputedStyle(end).opacity).toBe('0');
+
+    // The browser's first notification after layout. Its result commits in
+    // a microtask, before the frame paints.
+    const observer = MockResizeObserver.last;
+    await act(async () => {
+      observer?.callback(
+        [{target: scroller} as unknown as ResizeObserverEntry],
+        observer,
+      );
+    });
+    expect(getComputedStyle(end).opacity).toBe('1');
+    expect(getComputedStyle(end).transitionProperty).toBe('none');
+    // Its button leaves the disabled state at once too, and keeps the rest.
+    const endButton = screen.getByLabelText('Scroll right');
+    expect(getComputedStyle(endButton).transitionProperty).not.toContain(
+      'opacity',
+    );
+    expect(getComputedStyle(endButton).transitionProperty).toContain(
+      'transform',
+    );
+
+    // A scroll changes the edges that a frame has shown: the pills fade.
+    scrollLeft = 150;
+    fireEvent.scroll(scroller);
+    expect(getComputedStyle(start).opacity).toBe('1');
+    expect(getComputedStyle(start).transitionProperty).toBe('opacity');
+    expect(getComputedStyle(end).transitionProperty).toBe('opacity');
+    expect(getComputedStyle(endButton).transitionProperty).toContain('opacity');
   });
 
   describe('Shift + wheel horizontal scroll', () => {
@@ -626,6 +807,25 @@ describe('Carousel', () => {
       handle.current?.scrollPrev();
       expect(scrollBy).toHaveBeenCalledTimes(2);
       expect(scrollBy.mock.calls[1][0].left).toBeLessThan(0);
+    });
+
+    it("scrolls without animation under a theme's reducedMotion: 'always' mark, with the setting off", () => {
+      const handle = createRef<CarouselHandle>();
+      render(
+        <div data-astryx-reduced-motion="">
+          <Carousel handleRef={handle} aria-label="Handle">
+            <div>Item 1</div>
+            <div>Item 2</div>
+          </Carousel>
+        </div>,
+      );
+      const scroller = getScroller();
+      makeOverflowing(scroller, 100);
+      const scrollBy = vi.fn();
+      scroller.scrollBy = scrollBy;
+
+      handle.current?.scrollNext();
+      expect(scrollBy.mock.calls[0][0].behavior).toBe('auto');
     });
 
     it('reports canScrollNext/canScrollPrev from live overflow state', () => {

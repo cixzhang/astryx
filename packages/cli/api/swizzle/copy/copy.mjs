@@ -19,11 +19,11 @@ import * as path from 'node:path';
 import {
   checkGhCli,
   planCopy,
-  relativeSpecifierBetween,
   renderFile,
   resolveComponentReplacement,
   resolveCore,
 } from '../_adapter.mjs';
+import {relativeSpecifierBetween} from '../../../foundation/fs/relative-specifier.mjs';
 import {assertWithin, sanitizeName, PathSafetyError} from '../../../foundation/fs/path-safety.mjs';
 import {Project} from '../../../foundation/config/project.mjs';
 import {findPackageRoot} from '../../../foundation/fs/paths.mjs';
@@ -150,7 +150,7 @@ async function loadConfigSafely(cwd) {
  * Build the set of OWNER packages that provide a component named `name` across
  * core + every loaded integration. Core holds every name it documents, but has
  * source to copy (`sourceDir`) only for a name with its own folder.
- * @param {string} coreDir
+ * @param {string | null} coreDir null in a run that reads no Core
  * @param {Array<{name: string, components?: string, issuesUrl?: string}>} loadedIntegrations
  * @param {string} name
  * @param {string|undefined} coreIssuesUrl
@@ -158,9 +158,10 @@ async function loadConfigSafely(cwd) {
  */
 function resolveOwners(coreDir, loadedIntegrations, name, coreIssuesUrl) {
   const owners = [];
-  const coreComponentDir = path.join(coreDir, 'src', name);
-  const coreFolder = fs.existsSync(coreComponentDir);
-  if (coreFolder || findComponentReadme(coreDir, name)) {
+  const coreComponentDir =
+    coreDir == null ? null : path.join(coreDir, 'src', name);
+  const coreFolder = coreComponentDir != null && fs.existsSync(coreComponentDir);
+  if (coreFolder || (coreDir != null && findComponentReadme(coreDir, name))) {
     owners.push({
       package: CORE_PACKAGE,
       sourceDir: coreFolder ? coreComponentDir : null,
@@ -186,7 +187,7 @@ function resolveOwners(coreDir, loadedIntegrations, name, coreIssuesUrl) {
 }
 
 /**
- * `assertWithin`, with an escape reported as ERR_PATH_TRAVERSAL.
+ * `assertWithin`, with an escape or an unchecked location reported as ERR_PATH_TRAVERSAL.
  * @param {string} target
  * @param {string} cwd
  * @param {{allowAbsolute?: boolean, label: string}} options
@@ -361,12 +362,32 @@ export async function swizzleCopy(component, options = {}) {
   );
   /** @type {Map<string, string>} */
   const rootDests = new Map();
+  // A module from another Astryx package goes under a folder named after that
+  // package, at its path in that package's source.
+  /** @param {string} file */
+  const otherPackageOf = file => {
+    for (const [root, name] of plan.otherPackages) {
+      if (file.startsWith(root + path.sep)) return {root, folder: name.split('/').pop() ?? name};
+    }
+    return null;
+  };
+  /** @param {string} file the version of the package a helper comes from */
+  const versionOf = file => {
+    const other = otherPackageOf(file);
+    return other
+      ? packageVersionOf(findPackageRoot(other.root) ?? other.root)
+      : ownerVersion;
+  };
   for (const file of [...allFiles].sort()) {
     if (layoutDestOf(file) != null) continue;
-    const packagePath = path.relative(graphRoot, file);
-    let dest = path.join(outputBase, packagePath);
+    const other = otherPackageOf(file);
+    const base = other ? other.folder : path.basename(packageDir);
+    const packagePath = path.relative(other ? other.root : graphRoot, file);
+    let dest = other
+      ? path.join(outputBase, base, packagePath)
+      : path.join(outputBase, packagePath);
     for (let n = 1; takenDests.has(dest); n++) {
-      const folder = n === 1 ? path.basename(packageDir) : `${path.basename(packageDir)}-${n}`;
+      const folder = n === 1 && !other ? base : `${base}-${n}`;
       dest = path.join(outputBase, folder, packagePath);
     }
     takenDests.add(dest);
@@ -381,15 +402,17 @@ export async function swizzleCopy(component, options = {}) {
   // A private attribute owner module and the unexported style modules it
   // imports travel whole and are replaced only with --overwrite.
   const ownerGroup = new Set();
+  /** @param {string} file the source root a carried module sits under */
+  const rootOf = file => otherPackageOf(file)?.root ?? srcRoot;
   const ownerQueue = helpers.filter(f =>
-    OWNER_MODULE.test(toModulePath(srcRoot, f)),
+    OWNER_MODULE.test(toModulePath(rootOf(f), f)),
   );
   while (ownerQueue.length > 0) {
     const file = /** @type {string} */ (ownerQueue.shift());
     if (ownerGroup.has(file)) continue;
     ownerGroup.add(file);
     for (const dep of plan.dependsOn.get(file) ?? []) {
-      if (!isComponentFile(dep) && STYLEX_MODULE.test(toModulePath(srcRoot, dep))) {
+      if (!isComponentFile(dep) && STYLEX_MODULE.test(toModulePath(rootOf(dep), dep))) {
         ownerQueue.push(dep);
       }
     }
@@ -431,7 +454,7 @@ export async function swizzleCopy(component, options = {}) {
       attempts.set(file, attempt);
       redirected.set(
         file,
-        versionedPath(baseDestOf(file), ownerVersion, attempt),
+        versionedPath(baseDestOf(file), versionOf(file), attempt),
       );
       moved = true;
     }
@@ -473,16 +496,51 @@ export async function swizzleCopy(component, options = {}) {
     );
   }
 
+  // The marker tells @astryxdesign/build that the output folder holds Astryx
+  // source, so the copy compiles below the theme as the package does.
+  const markerDest = confineWrite(path.join(outputBase, SWIZZLE_MARKER), cwd, {
+    allowAbsolute: true,
+    label: 'output file',
+  });
+  const markerExisting = readExisting(markerDest);
+  const markerContent = swizzleMarkerContent(
+    markerExisting,
+    owner.ownerPackage,
+    ownerVersion,
+  );
+  // Every module under the marker compiles as Astryx source, so swizzle marks
+  // only a folder it owns: one the copy creates, an empty one, or one it
+  // marked before. Any other folder is reported with what it holds.
+  const foundInOutputBase =
+    markerExisting == null &&
+    fs.existsSync(outputBase) &&
+    fs.statSync(outputBase).isDirectory()
+      ? fs.readdirSync(outputBase).sort()
+      : [];
+  const marksOutputBase = foundInOutputBase.length === 0;
+  const writes = marksOutputBase
+    ? [
+        ...outputs,
+        {
+          dest: markerDest,
+          content: markerContent,
+          marker: true,
+          unchanged: markerExisting === markerContent,
+        },
+      ]
+    : outputs;
+
   const outputDirExisted = fs.existsSync(outputDir);
   /** @type {string[]} folders this run created, outermost first */
   const createdDirs = [];
   /** @type {Array<{dest: string, original: Buffer|null}>} */
   const written = [];
   let copied = 0;
-  for (const output of outputs) {
+  for (const output of writes) {
+    const counts = !('marker' in output);
     // An identical file is already in place: it is part of this copy, unwritten.
     if (output.unchanged) {
-      copied++;
+      if (counts) copied++;
       continue;
     }
     try {
@@ -491,13 +549,13 @@ export async function swizzleCopy(component, options = {}) {
       if (firstCreated != null) createdDirs.push(firstCreated);
       written.push({dest: output.dest, original});
       fs.writeFileSync(output.dest, output.content);
-      copied++;
+      if (counts) copied++;
     } catch (err) {
       const unrestored = undoCopy(written);
       for (const dir of [...createdDirs].reverse()) {
         fs.rmSync(dir, {recursive: true, force: true});
       }
-      if (!outputDirExisted) {
+      if (!outputDirExisted && fs.existsSync(outputDir)) {
         fs.rmSync(outputDir, {recursive: true, force: true});
       }
       throw writeFailed(output.dest, cwd, err, unrestored);
@@ -516,8 +574,42 @@ export async function swizzleCopy(component, options = {}) {
     usesStyleX: outputs.some(o => o.content.includes('@stylexjs/stylex')),
     dependencies: plan.dependencies,
   };
+  data.marker = marksOutputBase
+    ? {path: toPosix(path.relative(cwd, markerDest)), written: true}
+    : {
+        path: toPosix(path.relative(cwd, markerDest)),
+        written: false,
+        found: foundInOutputBase.slice(0, 5),
+      };
   if (feedback) data.feedback = feedback;
   return {type: 'swizzle.copy', package: data.package, data};
+}
+
+/** The file that marks a swizzle output folder as Astryx source. */
+const SWIZZLE_MARKER = 'astryx-swizzle.json';
+
+/**
+ * The marker's content after a copy from `ownerPackage`: the packages the
+ * folder's copies came from, each with its version. Unreadable content is
+ * replaced.
+ * @param {string|null} existing
+ * @param {string} ownerPackage
+ * @param {string} version
+ * @returns {string}
+ */
+function swizzleMarkerContent(existing, ownerPackage, version) {
+  /** @type {Record<string, string>} */
+  let packages = {};
+  try {
+    const parsed = existing == null ? null : JSON.parse(existing);
+    if (parsed?.packages && typeof parsed.packages === 'object') {
+      packages = {...parsed.packages};
+    }
+  } catch {
+    // Unreadable content is rewritten below.
+  }
+  packages[ownerPackage] = version;
+  return `${JSON.stringify({packages}, null, 2)}\n`;
 }
 
 /**

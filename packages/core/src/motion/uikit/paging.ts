@@ -115,24 +115,26 @@ export const paging = {
     maxPagesFromStart: 1,
   },
   /**
-   * A finger that lands on a settling pager does not stop it at once. The
-   * settle runs on for about this long, then the content holds under the
-   * finger. Lifted without a move, the content settles again on the nearest
-   * page.
+   * A finger that lands on a pager settling after a swipe does not stop it at
+   * once. The settle runs on for about this long, then the content holds under
+   * the finger. Lifted without a move, the content settles again on the
+   * nearest page.
    * @source measured: UIKit lab, iOS 26.2 simulator, Oct 23 2026. After
    *   touch-downs 60 and 160 ms into a settle, the content moved on for 82.6
    *   and 87.5 ms (5 frames), then held.
    */
   catchStopMs: 85,
   /**
-   * In a sheet, a horizontal pager's pan begins only for a drag within atan(1 ÷
-   * this) of horizontal (26.6° for 2). A steeper drag goes to the sheet.
-   * Between 26.6° and 45°, neither moves.
+   * The default split for a horizontal pager in a sheet: its pan begins only
+   * for a drag within atan(1 ÷ this) of horizontal (26.6° for 2). A steeper
+   * drag goes to the sheet. Between 26.6° and 45°, neither moves. The sheet's
+   * calendar (MonthPager) sets its own split, as UIKit's calendar does: the
+   * first touch sample where either axis reaches the pan's hysteresis decides,
+   * and the grid takes the drag when the horizontal travel has
+   * (MEASUREMENTS.md M-DP01).
    * @source measured: UIKit lab, iOS 26.2 simulator, Oct 23 2026. A scroll
    *   view's directional lock holds the major axis up to 25° and frees it from
-   *   30°. An inline calendar pager in a sheet pages at 20° from horizontal. At
-   *   35° and 45°, it moves neither itself nor the sheet, and it leaves 55° to
-   *   the sheet.
+   *   30°.
    */
   panAxisRatio: 2,
   /**

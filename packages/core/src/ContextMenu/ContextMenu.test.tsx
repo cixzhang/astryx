@@ -293,6 +293,77 @@ describe('ContextMenu', () => {
     expect(HTMLElement.prototype.showPopover).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {pageDir: 'rtl', menuDir: 'ltr', isFlipped: false},
+    {pageDir: 'ltr', menuDir: 'rtl', isFlipped: true},
+  ] as const)(
+    'points the sheet Back chevron by the menu direction, not the page (page $pageDir, menu $menuDir)',
+    async ({pageDir, menuDir, isFlipped}) => {
+      const user = userEvent.setup();
+      render(
+        <div dir={pageDir}>
+          <div dir={menuDir}>
+            <ContextMenu
+              presentation="bottom-sheet"
+              label="Row actions"
+              items={[
+                {label: 'Move to project', items: [{label: 'Apollo launch'}]},
+              ]}>
+              <div>Right-click me</div>
+            </ContextMenu>
+          </div>
+        </div>,
+      );
+
+      fireEvent.contextMenu(screen.getByText('Right-click me'));
+      await user.click(
+        await screen.findByRole('button', {name: /Move to project/}),
+      );
+      const backIcon = screen
+        .getByRole('button', {name: 'Back'})
+        .querySelector('.astryx-icon');
+      expect(backIcon).not.toBeNull();
+      expect(
+        getComputedStyle(backIcon as Element).transform === 'scaleX(-1)',
+      ).toBe(isFlipped);
+    },
+  );
+
+  it('names the sheet after a node-label submenu while its level shows', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ContextMenu
+        presentation="bottom-sheet"
+        label="Row actions"
+        items={[
+          {
+            label: (
+              <>
+                <em>Move</em> to project
+              </>
+            ),
+            items: [{label: 'Apollo launch'}],
+          },
+        ]}>
+        <div>Right-click me</div>
+      </ContextMenu>,
+    );
+
+    fireEvent.contextMenu(screen.getByText('Right-click me'));
+    await user.click(
+      await screen.findByRole('button', {name: /Move to project/}),
+    );
+    expect(
+      screen.getByRole('dialog', {name: 'Move to project'}),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', {name: 'Back'}));
+    expect(
+      screen.getByRole('dialog', {name: 'Row actions'}),
+    ).toBeInTheDocument();
+  });
+
   it('drills into nested data items inside the BottomSheet', async () => {
     const user = userEvent.setup();
     const onMove = vi.fn();
@@ -356,14 +427,14 @@ describe('ContextMenu', () => {
         expect(element).not.toBeNull();
         return element as HTMLElement;
       });
-      // No Section wrapper: the menu element keeps the sheet's 16px top and
-      // 4px side inset plus its own 4px, and publishes the padding it applies.
+      // No Section wrapper: the menu element keeps the 4px side inset plus
+      // its own 4px, and its own 4px below the band the sheet keeps under its
+      // grab bar, and publishes the padding it applies.
       expect(content.parentElement?.closest('.astryx-section')).toBeNull();
       expect(content).toHaveStyle({
-        paddingTop: 'calc(var(--spacing-4) + var(--spacing-1))',
+        paddingTop: 'var(--spacing-1)',
         paddingInline: 'calc(var(--spacing-1) + var(--spacing-1))',
-        '--container-padding-block-start':
-          'calc(var(--spacing-4) + var(--spacing-1))',
+        '--container-padding-block-start': 'var(--spacing-1)',
         '--container-padding-inline-start':
           'calc(var(--spacing-1) + var(--spacing-1))',
       });
@@ -395,6 +466,46 @@ describe('ContextMenu', () => {
       expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce(),
     );
     expect(HTMLElement.prototype.showPopover).not.toHaveBeenCalled();
+  });
+
+  it('exposes only the drilled-in view as a menu on compact touch (FR7)', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === COMPACT_TOUCH_PRESENTATION_QUERY,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    const user = userEvent.setup();
+    render(
+      <ContextMenu
+        presentation="popover"
+        label="Actions"
+        items={[
+          {label: 'Rename'},
+          {label: 'Move to', items: [{label: 'Folder A'}]},
+        ]}>
+        <div>Right-click me</div>
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByText('Right-click me'));
+    const isShown = (el: HTMLElement) => el.closest('[hidden]') == null;
+    const moveTo = screen
+      .getAllByRole('menuitem', {name: /Move to/, hidden: true})
+      .find(isShown)!;
+    await user.click(moveTo);
+    const view = await waitFor(() =>
+      screen
+        .getAllByRole('menu', {name: 'Move to', hidden: true})
+        .find(isShown)!,
+    );
+    expect(view.parentElement?.closest('[role="menu"]')).toBeNull();
   });
 
   it('closes on Escape even when opened without auto-focus', () => {
@@ -689,6 +800,81 @@ describe('ContextMenu', () => {
     }
   });
 
+  it("on Android, a held finger opens at the browser's contextmenu, with no timer of its own", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      userAgentData: {platform: 'Android'},
+    });
+    try {
+      render(
+        <ContextMenu items={[{label: 'Item 1'}]} data-testid="ctx">
+          <div>Long-press me</div>
+        </ContextMenu>,
+      );
+      const trigger = screen.getByTestId('ctx');
+      fireEvent.touchStart(trigger, {
+        touches: [{clientX: 20, clientY: 20}],
+      });
+      act(() => {
+        vi.advanceTimersByTime(550);
+      });
+      expect(HTMLElement.prototype.showPopover).not.toHaveBeenCalled();
+      const menuEvent = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 20,
+        clientY: 20,
+      });
+      Object.defineProperty(menuEvent, 'pointerType', {value: 'touch'});
+      act(() => {
+        trigger.dispatchEvent(menuEvent);
+      });
+      expect(HTMLElement.prototype.showPopover).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it('after a touch open, the first arrow key moves focus without focusVisible: false', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    vi.useFakeTimers();
+    try {
+      render(
+        <ContextMenu
+          items={[{label: 'Cut'}, {label: 'Copy'}]}
+          data-testid="ctx">
+          <div>Long-press me</div>
+        </ContextMenu>,
+      );
+      const trigger = screen.getByTestId('ctx');
+      fireEvent.pointerDown(trigger, {pointerType: 'touch'});
+      fireEvent.touchStart(trigger, {touches: [{clientX: 20, clientY: 20}]});
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+      // A touch open focuses the first row without the indicator.
+      expect(focus).toHaveBeenLastCalledWith(
+        expect.objectContaining({focusVisible: false}),
+      );
+      expect(focus.mock.contexts.at(-1)).toHaveTextContent('Cut');
+      fireEvent.keyDown(document.activeElement ?? document.body, {
+        key: 'ArrowDown',
+      });
+      // The key asks for plain focus, so the browser's own keyboard
+      // modality decides the ring.
+      expect(focus.mock.contexts.at(-1)).toHaveTextContent('Copy');
+      expect(focus.mock.calls.at(-1)?.[0]?.focusVisible).not.toBe(false);
+    } finally {
+      vi.useRealTimers();
+      focus.mockRestore();
+    }
+  });
+
   it('composes consumer touch handlers with long-press detection', () => {
     vi.useFakeTimers();
     try {
@@ -750,8 +936,12 @@ describe('ContextMenu', () => {
     );
 
     expect(source).toMatch(
-      /trigger:[\s\S]*?WebkitTouchCallout: 'none',[\s\S]*?WebkitUserSelect: 'none',[\s\S]*?userSelect: 'none'/,
+      /trigger:[\s\S]*?WebkitUserSelect: 'none',[\s\S]*?userSelect: 'none'/,
     );
+    // The iOS callout stays off, except after a failed sheet hands one long
+    // press to the browser.
+    expect(source).toMatch(/noCallout: \{\s*WebkitTouchCallout: 'none',/);
+    expect(source).toMatch(/!isSheetUnavailable && styles\.noCallout/);
   });
 
   it('cancels the long-press when the finger moves past the threshold', () => {
@@ -1366,7 +1556,7 @@ describe('ContextMenu keyboard access for menuitemradio/menuitemcheckbox (#3829)
     ).toHaveFocus();
   });
 
-  it('typeahead skips an aria-disabled item and matches the next enabled label', () => {
+  it('typeahead reaches an aria-disabled item, which stays discoverable', () => {
     render(
       <ContextMenu
         menuContent={
@@ -1387,21 +1577,14 @@ describe('ContextMenu keyboard access for menuitemradio/menuitemcheckbox (#3829)
     fireEvent.contextMenu(screen.getByText('Right-click me'));
     // Anchor the search on 'Cut' so typeahead scans forward and meets the
     // disabled 'Newest' (also an 'n' match) before the enabled 'Nightly'.
-    // This pins the `:not([aria-disabled="true"])` in MENU_ITEM_SELECTOR: the
-    // menus never pass useTypeahead's `isDisabled` option, so that clause is
-    // the only thing keeping disabled rows out of the typeahead list. An
-    // arrow-key test cannot cover it — useListFocus re-filters disabled items
-    // independently, so arrow navigation is guarded twice over.
-    // The disabled row keeps tabIndex={-1} on purpose: it stays focusable, so
-    // the selector clause is the sole reason focus skips it.
     screen.getByRole('menuitem', {name: 'Cut', hidden: true}).focus();
     fireEvent.keyDown(screen.getByRole('menu', {hidden: true}), {key: 'n'});
     expect(
-      screen.getByRole('menuitemcheckbox', {name: 'Nightly', hidden: true}),
+      screen.getByRole('menuitemradio', {name: 'Newest', hidden: true}),
     ).toHaveFocus();
   });
 
-  it('skips aria-disabled menuitemradio and menuitemcheckbox items during arrow navigation', () => {
+  it('reaches aria-disabled menuitemradio and menuitemcheckbox items during arrow navigation', () => {
     render(
       <ContextMenu
         menuContent={
@@ -1428,7 +1611,11 @@ describe('ContextMenu keyboard access for menuitemradio/menuitemcheckbox (#3829)
 
     fireEvent.keyDown(menu, {key: 'ArrowDown'});
     expect(
-      screen.getByRole('menuitemradio', {name: 'Oldest', hidden: true}),
+      screen.getByRole('menuitemradio', {name: 'Newest', hidden: true}),
+    ).toHaveFocus();
+    fireEvent.keyDown(menu, {key: 'ArrowDown'});
+    expect(
+      screen.getByRole('menuitemcheckbox', {name: 'Archived', hidden: true}),
     ).toHaveFocus();
   });
 

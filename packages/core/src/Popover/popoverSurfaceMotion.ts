@@ -4,14 +4,15 @@
 
 /**
  * @file popoverSurfaceMotion.ts
- * @input A Popover's layer element, the source it hangs off and the
- *   compositor animator. Also the theme's duration and easing tokens, and
+ * @input A Popover's surface (the box that paints it, inside its layer),
+ *   the source it hangs off and the compositor animator. Also the theme's duration and easing tokens, and
  *   the layer runtime's exit copy and input hold
  * @output Exports `popoverCollapsedState`, `popoverFrame` and
  *   `createPopoverSurfaceMotion`, the touch presentation's present and
  *   dismiss.
- * @position Internal to Popover. Under a finger the popover grows out of its
- *   source and shrinks back into it, as a UIKit popover does.
+ * @position Internal to Popover and DropdownMenu. Under a finger the
+ *   popover grows out of its source and shrinks back into it, as a UIKit
+ *   popover does.
  *
  * SYNC: When modified, update:
  * - /packages/core/src/Popover/popoverSurfaceFrame.ts
@@ -27,13 +28,11 @@ import {
   type MotionHandle,
 } from '../motion/animator';
 import {holdInput} from '../Layer/inputHold';
+import {ENTRANCE_OPACITY_FLOOR} from '../motion/opacityFloor';
 import {mapProgress, mapRange} from '../motion/progress';
-import {
-  easedProgress,
-  readThemeTiming,
-  type ThemeTimingTokens,
-} from '../motion/themeTiming';
+import {readThemeTimingOrInstant} from '../motion/themeTiming';
 import {placePopoverExitCopy} from '../privateAttributes/popoverExit.stylex';
+import {isCoarsePointer} from '../utils/coarsePointer';
 import {
   frameOf,
   popoverCollapsedState,
@@ -62,24 +61,21 @@ function surfaceCurves(
   to: SurfaceState,
   axis: 'x' | 'y',
   progress: MotionCurve,
+  opacityFloor = 0,
 ): Record<'scaleX' | 'scaleY' | 'opacity', MotionCurve> {
   // Unclamped, so an easing that overshoots carries the channels with it.
   const lerp = (a: number, b: number) =>
     mapRange([0, 1], [a, b], {clamp: false});
   const scale = lerp(from.scale, to.scale);
   const length = lerp(from.length, to.length);
+  const opacity = lerp(from.opacity, to.opacity);
   const across = mapProgress(progress, scale);
   const along = mapProgress(progress, p => scale(p) * length(p));
   return {
     scaleX: axis === 'x' ? along : across,
     scaleY: axis === 'y' ? along : across,
-    opacity: mapProgress(progress, lerp(from.opacity, to.opacity)),
+    opacity: mapProgress(progress, p => Math.max(opacityFloor, opacity(p))),
   };
-}
-
-/** A theme timing that does not resolve plays no motion. */
-function timingOn(element: Element, tokens: ThemeTimingTokens): MotionCurve {
-  return readThemeTiming(element, tokens) ?? easedProgress(0, x => x);
 }
 
 /** What `animator` shows now, split back into scale and length. */
@@ -91,6 +87,16 @@ function readState(animator: Animator, axis: 'x' | 'y'): SurfaceState {
     length: across > 0 ? along / across : 1,
     opacity: animator.get('opacity'),
   };
+}
+
+/**
+ * The element a touch presentation's input holds key on: the top-layer
+ * popover around the surface. The entrance hold, the hold until the grow's
+ * first frame and the grow's own hold then share one shield. The open shows
+ * it in the top layer once.
+ */
+export function holdLayerOf(surface: Element): Element {
+  return surface.closest('[popover]') ?? surface;
 }
 
 export interface PopoverSurfaceMotion {
@@ -153,7 +159,7 @@ const MOTION_STYLE_PROPERTIES = [
  * `showPopover()` lays it out. A touch that starts in the frame before the
  * hold reaches the page.
  *
- * Under Reduce Motion the animator's policy applies. On a coarse pointer the
+ * Under Reduce Motion the animator's policy applies. On every pointer the
  * popover lands at its full size and cross-fades in, and it cross-fades out
  * where it stands.
  */
@@ -162,12 +168,19 @@ export function createPopoverSurfaceMotion(
   {
     requestFrame,
     cancelFrame,
+    entrance = null,
     ...animatorOptions
   }: Pick<AnimatorOptions, 'now'> & {
     /** Schedules the presentation's read (default: the window's animation frame). */
     requestFrame?: (callback: () => void) => number;
     /** Cancels a read that `requestFrame` scheduled. */
     cancelFrame?: (handle: number) => void;
+    /**
+     * The surface inside the layer, where the pointer presentation's CSS
+     * entrance runs. The touch presentation turns that entrance off there
+     * as on the element.
+     */
+    entrance?: HTMLElement | null;
   } = {},
 ): PopoverSurfaceMotion {
   const animator = createMotionEngine(element, animatorOptions);
@@ -217,6 +230,13 @@ export function createPopoverSurfaceMotion(
     exiting = null;
   };
 
+  // The CSS entrance belongs to the pointer presentation. This presentation
+  // plays its own growth instead.
+  const holdEntrance = () => {
+    element.style.setProperty('animation-name', 'none');
+    entrance?.style.setProperty('animation-name', 'none');
+  };
+
   const reset = () => {
     cancelPending();
     collapsed = null;
@@ -228,6 +248,7 @@ export function createPopoverSurfaceMotion(
     for (const property of MOTION_STYLE_PROPERTIES) {
       element.style.removeProperty(property);
     }
+    entrance?.style.removeProperty('animation-name');
   };
 
   const enter = (measure: () => PopoverSurfaceGeometry) => {
@@ -237,7 +258,7 @@ export function createPopoverSurfaceMotion(
       // screen, about the same point. Both reads come before this task's
       // first write.
       const from = readState(exiting.animator, collapsed.axis);
-      const timing = timingOn(element, POPOVER_ENTRANCE_TOKENS);
+      const timing = readThemeTimingOrInstant(element, POPOVER_ENTRANCE_TOKENS);
       // A dismissal let the element go (exit, below).
       animator.attach(element);
       endExit();
@@ -254,7 +275,7 @@ export function createPopoverSurfaceMotion(
       // at full size: the opening task took the CSS entrance off, and a
       // dismissal leaves the element unscaled.
       const geometry = measure();
-      const timing = timingOn(element, POPOVER_ENTRANCE_TOKENS);
+      const timing = readThemeTimingOrInstant(element, POPOVER_ENTRANCE_TOKENS);
       present(null, geometry, timing);
     });
     // Without animation frames the presentation has already run: no frame
@@ -267,7 +288,7 @@ export function createPopoverSurfaceMotion(
       // no entrance for the frame to cancel.
       queueMicrotask(() => {
         if (pendingPresentFrame === frame) {
-          element.style.setProperty('animation-name', 'none');
+          holdEntrance();
         }
       });
     }
@@ -288,18 +309,30 @@ export function createPopoverSurfaceMotion(
     // The start frame goes first. The motion engine may read the element's
     // will-change as it sets it, before any write of ours.
     animator.set(frameOf(start, next.axis));
-    // The layer's own CSS entrance belongs to the pointer presentation.
-    element.style.setProperty('animation-name', 'none');
+    holdEntrance();
     element.style.setProperty(
       'transform-origin',
       `${next.originX}px ${next.originY}px`,
     );
+    // The growth fades in from the floor, so Chromium draws its first frame.
+    // The start values keep opacity 0. Reduce Motion replaces this curve with a
+    // cross-fade, which then starts from transparent.
     const handle = animator.play(
-      surfaceCurves(start, PRESENTED, next.axis, timing),
+      surfaceCurves(
+        start,
+        PRESENTED,
+        next.axis,
+        timing,
+        ENTRANCE_OPACITY_FLOOR,
+      ),
     );
     presentHandle = handle;
     endHold();
-    releaseHold = holdInput(element, {until: handle, scope: 'viewport'});
+    // Under a fine primary pointer, as on a touchscreen laptop, the page
+    // stays live while it grows.
+    releaseHold = isCoarsePointer(view)
+      ? holdInput(holdLayerOf(element), {until: handle, scope: 'viewport'})
+      : null;
     void handle.finished.then(() => {
       if (presentHandle === handle) {
         presentHandle = null;
@@ -324,6 +357,7 @@ export function createPopoverSurfaceMotion(
       for (const property of MOTION_STYLE_PROPERTIES) {
         element.style.removeProperty(property);
       }
+      entrance?.style.removeProperty('animation-name');
       return;
     }
     const target = collapsed;
@@ -331,7 +365,7 @@ export function createPopoverSurfaceMotion(
       return;
     }
     const from = readState(animator, target.axis);
-    const timing = timingOn(element, POPOVER_EXIT_TOKENS);
+    const timing = readThemeTimingOrInstant(element, POPOVER_EXIT_TOKENS);
     presentHandle = null;
     // The copy stands where the surface is drawn, the growth's frame
     // included.
