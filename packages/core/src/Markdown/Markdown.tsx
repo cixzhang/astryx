@@ -465,11 +465,14 @@ const markdownTableCellStyles = stylex.create({
   },
   // The grid's outer edge. `dividers="grid"` draws the lines *between* cells
   // and stops at the table's rim, so without this the top, bottom, and sides
-  // stay open and the grid reads as unfinished. On the table element, not the
-  // wrapper, so `border-collapse: collapse` merges it with the cell lines
-  // into one 1px rule rather than doubling up at the edge.
+  // stay open and the grid reads as unfinished. A table with no body rows has
+  // its header's own line at the bottom, so there the edge draws none.
   tableOuterEdge: {
     borderWidth: borderVars['--border-width'],
+    borderBottomWidth: {
+      default: borderVars['--border-width'],
+      ':not(:has(> tbody > tr))': '0',
+    },
     borderStyle: 'solid',
     borderColor: colorVars['--color-border'],
   },

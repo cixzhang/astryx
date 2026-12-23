@@ -126,9 +126,6 @@ const styles = stylex.create({
     },
     userSelect: 'none',
     backgroundColor: colorVars['--color-background-muted'],
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: colorVars['--color-border'],
   },
   headerCell: {
     paddingBlock: spacingVars['--spacing-2'],
@@ -137,6 +134,9 @@ const styles = stylex.create({
     // gutter in at rest and jump flush the moment it stuck.
     paddingInlineStart: 0,
     paddingInlineEnd: spacingVars['--spacing-3'],
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
   },
   // Shared row layout. Custom renderers keep this full-width so their layout
   // continues to use the full spanning cell.

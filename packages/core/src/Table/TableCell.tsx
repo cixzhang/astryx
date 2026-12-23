@@ -41,7 +41,6 @@ import {
   mergeXStyle,
 } from './useTableCellStyles';
 import {mergeProps} from '../utils/mergeProps';
-import {glidingDividerStyles} from './glidingDivider';
 import {themeProps} from '../utils/themeProps';
 
 /** Props for TableCell — thin `<td>` wrapper */
@@ -160,8 +159,8 @@ const contextMenuCellStyles = stylex.create({
 
 const dividerRowStyles = stylex.create({
   cell: {
-    // The width this cell's divider draws, for a pinned cell's own divider
-    // to match (plugins/stickyColumns). Private plumbing, not a theme API.
+    // The width of this cell's divider, for the row overlay a pinned cell
+    // paints under it (plugins/stickyColumns). Private plumbing, not a theme API.
     '--_table-row-divider-width': {
       default: `var(--_table-open-row-divider-width, ${borderVars['--border-width']})`,
       [stylex.when.ancestor(':last-child', tableRowMarker)]: '0px',
@@ -255,8 +254,6 @@ export function TableCell({
           dividerColumnStyles.cell,
         ),
         ...(hasContextMenu ? [contextMenuCellStyles.cell] : []),
-        // While a glide moves the row, its divider moves with it.
-        glidingDividerStyles.cell,
       ]
     : [];
 

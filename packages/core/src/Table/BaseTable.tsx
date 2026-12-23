@@ -129,7 +129,9 @@ const styles = stylex.create({
   fixedRow: (height: number) => ({height}),
   table: {
     width: '100%',
-    borderCollapse: 'collapse',
+    // A collapsed border is painted at its cell's static place. A separate one
+    // moves with a pinned cell and with a gliding row.
+    borderCollapse: 'separate',
     borderSpacing: '0',
     tableLayout: 'fixed',
     // Fixed layout sets the columns, so a wrap cell's long token may break at

@@ -39,7 +39,6 @@ import {
   easeVars,
 } from '../../../theme/tokens.stylex';
 import {tableRowMarker} from '../../table.stylex';
-import {panelDividerFor} from '../../rowDivider';
 import {useTheme, useThemeName} from '../../../theme/useTheme';
 import {Icon} from '../../../Icon';
 import {ComponentIcon} from '../../../Icon/ComponentIcon';
@@ -70,14 +69,6 @@ import {
   type AnimatedLayout,
   type LayoutChange,
 } from '../../../motion/animatedLayout';
-import {
-  dividerOffset,
-  GLIDING_ATTRIBUTE,
-  glidingDividerStyles,
-  markGlidingRows,
-  rowEdge,
-  type BottomEdge,
-} from '../../glidingDivider';
 import {
   registerEnglishFallback,
   useComponentTranslator,
@@ -311,11 +302,6 @@ const dividerStyles = stylex.create({
   // reaches the panel through `--_table-panel-divider-*` on the panel's cell
   // (set after each commit, see ExpansionPanelCell), the tokens otherwise.
   panelCell: {
-    // The width this divider draws, for its stand-in during a glide.
-    '--_table-row-divider-width': {
-      default: `var(--_table-panel-divider-width, ${borderVars['--border-width']})`,
-      [stylex.when.ancestor(':last-child', tableRowMarker)]: '0px',
-    },
     borderBottomWidth: {
       default: `var(--_table-panel-divider-width, ${borderVars['--border-width']})`,
       // Same rule TableCell uses: no trailing line under the last row of the
@@ -462,10 +448,15 @@ const PANEL_DIVIDER_PROPERTIES = [
  */
 function carryPanelDivider(cell: HTMLTableCellElement): void {
   const row = cell.parentElement?.previousElementSibling;
-  const edge = row == null ? null : panelDividerFor(row);
-  if (edge == null) {
+  const rowCell = row?.lastElementChild;
+  if (rowCell == null) {
     return;
   }
+  const edge = getComputedStyle(rowCell);
+  // An open row's cells have no divider width of their own, so a width here
+  // is one that an app or a theme set.
+  const width =
+    parseFloat(edge.borderBottomWidth) > 0 ? edge.borderBottomWidth : 'initial';
   // What the panel paints with nothing carried.
   const carried = PANEL_DIVIDER_PROPERTIES.map(name =>
     cell.style.getPropertyValue(name),
@@ -477,13 +468,13 @@ function carryPanelDivider(cell: HTMLTableCellElement): void {
   }
   const own = getComputedStyle(cell);
   const isOverride =
-    edge.color !== own.borderBottomColor ||
-    edge.style !== own.borderBottomStyle ||
-    (edge.width !== 'initial' && edge.width !== own.borderBottomWidth);
+    edge.borderBottomColor !== own.borderBottomColor ||
+    edge.borderBottomStyle !== own.borderBottomStyle ||
+    (width !== 'initial' && width !== own.borderBottomWidth);
   if (!isOverride) {
     return;
   }
-  const next = [edge.width, edge.style, edge.color];
+  const next = [width, edge.borderBottomStyle, edge.borderBottomColor];
   PANEL_DIVIDER_PROPERTIES.forEach((name, index) => {
     cell.style.setProperty(name, next[index]);
   });
@@ -544,26 +535,9 @@ function ExpansionPanelCell({
   // PanelDividerModeWatch.
   useLayoutEffect(() => {
     const cell = cellRef.current;
-    const row = cell?.parentElement?.previousElementSibling;
-    if (cell == null || row == null || !hasRowDividers) {
-      return;
-    }
-    if (!row.hasAttribute(GLIDING_ATTRIBUTE)) {
+    if (cell != null && hasRowDividers) {
       carryPanelDivider(cell);
-      return;
     }
-    // A row a glide is moving has transparent cells until it ends: the
-    // panel reads its row once the glide has let it go.
-    let frame = 0;
-    const carryWhenStill = () => {
-      if (row.hasAttribute(GLIDING_ATTRIBUTE)) {
-        frame = requestAnimationFrame(carryWhenStill);
-        return;
-      }
-      carryPanelDivider(cell);
-    };
-    frame = requestAnimationFrame(carryWhenStill);
-    return () => cancelAnimationFrame(frame);
   });
   useLayoutEffect(() => {
     const cell = cellRef.current;
@@ -585,8 +559,6 @@ function ExpansionPanelCell({
         isMuted && expansionStyles.mutedPanel,
         panelIndentStyles[ctx?.density ?? 'balanced'],
         hasRowDividers && dividerStyles.panelCell,
-        glidingDividerStyles.cell,
-        hasRowDividers && glidingDividerStyles.panelCell,
       )}>
       {children}
     </td>
@@ -750,7 +722,6 @@ function ExpansionPanelRow<T>({
         // Carries the marker so the panel cell's divider can ask whether
         // this row is the table's last, the same way TableCell does.
         tableRowMarker,
-        glidingDividerStyles.row,
       )}>
       <ExpansionPanelCell
         colSpan={colSpan}
@@ -979,62 +950,28 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
   const playPendingGlides = useCallback(() => {
     const pendings = pendingLayoutRef.current;
     pendingLayoutRef.current = [];
-    // The rows that changed, each with the panel it opened (if that panel
-    // plays in) and the borders of the rows the glide may move.
-    const moved: {
-      row: HTMLElement;
-      panel: HTMLElement | null;
-      entrance: Animation | null;
-      panelOffset: number | null;
-      edges: Map<Element, BottomEdge>;
-    }[] = [];
+    // The rows the glides may move, for the hold below.
+    const rows: Element[] = [];
+    let isMeasured = false;
     for (const pending of pendings) {
       const row = rowFor(pending.key);
-      if (row == null) {
-        pending.change.animate();
-        continue;
-      }
-      const next = row.nextElementSibling;
-      // Filled in by beforeMove, during the glide's own microtask.
-      const record = {
-        row,
-        panel:
+      const next = row?.nextElementSibling;
+      const hasChange = pending.change.animate(candidates => {
+        rows.push(
+          ...candidates.filter(
+            candidate => candidate.parentElement === row?.parentElement,
+          ),
+        );
+        // Its entrance reads the layout, so it starts where the glide reads it.
+        if (
           pending.isExpanding &&
           next instanceof HTMLElement &&
           next.hasAttribute('data-expansion-panel')
-            ? next
-            : null,
-        entrance: null as Animation | null,
-        panelOffset: null as number | null,
-        edges: new Map<Element, BottomEdge>(),
-      };
-      // Read where the glide reads the layout, before anything moves: the
-      // rows' borders, then the panel's entrance (it reads too).
-      const isMeasured = pending.change.animate(candidates => {
-        for (const candidate of candidates) {
-          if (
-            candidate instanceof HTMLTableRowElement &&
-            candidate.parentElement === row.parentElement
-          ) {
-            const edge = rowEdge(candidate);
-            if (edge != null) {
-              record.edges.set(candidate, edge);
-            }
-          }
-        }
-        if (record.panel != null) {
-          const edge = rowEdge(record.panel);
-          if (edge != null) {
-            record.edges.set(record.panel, edge);
-            // Its entrance moves its cell: read where its line hangs first.
-            record.panelOffset = dividerOffset(record.panel, edge);
-          }
-          record.entrance = playLayoutChange(animatedLayout, record.panel);
+        ) {
+          playLayoutChange(animatedLayout, next);
         }
       });
-      if (isMeasured) {
-        moved.push(record);
-      }
+      isMeasured ||= row != null && hasChange;
     }
     // The table's scroll wrapper clips what it holds, and a panel that closed
     // shrank it at once: the rows gliding up into its place would be cut off
@@ -1043,32 +980,17 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
     // margin so the content after the table moves exactly as it would have;
     // both go together when the rows stop, which changes nothing outside.
     const wrapper = scrollWrapperRef.current;
-    const held = moved.length > 0 ? closedHeightRef.current : 0;
+    const held = isMeasured ? closedHeightRef.current : 0;
     closedHeightRef.current = 0;
     if (heldHeightRef.current === 0 && held <= 0.5) {
       holdBaseRef.current = null;
     }
-    if (moved.length === 0) {
+    if (held <= 0.5 || wrapper == null) {
       return;
     }
     // The glide starts in the microtask the module queued in animate(); this
     // one runs after it, before the frame paints, and only writes.
     queueMicrotask(() => {
-      const stopped = Promise.all(
-        moved.map(async ({row, panel, entrance, panelOffset, edges}) =>
-          markGlidingRows(
-            row,
-            edges,
-            panel != null && entrance != null
-              ? {row: panel, animation: entrance, offset: panelOffset}
-              : null,
-            glideOf,
-          ),
-        ),
-      );
-      if (held <= 0.5 || wrapper == null) {
-        return;
-      }
       const hold = (height: number) => {
         const base = holdBaseRef.current ?? {padding: 0, margin: 0};
         wrapper.style.paddingBlockEnd =
@@ -1081,7 +1003,9 @@ export function useTableRowExpansion<T extends Record<string, unknown>>(
       };
       heldHeightRef.current += held;
       hold(heldHeightRef.current);
-      void stopped.then(() => {
+      void Promise.all(
+        rows.map(async row => glideOf(row)?.finished.catch(() => undefined)),
+      ).then(() => {
         heldHeightRef.current = Math.max(0, heldHeightRef.current - held);
         hold(heldHeightRef.current);
       });
