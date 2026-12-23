@@ -52,15 +52,17 @@ const animatedLayout = useAnimatedLayout({containerRef: scrollRef});
   <p>Notes</p>
 </ScrollableArea>;
 
-// An app element whose own size changes (FR10); `Placeholder` stands for
-// the name OQ1 decides
+// One area for everything inside it (FR11), and an app element whose own size
+// changes (FR10)
 <ScrollableArea ref={scrollRef} label="Answers">
-  <Placeholder animatedLayout={animatedLayout} value={isFolded}>
-    <SummaryCard isFolded={isFolded} />
-  </Placeholder>
-  <p>Notes</p>
+  <AnimatedLayoutProvider containerRef={scrollRef}>
+    <section ref={cardRef}>
+      <AnimatedLayoutChange targetRef={cardRef} value={isFolded} />
+      <SummaryCard isFolded={isFolded} />
+    </section>
+    <Collapsible trigger="Details">Notes</Collapsible>
+  </AnimatedLayoutProvider>
 </ScrollableArea>;
-
 ```
 
 ## Requirements
@@ -72,20 +74,23 @@ const animatedLayout = useAnimatedLayout({containerRef: scrollRef});
   it is never present at runtime and offers nothing to read or set.
   An app passes it to a component whose size changes through that
   component's `animatedLayout` prop, or a hook's `animatedLayout` option where
-  the component is a hook, and the component reports each change.
+  the component is a hook, and the component reports each change. Inside an
+  AnimatedLayoutProvider, a component without that prop or option takes the
+  provider's area (FR11).
   `containerRef` names the area; ScrollableArea does not register itself, and
   an app passes the ref it already gives ScrollableArea, which reaches the
   native scroll viewport. Each adopting component's record documents its
   `animatedLayout` prop or option.
-- **FR2 — Without a handle, nothing changes.** A component without a handle
-  keeps its behavior: the changed element shows its change as its own record
-  says, and content after it takes its place at once. AppShell's content area
-  and the SideNav rail animate their own change during a side nav collapse or
-  expand, and a resizable pane a LayoutPanel renders animates its own collapse
-  and open, as their records state (`component:AppShell` FR17,
-  `component:SideNav` FR6, `component:Resizable` FR8, `component:LayoutPanel`
-  FR7). Under a coarse pointer, a TreeList with no handle from the app animates
-  its own expand and collapse inside the tree (`component:TreeList` FR8).
+- **FR2 — Without a handle, nothing changes.** A component without a handle,
+  its own or a provider's (FR11), keeps its behavior: the changed element shows
+  its change as its own record says, and content after it takes its place at
+  once. AppShell's content area and the SideNav rail animate their own change
+  during a side nav collapse or expand, and a resizable pane a LayoutPanel
+  renders animates its own collapse and open, as their records state
+  (`component:AppShell` FR17, `component:SideNav` FR6, `component:Resizable`
+  FR8, `component:LayoutPanel` FR7). Under a coarse pointer, a TreeList with no
+  handle from the app animates its own expand and collapse inside the tree
+  (`component:TreeList` FR8).
 - **FR3 — The content after a change glides within the area.** For any change
   a component holding the handle reports, such as a disclosure opening,
   content loading in, a message appearing, or an item inserted or removed,
@@ -122,7 +127,9 @@ const animatedLayout = useAnimatedLayout({containerRef: scrollRef});
   after a size change glides or jumps, and in which container bounds it,
   which only the caller knows (`spec:AST-002` FR1, FR5). The handle is
   configuration, not a rendered slot; no other API does this job; and it is
-  not a visual boolean.
+  not a visual boolean. AnimatedLayoutProvider (FR11) names the same area for
+  many components at once, and AnimatedLayoutChange (FR10) reports the change of
+  an element no Astryx component owns.
 - **FR7 — Documentation.** The hook's documentation reads: "Returns a handle
   to pass to a component whose size changes, such as TreeList or Collapsible.
   When that component changes size, it and the content before and after it
@@ -168,6 +175,8 @@ const animatedLayout = useAnimatedLayout({containerRef: scrollRef});
   - The SideNav rail conceals and reveals by its inline edge in the two-state
     form, and keeps only its labels' and icons' fades of its own
     (`component:SideNav` FR6).
+  - An app element that an AnimatedLayoutChange targets takes the two-state form
+    on the edge its change moves (FR10).
   - A resizable pane that a LayoutPanel renders conceals and reveals by the edge
     facing its ResizeHandle each time it collapses or opens, and LayoutContent
     beside it moves on the same motion (`component:Resizable` FR8,
@@ -189,21 +198,38 @@ const animatedLayout = useAnimatedLayout({containerRef: scrollRef});
   row expansion keep their records' behavior. The edge reveal is internal: `useAnimatedLayout`'s public
   contract is unchanged, and no prop or option is added.
 
-- **FR10 — An app element glides its own size change.** A public component,
-  named by OQ1, takes the area's `animatedLayout` handle and a `value`, and
-  renders one element around its children: a block box with no style of its
-  own. A size change that comes with a change of `value` glides: the element
-  and the content its change shifts move as FR3 and FR4 state, on the theme's
-  move curve over `--duration-medium`, so an app's own element whose size
-  changes, such as a card that folds to one row, glides as a Core component's
-  change does. A re-render with the same `value` moves nothing, and its size
-  change lands at once. Without a handle, every change lands at once (FR2).
-  Under Reduce Motion it follows FR4. Its
-  timing is the area's one shared motion (FR4), so it takes no duration or
-  curve, and it takes no edge and no on/off option either. The handle gains no
-  public member: `architecture:react-component-runtime` INV12 produces the
-  glide. It is its own entry, so a page that does not render it loads none of
-  it (`architecture:component-import-boundaries` INV10). (DEC-4)
+- **FR10 — An app element glides its own size change.** AnimatedLayoutChange is
+  a public component that takes `targetRef`, the element whose size changes,
+  and a `value`. It renders nothing, so it adds no element to the page, and it
+  can sit inside or beside that element. A size change that lands in the same
+  commit as a change of `value` glides, whatever caused it: an event, a timer,
+  a transition or a parent's state. The element and the content its change
+  shifts move as FR3 and FR4 state. The element's moving edge is FR9's edge
+  reveal in its two-state form: the block-end edge when its height changes, and
+  the inline edge that moved when its width changes, so no gap opens between
+  the element and the content beside it. A re-render with the same `value`
+  moves nothing, and its size change lands at once. The area is the provider's
+  (FR11), or the one an optional `animatedLayout` handle names, which wins.
+  With neither, every change lands at once (FR2). Under Reduce Motion it
+  follows FR4. Its timing is the area's one shared motion (FR4), so it takes no
+  duration, curve, edge or on/off option. The handle gains no public member:
+  `architecture:react-component-runtime` INV12 produces the glide. It is its
+  own entry, so a page that does not render it loads none of it
+  (`architecture:component-import-boundaries` INV10). (DEC-4)
+  - FR10 limit: a size that the element's own CSS transition animates has not
+    moved when it is measured, so that change does not glide.
+  - FR10 limit: an element that the change adds or removes has no size on one
+    side of it, so its entrance or exit does not glide.
+- **FR11 — One provider names the area for what is inside it.**
+  AnimatedLayoutProvider takes the `containerRef` that `useAnimatedLayout`
+  takes and gives its area to every component inside it that has an
+  `animatedLayout` prop or option, and to every AnimatedLayoutChange. It
+  renders its children and no element of its own. A component's own
+  `animatedLayout` handle wins over the provider, and the nearest provider wins
+  over an outer one. A component that holds its own handle for its own change
+  (FR2) keeps it. Changes reported through a provider and through a handle for
+  the same container are one area, measured together (FR3). (DEC-5)
+
 ## Coverage
 
 What moves inside an area, each case with its test:
@@ -257,6 +283,8 @@ Out of coverage, each taking its final place at once:
 - Core gains the `useAnimatedLayout` export and its documentation (FR7).
 - FR10 gap: an app element whose own size changes jumps to its new size, and
   the content after it jumps with it, unless the app animates both itself.
+- FR11 gap: a component takes an area only through its own `animatedLayout`
+  prop or option.
 - `architecture:react-component-runtime` INV12 produces the glide.
 - A change made while none of INV12's motions runs holds each of its motions
   at its first keyframe until the first frame drawn after the change's task.
@@ -305,7 +333,8 @@ Out of coverage, each taking its final place at once:
 | FR5           | Fine-pointer before-and-after evidence on each adopting pull request, from the component's Storybook story | a mouse on each adopting component                                                                                                                                                                                                                                                                  | a glide missing under a mouse, or an adopting pull request without that evidence, fails                                                                                                                                                                                                                                                              |
 | FR8           | Unit tests of the swap and real-browser proofs of its adopters                                             | a fast load, a slow load, a forward and a back page change, Reduce Motion                                                                                                                                                                                                                           | an empty area during a swap, a placeholder flashed for a fast load, travel under Reduce Motion, a layer exit played by it, or a public export fails                                                                                                                                                                                                  |
 | FR9           | Unit tests of the reveal's measurement and real-browser frame capture of each adopter                      | Collapsible opening; the SideNav rail collapsing and expanding; a start and an end LayoutPanel collapsing and opening by toggle, Enter, the grow arrow, a controlled change and a lift past the threshold; a drag reopening a pane; a hook-only pane; focus inside a collapsing pane; Reduce Motion | a gap opening beside a moving edge, two motions for one rail collapse, a reveal during a drag that reopens a pane, a reveal on a hook-only pane, focus left inside a concealed pane, a concealed pane reachable by Tab, or a public export fails                                                                                                     |
-| FR10          | Unit tests of the measured change; real-browser frames of an app element folding, throttled CPU            | a card that folds to one row and unfolds; a re-render with the same `value`; no handle; Reduce Motion under a coarse and a fine pointer                                                                                                                                                             | the card or the content after it jumps; a re-render with the same `value` moves anything; motion without a handle; or the handle gains a public member                                                                                                                                                                                               |
+| FR10          | Unit tests of the measured change; real-browser frames of an app element resizing, throttled CPU           | a card that folds to one row and unfolds; a start and an end panel changing width; a change from a click, a timer, a transition and a parent's state; a change reversed midway; a re-render with the same `value`; no area; Reduce Motion under a coarse and a fine pointer                         | the element or the content beside it jumps; a gap opens at the moving edge; a frame shows the new layout before the motion starts; a re-render with the same `value` moves anything; motion without an area; an added element on the page; or the handle gains a public member                                                                       |
+| FR11          | Unit and real-browser tests of components inside a provider                                                | a Collapsible and an AnimatedLayoutChange in one provider; a component with its own handle; a nested provider; no provider                                                                                                                                                                          | a component inside a provider that does not glide; a provider that overrides a component's own handle; content between two changes in one area moving twice; an added element on the page; or behavior that changes without a provider                                                                                                               |
 
 ## Decision log
 
@@ -352,34 +381,45 @@ area and List share it, as one motion.
 
 Rejected: `--duration-medium-min`.
 
-### DEC-4 — An app element reports its change through a component that takes the handle
+### DEC-4 — An app element reports its change through a component that renders nothing
 
 **Reference:** `spec:AST-105/DEC-4`
-**Decider:** `<owner>`, `<date>`
+**Decider:** `cixzhang`, `2026-12-23`
 
-An app's own element whose size changes jumps, and the content after it
-jumps with it, because only a Core component can report a change to the
-area's handle. A product's answered card folding to one row and a product's
-step history folding its earlier lines both hand-roll the glide today, one
-on CSS height transitions and one off the theme's curve. The handle already
-means "pass me to a component whose size changes" (FR1), so one more
-component that takes it serves an app element without giving the handle a
-member: it measures in the commit, as every adopting component does, and
-reports through the same internal function
-(`architecture:react-component-runtime` INV12). No other public API does this
-job (FR6). Its timing is the area's shared motion (FR4), and an on/off
-option would let one app element leave that motion, so it takes none.
-It takes no edge either: FR3 measures its box before and after the change,
-so its layout, not an option, decides which way the content it shifts moves.
+Only a Core component can otherwise report a change to an area, so an app's own
+element that resizes jumps, and the content after it jumps with it. The old
+layout has to be measured after React decides to update and before it changes
+the page, and React offers that moment only to a class component. A component
+that renders nothing takes that moment from any place in the element's tree,
+catches every change of `value` whatever caused it, and leaves the app's state
+updates and markup as they are. Its timing is the area's shared motion (FR4),
+and an on/off option would let one element leave that motion, so it takes
+neither. It takes no edge, because the measured change shows which edge moved.
 
-Rejected: a public hook that returns a report call, which adds a second
-public way to report a change and gives the caller the before-commit timing;
-and exporting the internal report function with a recipe, which gives the
-handle a member's job outside FR1 and leaves each app to measure before React
-changes the DOM.
+Rejected: a component that wraps the element, which adds an element to the page.
+
+Rejected: a callback that wraps the state update, which misses a change the app does not wrap, such as a parent's.
+
+Rejected: a hook that takes `value`, which has to measure the page while React renders.
+
+### DEC-5 — A provider shares one area
+
+**Reference:** `spec:AST-105/DEC-5`
+**Decider:** `cixzhang`, `2026-12-23`
+
+Everything that changes size in one scroll container shares one area, so the
+app names that area once and the components inside take it, with no handle
+passed through each layer between. The `animatedLayout` prop stays for a
+component that takes a different area from the one around it.
+
+Rejected: a provider that finds its scroll container itself, which can move more of the page than the app expects.
 
 ## Open questions
 
-- **OQ1 — The component's name.** FR10's component needs a public
-  name. Candidates: `LayoutChange`, `AnimatedLayoutBox`, `AnimatedSize`.
-  (`owner decision`)
+- **OQ1 — An element with more than one moving edge.** A centered element that
+  resizes moves two opposite edges, and a change of both width and height moves
+  edges on two axes. FR10's reveal draws one edge. (`owner decision`)
+  - One edge moves: the reveal plays on the axis that changed most, and the
+    other edges land at once.
+  - No edge moves: the element takes its new size at once, and only the content
+    around it glides.
