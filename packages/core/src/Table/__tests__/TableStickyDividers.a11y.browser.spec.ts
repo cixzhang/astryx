@@ -365,16 +365,6 @@ test("an open panel's divider follows an operating-system switch between light a
     });
   const light = await colours();
   expect(light.panel).toBe(light.row);
-  // No override reaches the row, so the panel carries nothing: its divider
-  // is the tokens, in CSS, and follows a theme change on its own.
-  expect(
-    await page.evaluate(() => {
-      const panel = document.querySelector<HTMLElement>(
-        'tr[data-expansion-panel] > td',
-      );
-      return panel?.style.getPropertyValue('--_table-panel-divider-color');
-    }),
-  ).toBe('');
   await page.emulateMedia({colorScheme: 'dark'});
   await expect
     .poll(async () => {
@@ -418,7 +408,7 @@ test("a token border follows a theme switched at the same mode between the hooks
     .toBe(true);
 });
 
-test("an open panel's carried override follows an operating-system switch between light and dark", async ({
+test("an open panel keeps the theme's divider beside rows an app draws dashed, and follows an operating-system switch", async ({
   page,
 }) => {
   await page.emulateMedia({colorScheme: 'light'});
@@ -426,25 +416,38 @@ test("an open panel's carried override follows an operating-system switch betwee
     `${storybook.origin}/iframe.html?id=core-tablerowexpansion--panel-divider-follows-scheme&viewMode=story&args=override:!true`,
   );
   await expect(page.locator('tr[data-expansion-panel]')).toBeVisible();
-  const colours = async () =>
+  const read = async () =>
     page.evaluate(() => {
       const panel = document.querySelector('tr[data-expansion-panel] > td');
       const row =
         panel?.parentElement?.previousElementSibling?.lastElementChild;
+      if (panel == null || row == null) {
+        return null;
+      }
+      // The theme's border colour where the panel is.
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--color-border)';
+      panel.append(probe);
+      const token = getComputedStyle(probe).color;
+      probe.remove();
+      const line = getComputedStyle(panel);
       return {
-        panel: panel == null ? '' : getComputedStyle(panel).borderBottomColor,
-        row: row == null ? '' : getComputedStyle(row).borderBottomColor,
-        style: panel == null ? '' : getComputedStyle(panel).borderBottomStyle,
+        token,
+        panel: line.borderBottomColor,
+        style: line.borderBottomStyle,
+        width: line.borderBottomWidth,
+        row: getComputedStyle(row).borderBottomColor,
       };
     });
-  const light = await colours();
-  expect(light.panel).toBe(light.row);
-  expect(light.style).toBe('dashed');
+  const light = await read();
+  expect(light?.panel).toBe(light?.token);
+  expect(light?.panel).not.toBe(light?.row);
+  expect(light).toMatchObject({style: 'solid', width: '1px'});
   await page.emulateMedia({colorScheme: 'dark'});
   await expect
     .poll(async () => {
-      const dark = await colours();
-      return dark.panel === dark.row && dark.panel !== light.panel;
+      const dark = await read();
+      return dark?.panel === dark?.token && dark?.panel !== light?.panel;
     })
     .toBe(true);
 });

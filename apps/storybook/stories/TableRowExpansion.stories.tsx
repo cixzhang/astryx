@@ -142,11 +142,10 @@ export const DetailPanel: Story = {
 };
 
 /**
- * An open panel's divider is the one its row hands down, in the theme's
- * colour, and follows a switch between light and dark: the table sits in a
- * `system`-mode Theme, which follows the operating system. With `override`,
- * an app draws the row's cells dashed in a token colour, which the panel
- * carries and follows across the switch too.
+ * An open panel's divider is the theme's, and follows a switch between light
+ * and dark: the table sits in a `system`-mode Theme, which follows the
+ * operating system. With `override`, an app draws the rows' cells dashed in
+ * another colour; the panel keeps the theme's divider.
  */
 export const PanelDividerFollowsScheme: StoryObj<{override?: boolean}> = {
   args: {override: false},

@@ -567,7 +567,7 @@ test('the columns keep their widths through a glide', async ({page}) => {
   expect(await columnWidths(page)).toBe(before);
 });
 
-test('an open panel draws the divider its row hands down', async ({page}) => {
+test('an open panel draws a divider below it', async ({page}) => {
   await mount(page, 'gliding-rows');
   await page.locator('[data-expansion-toggle]').first().click();
   await page.waitForTimeout(800);

@@ -608,9 +608,8 @@ describe('useTableRowExpansion (detail panel)', () => {
           /var\(--_table-open-row-divider-width,/,
         );
       }
-      // The token width, unless the row hands down its own.
-      expect(getComputedStyle(panelCell()).borderBottomWidth).toMatch(
-        /var\(--_table-panel-divider-width,\s*var\(--border-width\)\)/,
+      expect(getComputedStyle(panelCell()).borderBottomWidth).toBe(
+        'var(--border-width)',
       );
     });
 
@@ -667,42 +666,26 @@ describe('useTableRowExpansion (detail panel)', () => {
       }
     });
 
-    it("carries the row's own divider onto the panel (Table FR14)", () => {
+    it("draws the table's own divider under a panel whose row has a border of its own", () => {
       render(<Harness />);
       const row = cellsOf('Ada')[0].parentElement as HTMLTableRowElement;
-      // An app's (or a theme's) border on the row's cells.
+      // An app's border on this row's cells only.
       for (const cell of row.cells) {
-        cell.style.borderBottomColor = 'rgb(255, 0, 0)';
-        cell.style.borderBottomStyle = 'dashed';
+        cell.style.borderBottom = '3px dashed rgb(255, 0, 0)';
       }
       fireEvent.click(screen.getAllByRole('button', {name: /expand/i})[0]);
-      const cell = panelCell();
-      expect(cell.style.getPropertyValue('--_table-panel-divider-color')).toBe(
-        'rgb(255, 0, 0)',
-      );
-      expect(cell.style.getPropertyValue('--_table-panel-divider-style')).toBe(
-        'dashed',
-      );
-      // The panel keeps its own width (a value, never inherited from a panel
-      // around it) while the row's own border does not win.
-      expect(cell.style.getPropertyValue('--_table-panel-divider-width')).toBe(
-        'initial',
-      );
-      // A width set on the row's cells is the divider's too.
-      for (const rowCell of row.cells) {
-        rowCell.style.borderBottomWidth = '3px';
-      }
-      fireEvent.click(screen.getAllByRole('button', {name: /expand/i})[0]);
-      expect(cell.style.getPropertyValue('--_table-panel-divider-width')).toBe(
-        '3px',
-      );
+      const panel = getComputedStyle(panelCell());
+      expect(panel.borderBottomWidth).toBe('var(--border-width)');
+      expect(panel.borderBottomStyle).toBe('solid');
+      expect(panel.borderBottomColor).toBe('var(--color-border)');
+      // Nothing is copied from the row.
+      expect(panelCell().getAttribute('style')).toBeNull();
     });
 
     it('draws the panel divider under grid dividers too', () => {
       render(<Harness initialExpanded={new Set(['a'])} dividers="grid" />);
-      // The token width, unless the row hands down its own.
-      expect(getComputedStyle(panelCell()).borderBottomWidth).toMatch(
-        /var\(--_table-panel-divider-width,\s*var\(--border-width\)\)/,
+      expect(getComputedStyle(panelCell()).borderBottomWidth).toBe(
+        'var(--border-width)',
       );
     });
   });
@@ -740,11 +723,6 @@ describe('useTableRowExpansion (detail panel)', () => {
      * sibling row in the same tbody (which is what makes an exclusion
      * necessary at all), and every stripe rule counts only rows that are not
      * panels.
-     *
-     * Both cases render without row dividers. The panel's divider carry reads
-     * the striped row's computed style, and jsdom resolves it in about 2,000
-     * nested passes, which takes seconds. Striping does not depend on
-     * dividers.
      */
     const stripeRules = () => {
       const out: string[] = [];
