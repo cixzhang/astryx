@@ -9,7 +9,13 @@
  * @position TopoIcon playground; the section above the samples
  */
 
-import {useEffect, useState, type Dispatch, type SetStateAction} from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -32,20 +38,19 @@ import {
   addUpload,
   fileNameOf,
   LIMITS,
+  NO_UPLOADS,
   readMorphFile,
   writeMorphFile,
-  type NamedMorph,
   type ReadResult,
   type Uploads,
 } from './morphFiles';
-import {AS_IS, MORPHS, type Morph} from './morphs';
+import {AS_IS, HAND_DRAWN, type Morph} from './morphs';
 
 const NONE = 'None';
 const OWN = 'Your own';
 /** The name that a morph of your own gets in a file. */
 const OWN_IN_FILE = 'My morph';
-const PRESET_NAMES = Object.keys(MORPHS);
-const RESERVED_NAMES = [NONE, OWN, ...PRESET_NAMES];
+const RESERVED_NAMES = [NONE, OWN];
 
 /** What the section holds while a morph is on. */
 export interface MorphView {
@@ -56,6 +61,8 @@ export interface MorphView {
   text: Formulas;
   /** The last text of each field that was a formula. The icons use this. */
   working: Formulas;
+  /** The name and the text that a file with this morph gets. */
+  file: Pick<Morph, 'name' | 'about'>;
 }
 
 const FIELDS: ReadonlyArray<readonly [keyof Formulas, string, string]> = [
@@ -112,33 +119,25 @@ function usePlay(
 
 // ----------------------------------------------------------------- section
 
-function findMorph(
-  name: string,
-  uploaded: readonly NamedMorph[],
-): Morph | undefined {
-  return PRESET_NAMES.includes(name)
-    ? MORPHS[name]
-    : uploaded.find(morph => morph.name === name);
+function viewOf({name, about, amount, formulas}: Morph): MorphView {
+  return {
+    name,
+    amount: Math.round(amount * 100),
+    text: formulas,
+    working: formulas,
+    file: {name, about},
+  };
 }
 
-function viewOf(
-  name: string,
-  morph: Morph | undefined,
-  current: MorphView | null,
-): MorphView {
-  if (morph) {
-    const {formulas, amount} = morph;
-    return {
-      name,
-      amount: Math.round(amount * 100),
-      text: formulas,
-      working: formulas,
-    };
+const OWN_FILE = {name: OWN_IN_FILE, about: ''};
+
+/** A morph of your own starts from the one on screen. An upload keeps its name in the file. */
+function ownFrom(current: MorphView | null): MorphView {
+  if (!current) {
+    return {...viewOf({...OWN_FILE, amount: 0.5, formulas: AS_IS}), name: OWN};
   }
-  // A morph of your own starts from the one on screen.
-  return current
-    ? {...current, name}
-    : {name, amount: 50, text: AS_IS, working: AS_IS};
+  const isPreset = current.name === HAND_DRAWN.name;
+  return {...current, name: OWN, file: isPreset ? OWN_FILE : current.file};
 }
 
 function FormulaFields({
@@ -252,24 +251,60 @@ function UploadResult({
 function MorphFiles({
   uploads: {errors, notes},
   onUpload,
+  toDownload,
 }: {
   uploads: Uploads;
   onUpload: (files: ReadResult[]) => void;
+  /** The morph to download, or null while a formula is wrong. */
+  toDownload: Morph | null;
 }) {
   const upload = async (files: File | File[] | null) =>
     onUpload(await Promise.all([files ?? []].flat().map(readFile)));
   return (
     <VStack gap={3}>
-      <FileInput
-        label="Upload morphs"
-        description="JSON files with one or more morphs. They stay until you reload the page."
-        placeholder="Choose morph files"
-        accept=".json,application/json"
-        isMultiple
-        value={[]}
-        onChange={upload}
-        width="100%"
-      />
+      <Grid columns={{minWidth: 240, repeat: 'fit'}} gap={4} align="start">
+        <FileInput
+          mode="dropzone"
+          label="Upload morphs"
+          description="JSON files. They stay until you reload the page."
+          placeholder="Choose or drop morph files"
+          accept=".json,application/json"
+          isMultiple
+          value={[]}
+          onChange={upload}
+          width="100%"
+        />
+        <VStack gap={2}>
+          <Text type="label">Download</Text>
+          <Text type="supporting" color="secondary" xstyle={styles.message}>
+            {toDownload
+              ? `Saves “${toDownload.name}” as ${fileNameOf(toDownload.name)}, to change it or share it.`
+              : 'Correct the formulas first.'}
+          </Text>
+          <HStack gap={2} wrap="wrap">
+            <Button
+              label="Download morph"
+              isDisabled={!toDownload}
+              onClick={() => {
+                if (toDownload) {
+                  download(
+                    fileNameOf(toDownload.name),
+                    writeMorphFile(toDownload),
+                  );
+                }
+              }}
+            />
+            <CopyButton
+              label="Copy instructions for an agent"
+              getText={() =>
+                agentInstructions(
+                  window.location.origin + window.location.pathname,
+                )
+              }
+            />
+          </HStack>
+        </VStack>
+      </Grid>
       <UploadResult
         status="error"
         title="Some morphs were not added"
@@ -280,14 +315,6 @@ function MorphFiles({
         title="About the morphs you added"
         messages={notes}
       />
-      <HStack>
-        <CopyButton
-          label="Copy instructions for an agent"
-          getText={() =>
-            agentInstructions(window.location.origin + window.location.pathname)
-          }
-        />
-      </HStack>
     </VStack>
   );
 }
@@ -307,12 +334,9 @@ export function MorphControls({
   const [isPlaying, setIsPlaying] = useState(false);
   const [playFrom, setPlayFrom] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
-  const [uploads, setUploads] = useState<Uploads>({
-    morphs: [],
-    errors: [],
-    notes: [],
-  });
-  const uploaded = uploads.morphs;
+  const [uploads, setUploads] = useState(NO_UPLOADS);
+  // Another upload can end while files are read, so each adds to this.
+  const latestUploads = useRef(NO_UPLOADS);
   const [setAmount] = useState(
     () => (amount: number) =>
       onChange(current => current && {...current, amount}),
@@ -320,27 +344,48 @@ export function MorphControls({
   const isMoving = isPlaying && morph !== null;
   usePlay(isMoving, playFrom, setAmount);
 
-  const choose = (name: string) => {
-    if (name === NONE) {
-      setIsPlaying(false);
-      onChange(null);
-      return;
-    }
+  const show = (next: Morph) => {
     if (!morph) {
       // After Reset, the next morph waits for Play again.
       setIsPlaying(false);
     }
+    onChange(viewOf(next));
+  };
+  const choose = (name: string) => {
     if (name === OWN) {
+      if (!morph) {
+        setIsPlaying(false);
+      }
       setIsEditing(true);
+      onChange(ownFrom);
+      return;
     }
-    onChange(current => viewOf(name, findMorph(name, uploaded), current));
+    const next = [HAND_DRAWN, ...uploads.morphs].find(m => m.name === name);
+    if (next) {
+      show(next);
+    } else {
+      setIsPlaying(false);
+      onChange(null);
+    }
+  };
+  const upload = (files: ReadResult[]) => {
+    const next = addUpload(
+      latestUploads.current,
+      files,
+      HAND_DRAWN,
+      RESERVED_NAMES,
+    );
+    latestUploads.current = next;
+    setUploads(next);
+    if (next.first) {
+      show(next.first);
+    }
   };
   const edit = (key: keyof Formulas, value: string) =>
     onChange(
       current =>
         current && {
-          ...current,
-          name: OWN,
+          ...ownFrom(current),
           text: {...current.text, [key]: value},
           working:
             formulaError(value) === null
@@ -349,25 +394,22 @@ export function MorphControls({
         },
     );
 
-  const hasError =
+  const isWrong =
     morph !== null &&
     Object.values(morph.text).some(text => formulaError(text) !== null);
-  const save = () => {
-    if (morph) {
-      const name = morph.name === OWN ? OWN_IN_FILE : morph.name;
-      const about = findMorph(morph.name, uploaded)?.about ?? '';
-      const amount = morph.amount / 100;
-      const file = {name, about, amount, formulas: morph.text};
-      download(fileNameOf(name), writeMorphFile(file));
-    }
-  };
+  // Without a morph on, Hand drawn is there to start from.
+  const shown = morph
+    ? {...morph.file, amount: morph.amount / 100, formulas: morph.text}
+    : HAND_DRAWN;
 
   const help = [
-    morph && (findMorph(morph.name, uploaded)?.about ?? 'Your own formulas.'),
+    morph && (morph.name === OWN ? 'Your own formulas.' : morph.file.about),
     morph &&
       !isChangeable &&
       'The large icon stays as drawn, because its strokes could not be told apart.',
-  ];
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <VStack gap={3}>
       <Heading level={2}>Freeform morphs</Heading>
@@ -380,11 +422,11 @@ export function MorphControls({
         value={morph?.name ?? NONE}
         onChange={next => choose(typeof next === 'string' ? next : NONE)}
         xstyle={styles.choices}>
-        {[NONE, ...PRESET_NAMES, OWN].map(name => (
+        {[NONE, HAND_DRAWN.name, OWN].map(name => (
           <ToggleButton key={name} value={name} label={name} />
         ))}
       </ToggleButtonGroup>
-      {uploaded.length > 0 && (
+      {uploads.morphs.length > 0 && (
         <VStack gap={1}>
           <Text type="label">Uploaded morphs</Text>
           <ToggleButtonGroup
@@ -392,7 +434,7 @@ export function MorphControls({
             value={morph?.name ?? NONE}
             onChange={next => choose(typeof next === 'string' ? next : NONE)}
             xstyle={styles.choices}>
-            {uploaded.map(({name}) => (
+            {uploads.morphs.map(({name}) => (
               <ToggleButton key={name} value={name} label={name} />
             ))}
           </ToggleButtonGroup>
@@ -401,9 +443,11 @@ export function MorphControls({
       {morph && (
         <Card>
           <VStack gap={4}>
-            <Text as="p" display="block">
-              {help.filter(Boolean).join(' ')}
-            </Text>
+            {help && (
+              <Text as="p" display="block" xstyle={styles.message}>
+                {help}
+              </Text>
+            )}
             <HStack gap={4} align="end">
               <VStack xstyle={styles.amount}>
                 <Slider
@@ -433,28 +477,13 @@ export function MorphControls({
               onOpenChange={setIsEditing}>
               <FormulaFields text={morph.text} onChange={edit} />
             </Collapsible>
-            <HStack gap={3} align="center" wrap="wrap">
-              <Button
-                label="Download this morph"
-                isDisabled={hasError}
-                onClick={save}
-              />
-              {hasError && (
-                <Text type="supporting" color="secondary">
-                  Correct the formulas first.
-                </Text>
-              )}
-            </HStack>
           </VStack>
         </Card>
       )}
       <MorphFiles
         uploads={uploads}
-        onUpload={files =>
-          // Another upload can end while these files are read, so add to the
-          // list as it is now.
-          setUploads(current => addUpload(current, files, RESERVED_NAMES))
-        }
+        onUpload={upload}
+        toDownload={isWrong ? null : shown}
       />
     </VStack>
   );

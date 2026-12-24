@@ -153,8 +153,51 @@ export const OPERATOR_NAMES: readonly string[] = [...OPERATORS.keys()];
 
 const TOKEN = /\d*\.?\d+|[A-Za-z]\w*|<=|>=|&&|\|\||\S/g;
 
-/** Reads a formula. Throws an Error with a message for the person who typed it. */
-export function compile(source: string, names: readonly string[]): Formula {
+/** A piece of a formula. */
+interface Piece {
+  run: Formula;
+  /** Whether it gives the same value for a scope every time. */
+  isSteady: boolean;
+  /** A number or a name, which is not worth remembering. */
+  isSimple: boolean;
+}
+
+/** Works out a value once for each scope. */
+function remembered(run: Formula): Formula {
+  const values = new WeakMap<Scope, number>();
+  return scope => {
+    let value = values.get(scope);
+    if (value === undefined) {
+      value = run(scope);
+      values.set(scope, value);
+    }
+    return value;
+  };
+}
+
+const ready = ({run, isSteady, isSimple}: Piece): Formula =>
+  isSteady && !isSimple ? remembered(run) : run;
+
+/** Makes one piece of several. A steady piece inside a changing one is remembered. */
+function join(
+  pieces: readonly Piece[],
+  make: (runs: readonly Formula[]) => Formula,
+): Piece {
+  const isSteady = pieces.every(piece => piece.isSteady);
+  const runs = pieces.map(piece => (isSteady ? piece.run : ready(piece)));
+  return {run: make(runs), isSteady, isSimple: false};
+}
+
+/**
+ * Reads a formula. Throws an Error with a message for the person who typed it.
+ * Only the names in `changing` may get another value in a scope that was used
+ * before. What does not depend on them is worked out once for each scope.
+ */
+export function compile(
+  source: string,
+  names: readonly string[],
+  changing: readonly string[] = names,
+): Formula {
   if (source.length > MAX_FORMULA_LENGTH) {
     throw new Error(`Use at most ${MAX_FORMULA_LENGTH} characters`);
   }
@@ -172,7 +215,7 @@ export function compile(source: string, names: readonly string[]): Formula {
     at++;
   };
 
-  function call({name, values: {length: count}, run}: KnownFunction): Formula {
+  function call({name, values: {length: count}, run}: KnownFunction): Piece {
     expect('(');
     const values = [choice()];
     while (tokens[at] === ',') {
@@ -183,17 +226,24 @@ export function compile(source: string, names: readonly string[]): Formula {
     if (values.length !== count) {
       throw new Error(`${name} takes ${count} value${count > 1 ? 's' : ''}`);
     }
-    return scope => run(...values.map(value => value(scope)));
+    return join(
+      values,
+      runs => scope => run(...runs.map(value => value(scope))),
+    );
   }
 
-  function atom(): Formula {
+  function atom(): Piece {
     const token = tokens[at++];
     if (token === undefined) {
       throw new Error('The formula ends too early');
     }
     if (token === '-') {
-      const value = atom();
-      return scope => -value(scope);
+      return join(
+        [atom()],
+        ([value]) =>
+          scope =>
+            -value(scope),
+      );
     }
     if (token === '(') {
       const value = choice();
@@ -202,14 +252,18 @@ export function compile(source: string, names: readonly string[]): Formula {
     }
     if (/\d/.test(token[0]) || /^\.\d/.test(token)) {
       const value = Number(token);
-      return () => value;
+      return {run: () => value, isSteady: true, isSimple: true};
     }
     const known = FUNCTIONS.find(({name}) => name === token);
     if (known) {
       return call(known);
     }
     if (names.includes(token)) {
-      return scope => scope[token];
+      return {
+        run: scope => scope[token],
+        isSteady: !changing.includes(token),
+        isSimple: true,
+      };
     }
     throw new Error(
       /^[A-Za-z]/.test(token)
@@ -218,7 +272,7 @@ export function compile(source: string, names: readonly string[]): Formula {
     );
   }
 
-  function operation(lowest: number): Formula {
+  function operation(lowest: number): Piece {
     let value = atom();
     for (;;) {
       const operator = OPERATORS.get(tokens[at]);
@@ -227,13 +281,16 @@ export function compile(source: string, names: readonly string[]): Formula {
       }
       at++;
       const [level, apply] = operator;
-      const left = value;
-      const right = operation(level + 1);
-      value = scope => apply(left(scope), right(scope));
+      value = join(
+        [value, operation(level + 1)],
+        ([left, right]) =>
+          scope =>
+            apply(left(scope), right(scope)),
+      );
     }
   }
 
-  function choice(): Formula {
+  function choice(): Piece {
     const test = operation(1);
     if (tokens[at] !== '?') {
       return test;
@@ -242,12 +299,17 @@ export function compile(source: string, names: readonly string[]): Formula {
     const yes = choice();
     expect(':');
     const no = choice();
-    return scope => (test(scope) ? yes(scope) : no(scope));
+    return join(
+      [test, yes, no],
+      ([isTrue, a, b]) =>
+        scope =>
+          isTrue(scope) ? a(scope) : b(scope),
+    );
   }
 
   const formula = choice();
   if (at < tokens.length) {
     throw new Error(`Unexpected “${tokens[at]}”`);
   }
-  return formula;
+  return ready(formula);
 }

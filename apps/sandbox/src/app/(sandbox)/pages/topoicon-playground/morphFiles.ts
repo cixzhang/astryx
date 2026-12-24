@@ -3,8 +3,8 @@
 /**
  * @file morphFiles.ts
  * @input The text of a morph file, or a morph to write to one
- * @output Exports `readMorphFile`, `writeMorphFile`, `addMorphs`, `addUpload`, `fileNameOf`,
- *   `LIMITS` and `FORMAT_VERSION`
+ * @output Exports `readMorphFile`, `writeMorphFile`, `addUpload`, `NO_UPLOADS`,
+ *   `fileNameOf`, `LIMITS` and `FORMAT_VERSION`
  * @position TopoIcon playground; the JSON format of freeform morphs
  *
  * A file holds one morph, or a list under `morphs`. Every field is checked. A
@@ -27,12 +27,8 @@ export const LIMITS = {
   formula: MAX_FORMULA_LENGTH,
 } as const;
 
-export interface NamedMorph extends Morph {
-  name: string;
-}
-
 export interface ReadResult {
-  morphs: NamedMorph[];
+  morphs: Morph[];
   /** One message for each problem. Each starts with the name of the file. */
   errors: string[];
 }
@@ -111,7 +107,7 @@ function morphErrors(fields: Fields): string[] {
 }
 
 /** Turns fields without errors into a morph. */
-function morphOf(fields: Fields): NamedMorph {
+function morphOf(fields: Fields): Morph {
   const formulas = isFields(fields.formulas) ? fields.formulas : {};
   const text = (key: keyof Formulas): string =>
     String(formulas[key] ?? NO_CHANGE[key]);
@@ -190,60 +186,81 @@ function numbered(name: string, number: number): string {
   return characters.join('').trimEnd() + suffix;
 }
 
-/** Adds morphs to a list. A name that is taken gets a number. */
-export function addMorphs(
-  current: readonly NamedMorph[],
-  added: readonly NamedMorph[],
+/** The uploaded morphs, and what there is to say about the latest upload. */
+export interface Uploads {
+  morphs: readonly Morph[];
+  errors: readonly string[];
+  notes: readonly string[];
+  /** The first morph of the latest upload, or null when it had none. */
+  first: Morph | null;
+}
+
+export const NO_UPLOADS: Uploads = {
+  morphs: [],
+  errors: [],
+  notes: [],
+  first: null,
+};
+
+const sameName = (a: string, b: string): boolean =>
+  a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Adds the files of one upload to the uploads so far. A morph with the name of
+ * an earlier upload takes its place, so a changed file can be loaded again.
+ * A name of the page itself, or one that comes twice in an upload, gets a
+ * number. A file that holds `preset` unchanged gives the preset.
+ */
+export function addUpload(
+  current: Uploads,
+  files: readonly ReadResult[],
+  preset: Morph,
   reserved: readonly string[],
-): {morphs: NamedMorph[]; notes: string[]} {
-  const morphs = [...current];
+): Uploads {
+  const morphs = [...current.morphs];
   const notes: string[] = [];
-  const taken = new Set(
-    [...reserved, ...current.map(({name}) => name)].map(n => n.toLowerCase()),
-  );
-  const room = Math.max(0, LIMITS.morphs - current.length);
-  for (const morph of added.slice(0, room)) {
+  const names: string[] = [];
+  let first: Morph | null = null;
+  let left = 0;
+  for (const morph of files.flatMap(file => file.morphs)) {
+    if (writeMorphFile(morph) === writeMorphFile(preset)) {
+      first ??= preset;
+      continue;
+    }
+    const isTaken = (name: string): boolean =>
+      [...reserved, preset.name, ...names].some(n => sameName(n, name));
     let {name} = morph;
-    for (let i = 2; taken.has(name.toLowerCase()); i++) {
+    for (let i = 2; isTaken(name); i++) {
       name = numbered(morph.name, i);
+    }
+    const added = {...morph, name};
+    const place = morphs.findIndex(other => sameName(other.name, name));
+    if (place < 0 && morphs.length >= LIMITS.morphs) {
+      left++;
+      continue;
     }
     if (name !== morph.name) {
       notes.push(
         `“${morph.name}” is now “${name}”, because the name is taken.`,
       );
     }
-    taken.add(name.toLowerCase());
-    morphs.push({...morph, name});
+    if (place < 0) {
+      morphs.push(added);
+    } else {
+      if (writeMorphFile(morphs[place]) !== writeMorphFile(added)) {
+        notes.push(`“${name}” replaced the morph that you added before.`);
+      }
+      morphs[place] = added;
+    }
+    names.push(name);
+    first ??= added;
   }
-  if (added.length > room) {
+  if (left > 0) {
     notes.push(
-      `${added.length - room} not added: the page holds at most ${LIMITS.morphs} morphs.`,
+      `${left} not added: the page holds at most ${LIMITS.morphs} morphs.`,
     );
   }
-  return {morphs, notes};
-}
-
-/** The uploaded morphs, and what there is to say about the latest upload. */
-export interface Uploads {
-  morphs: readonly NamedMorph[];
-  errors: readonly string[];
-  notes: readonly string[];
-}
-
-/** Adds the files of one upload to the uploads so far. */
-export function addUpload(
-  current: Uploads,
-  files: readonly ReadResult[],
-  reserved: readonly string[],
-): Uploads {
-  return {
-    ...addMorphs(
-      current.morphs,
-      files.flatMap(({morphs}) => morphs),
-      reserved,
-    ),
-    errors: files.flatMap(({errors}) => errors),
-  };
+  return {morphs, notes, first, errors: files.flatMap(({errors}) => errors)};
 }
 
 /** The text of a file with one morph. */
@@ -252,7 +269,7 @@ export function writeMorphFile({
   about,
   amount,
   formulas: {width, inner, moveX, moveY},
-}: NamedMorph): string {
+}: Morph): string {
   const content = {
     version: FORMAT_VERSION,
     name,

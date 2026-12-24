@@ -46,17 +46,24 @@ export const VARIABLES = {
   t: 'place along the line, 0 to 1. A line runs from one end, bend or junction to the next',
   s: 'distance along the line',
   len: 'length of the line',
+  span: 'straight distance between its two ends, 0 for a closed line',
   end: `distance to the nearest open line end, ${FAR} without one`,
   join: `distance to the nearest junction, ${FAR} without one`,
   branch: `distance to a junction where a straighter pair of lines runs through and this line meets it, ${FAR} elsewhere`,
   angle: 'direction, 0 flat to 90 upright',
   order:
     'the moment a pen that draws the icon gets here, from 0 to just below 1',
+  line: 'the number of the line in the icon, from 1, or 0 for a dot',
+  sideX: 'how far across a step of 1 to the side of the line goes, -1 to 1',
+  sideY: 'how far down that step goes, -1 to 1',
+  seed: 'a whole number from 0 to 999 for the icon, the same every time',
   x: `position across, 0 to ${GRID}`,
   y: `position down, 0 to ${GRID}`,
 } as const;
 
 const NAMES = Object.keys(VARIABLES);
+/** The others never change at a place. */
+const CHANGING: ReadonlyArray<keyof typeof VARIABLES> = ['amount', 'half'];
 
 export interface Formulas {
   /** Stroke width: 1 is as drawn, 0 hides the line. */
@@ -85,7 +92,7 @@ function read(text: string): Formula | string {
   let result = compiled.get(text);
   if (result === undefined) {
     try {
-      result = compile(text, NAMES);
+      result = compile(text, NAMES, CHANGING);
     } catch (error) {
       result = error instanceof Error ? error.message : String(error);
     }
@@ -167,6 +174,8 @@ const BEND_REACH = 1;
 const LONG_PAIR = 40;
 /** Pen order stays below 1, so `order < 1` is true for the whole icon. */
 const LAST_ORDER = 0.9999;
+/** Spreads the lengths of the icons over the seeds. */
+const SEED_SCALE = 977;
 
 interface Segment {
   from: Point;
@@ -189,6 +198,7 @@ interface LineEnd {
 
 interface Line {
   length: number;
+  span: number;
   segments: Segment[];
   ends: readonly [LineEnd, LineEnd] | null;
   /** Pen distance before the connected part that this line is in. */
@@ -206,6 +216,8 @@ export interface Field {
   /** Pen distance of each node from the start of its connected part. */
   penAt: number[];
   penTotal: number;
+  /** A number from 0 to 999 that differs between most icons. */
+  seed: number;
   /** The connected part of each node. */
   partOf: number[];
 }
@@ -341,6 +353,7 @@ function setPenOrder(field: Field): void {
     total += span;
   });
   field.penTotal = total || 1;
+  field.seed = Math.round(field.penTotal * SEED_SCALE) % 1000;
 }
 
 export function prepareField(skeleton: Skeleton): Field {
@@ -376,6 +389,7 @@ export function prepareField(skeleton: Skeleton): Field {
     };
     return {
       length,
+      span: ends ? distance(path[0], path[path.length - 1]) : 0,
       segments,
       ends: ends && [endAt(ends[0], path), endAt(ends[1], [...path].reverse())],
       penStart: 0,
@@ -402,6 +416,7 @@ export function prepareField(skeleton: Skeleton): Field {
     ),
     penAt: nodes.map(() => 0),
     penTotal: 1,
+    seed: 0,
     partOf: nodes.map(() => 0),
   };
   setPenOrder(field);
@@ -430,15 +445,24 @@ function pointAlong({segments}: Line, at: number): Point {
   return along(from, sub(to, from), share);
 }
 
+/** The direction of a line at a place, taken over a short way to both sides. */
+function directionAt(line: Line, at: number): Point {
+  const {length, ends} = line;
+  const point = (way: number): Point =>
+    pointAlong(
+      line,
+      ends ? Math.min(length, Math.max(0, way)) : (way + length) % length,
+    );
+  return unit(sub(point(at + ANGLE_REACH), point(at - ANGLE_REACH)));
+}
+
 /** The direction as an angle from 0 (flat) to 90 (upright). It turns gradually at a bend. */
-function angleAt(field: Field, line: Line, at: number): number {
-  const {ends, length} = line;
-  const [x, y] = unit(
-    sub(
-      pointAlong(line, Math.min(length, at + ANGLE_REACH)),
-      pointAlong(line, Math.max(0, at - ANGLE_REACH)),
-    ),
-  );
+function angleAt(
+  field: Field,
+  {ends, length}: Line,
+  at: number,
+  [x, y]: Point,
+): number {
   // Doubled angles, so that opposite directions add up instead of cancelling.
   let cosine = x * x - y * y;
   let sine = 2 * x * y;
@@ -470,6 +494,7 @@ function placeOnLine(
   const {ends, length} = line;
   const rest = length - at;
   const point = pointAlong(line, at);
+  const direction = directionAt(line, at);
   /** The shorter way to something, over either end of the line. */
   const shortest = (ways: readonly number[]): number =>
     ends ? Math.min(at + ways[ends[0].node], rest + ways[ends[1].node]) : FAR;
@@ -485,14 +510,19 @@ function placeOnLine(
       t: length ? at / length : 0,
       s: at,
       len: length,
+      span: line.span,
       end: Math.min(FAR, shortest(field.toEnd)),
       join: Math.min(FAR, shortest(field.toJoin)),
       branch: Math.min(
         ends?.[0].isBranch ? at : FAR,
         ends?.[1].isBranch ? rest : FAR,
       ),
-      angle: angleAt(field, line, at),
+      angle: angleAt(field, line, at, direction),
       order: Math.min(LAST_ORDER, pen / field.penTotal),
+      line: index + 1,
+      sideX: -direction[1],
+      sideY: direction[0],
+      seed: field.seed,
       x: point[0],
       y: point[1],
     },
@@ -512,11 +542,16 @@ function placeOnDot(field: Field, node: number): Place {
       t: 0,
       s: 0,
       len: 0,
+      span: 0,
       end: FAR,
       join: FAR,
       branch: FAR,
       angle: 0,
       order: Math.min(LAST_ORDER, field.penAt[node] / field.penTotal),
+      line: 0,
+      sideX: 0,
+      sideY: 0,
+      seed: field.seed,
       x: meet[0],
       y: meet[1],
     },

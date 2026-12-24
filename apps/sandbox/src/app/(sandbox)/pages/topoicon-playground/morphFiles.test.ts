@@ -12,27 +12,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
-import {agentInstructions, EXAMPLE, PATTERNS} from './agentInstructions';
+import {agentInstructions, PATTERNS} from './agentInstructions';
 import {FUNCTION_HELP, OPERATOR_NAMES} from './formula';
 import {formulaError, VARIABLES} from './freeform';
 import {
-  addMorphs,
   addUpload,
   fileNameOf,
   LIMITS,
+  NO_UPLOADS,
   readMorphFile,
   writeMorphFile,
+  type Uploads,
 } from './morphFiles';
-import {AS_IS, MORPHS} from './morphs';
+import {AS_IS, HAND_DRAWN, type Morph} from './morphs';
 
 const wave = {name: 'Wave', about: 'Waves.', amount: 0.5, formulas: AS_IS};
+const add = (current: Uploads, morphs: Morph[]) =>
+  addUpload(current, [{morphs, errors: []}], HAND_DRAWN, ['None']);
 const file = (content: unknown) =>
   readMorphFile('a.json', JSON.stringify(content));
 
 describe('morph files', () => {
   it('reads back what it writes', () => {
-    for (const [name, morph] of Object.entries(MORPHS)) {
-      const saved = {name, ...morph};
+    for (const saved of [wave, HAND_DRAWN]) {
       expect(readMorphFile('a.json', writeMorphFile(saved))).toEqual({
         morphs: [saved],
         errors: [],
@@ -119,27 +121,59 @@ describe('morph files', () => {
     expect(readMorphFile('a.json', large).errors[0]).toContain('larger than');
   });
 
-  it('gives a taken name a number, and stops at the limit', () => {
-    const first = addMorphs([], [wave, wave], ['Stencil']);
-    expect(first.morphs.map(m => m.name)).toEqual(['Wave', 'Wave 2']);
-    const stencil = {...wave, name: 'stencil'};
-    const second = addMorphs(first.morphs, [stencil], ['Stencil']);
-    expect(second.morphs.map(m => m.name)).toContain('stencil 2');
-    expect(second.notes).toHaveLength(1);
+  it('shows the first morph of an upload', () => {
+    const next = add(NO_UPLOADS, [wave, {...wave, name: 'Other'}]);
+    expect(next.first).toEqual(wave);
+    expect(next.notes).toEqual([]);
+    expect(add(next, []).first).toBeNull();
+  });
+
+  it('numbers a name of the page, and one that comes twice', () => {
+    const none = {...wave, name: 'none'};
+    const {morphs, notes} = add(NO_UPLOADS, [wave, wave, none]);
+    expect(morphs.map(m => m.name)).toEqual(['Wave', 'Wave 2', 'none 2']);
+    expect(notes).toHaveLength(2);
+  });
+
+  it('puts a changed file in the place of the earlier one', () => {
+    const before = add(NO_UPLOADS, [wave, {...wave, name: 'Other'}]);
+    expect(add(before, [wave])).toEqual({...before, first: wave});
+    const changed = {...wave, amount: 1};
+    const after = add(before, [changed]);
+    expect(after.morphs).toEqual([changed, before.morphs[1]]);
+    expect(after.notes[0]).toContain('replaced');
+  });
+
+  it('takes Hand drawn back unchanged, and a changed one under one name', () => {
+    const [saved] = readMorphFile('a.json', writeMorphFile(HAND_DRAWN)).morphs;
+    expect(add(NO_UPLOADS, [saved])).toEqual({
+      ...NO_UPLOADS,
+      first: HAND_DRAWN,
+    });
+    const once = add(NO_UPLOADS, [{...saved, amount: 1}]);
+    const twice = add(once, [{...saved, amount: 0.8}]);
+    expect(twice.morphs).toEqual([
+      {...saved, name: 'Hand drawn 2', amount: 0.8},
+    ]);
+  });
+
+  it('stops at the limit, but still replaces', () => {
     const many = Array.from({length: LIMITS.morphs + 3}, (_, i) => ({
       ...wave,
       name: `m${i}`,
     }));
-    const full = addMorphs([], many, []);
+    const full = add(NO_UPLOADS, many);
     expect(full.morphs).toHaveLength(LIMITS.morphs);
     expect(full.notes[0]).toContain('3 not added');
+    expect(add(full, [{...many[0], amount: 1}]).morphs[0].amount).toBe(1);
   });
 
   it('keeps a numbered name short enough to load again', () => {
     const plain = 'x'.repeat(LIMITS.name);
     const emoji = '😀'.repeat(LIMITS.name / 2);
     for (const name of [plain, emoji]) {
-      const {morphs} = addMorphs([], Array(12).fill({...wave, name}), []);
+      const copies = Array.from({length: 12}, () => ({...wave, name}));
+      const {morphs} = add(NO_UPLOADS, copies);
       expect(new Set(morphs.map(m => m.name)).size).toBe(12);
       for (const morph of morphs) {
         expect(morph.name.isWellFormed()).toBe(true);
@@ -149,15 +183,6 @@ describe('morph files', () => {
         });
       }
     }
-  });
-
-  it('adds one upload after another, with the messages of the latest', () => {
-    const none = {morphs: [], errors: [], notes: []};
-    const first = addUpload(none, [{morphs: [wave], errors: ['x']}], []);
-    const second = addUpload(first, [{morphs: [wave], errors: []}], []);
-    expect(second.morphs.map(m => m.name)).toEqual(['Wave', 'Wave 2']);
-    expect(second.errors).toEqual([]);
-    expect(second.notes).toHaveLength(1);
   });
 
   it('makes safe file names', () => {
@@ -173,7 +198,7 @@ describe('instructions for agents', () => {
     const [, block] = text.split('## File format\n\n');
     const json = block.slice(0, block.indexOf('\n}\n') + 2);
     expect(readMorphFile('example.json', json)).toEqual({
-      morphs: [EXAMPLE],
+      morphs: [HAND_DRAWN],
       errors: [],
     });
   });

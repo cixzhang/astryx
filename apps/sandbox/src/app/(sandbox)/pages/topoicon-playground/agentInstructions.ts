@@ -4,7 +4,7 @@
  * @file agentInstructions.ts
  * @input The tables of the formula language, the variables and the file limits
  * @output Exports `agentInstructions`: plain text for a coding agent, and the
- *   example and the patterns that it shows
+ *   patterns that it shows
  * @position TopoIcon playground; copied by a button in MorphControls.tsx
  *
  * The lists come from the tables that the code uses, so they cannot drift.
@@ -20,33 +20,17 @@ import {
   VARIABLES,
   type Formulas,
 } from './freeform';
-import {
-  FORMAT_VERSION,
-  LIMITS,
-  writeMorphFile,
-  type NamedMorph,
-} from './morphFiles';
+import {FORMAT_VERSION, LIMITS, writeMorphFile} from './morphFiles';
+import {HAND_DRAWN} from './morphs';
 
 const SOURCE = 'apps/sandbox/src/app/(sandbox)/pages/topoicon-playground/';
 const ON_GITHUB = `https://github.com/meta/astryx/blob/main/${SOURCE.replace('(', '%28').replace(')', '%29')}`;
 const FILES: ReadonlyArray<readonly [string, string]> = [
   ['formula.ts', 'the formula parser and its functions'],
   ['freeform.ts', 'the variables and how the four results are used'],
-  ['morphs.ts', 'the ready-made morphs'],
+  ['morphs.ts', 'the ready-made morph, which is the example above'],
   ['morphFiles.ts', 'the check of a morph file'],
 ];
-
-export const EXAMPLE: NamedMorph = {
-  name: 'Brush',
-  about: 'Upright strokes are heavier, and open ends get thin.',
-  amount: 0.7,
-  formulas: {
-    width: 'mix(1, (0.6 + 0.7 * sin(angle)) * clamp(end / 4, 0.3, 1), amount)',
-    inner: '0',
-    moveX: '0',
-    moveY: '0.3 * amount * noise(x * 0.3)',
-  },
-};
 
 /** What each formula gives. The value that changes nothing is added below. */
 const RESULTS: Readonly<Record<keyof Formulas, string>> = {
@@ -62,7 +46,18 @@ export const PATTERNS: ReadonlyArray<readonly [string, string]> = [
   ['end < 3 ? 1 + amount : 1', 'widen the last 3 units of open lines'],
   ['branch < half + 2 * amount ? 0 : 1', 'leave a gap where lines branch off'],
   ['(12 - y) * 0.4 * amount', 'as moveX: lean the icon around its middle'],
-  ['amount * noise(y * 0.25)', 'as moveX: a smooth wobble'],
+  [
+    'amount * noise(y * 0.1 + seed)',
+    'as moveX: a slow wave that differs between icons',
+  ],
+  [
+    'amount * sideX * sin(180 * t)',
+    'as moveX, with sideY as moveY: bow each line to one side while its ends stay',
+  ],
+  [
+    'random(line * 7 + seed) - 0.5',
+    'as a factor: another value for every line, half of them negative',
+  ],
 ];
 
 const list = (rows: ReadonlyArray<readonly [string, string]>): string =>
@@ -84,7 +79,7 @@ Your result is one JSON file.
 
 ## File format
 
-${writeMorphFile(EXAMPLE)}
+${writeMorphFile(HAND_DRAWN)}
 - version: always ${FORMAT_VERSION}.
 - name: 1 to ${LIMITS.name} characters on one line.
 - about: one line that says what the morph does, at most ${LIMITS.about} characters. It can be empty.
@@ -127,7 +122,7 @@ ${list(PATTERNS)}
 
 ## Try it
 
-Open ${pageUrl}, go to "Freeform morphs", and choose the file under "Upload morphs". The morph then has its own button. The page names the file and the field of each error. Uploaded morphs last until the page reloads.
+Open ${pageUrl}, go to "Freeform morphs", and choose the file under "Upload morphs". The page also takes a file that is dropped there. The morph gets its own button and is shown at once. A file with the same name in it replaces the earlier morph, so change the file and load it again. The page names the file and the field of each error. Uploaded morphs last until the page reloads.
 
 ## Source
 
