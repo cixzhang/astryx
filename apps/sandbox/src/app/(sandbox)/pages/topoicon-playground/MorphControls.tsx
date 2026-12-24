@@ -29,13 +29,14 @@ import {CopyButton} from './CopyButton';
 import {FUNCTION_HELP} from './formula';
 import {formulaError, VARIABLES, type Formulas} from './freeform';
 import {
-  addMorphs,
+  addUpload,
   fileNameOf,
   LIMITS,
   readMorphFile,
   writeMorphFile,
   type NamedMorph,
   type ReadResult,
+  type Uploads,
 } from './morphFiles';
 import {AS_IS, MORPHS, type Morph} from './morphs';
 
@@ -249,25 +250,14 @@ function UploadResult({
 }
 
 function MorphFiles({
-  uploaded,
+  uploads: {errors, notes},
   onUpload,
 }: {
-  uploaded: readonly NamedMorph[];
-  onUpload: (morphs: NamedMorph[]) => void;
+  uploads: Uploads;
+  onUpload: (files: ReadResult[]) => void;
 }) {
-  const [errors, setErrors] = useState<readonly string[]>([]);
-  const [notes, setNotes] = useState<readonly string[]>([]);
-  const upload = async (files: File | File[] | null) => {
-    const results = await Promise.all([files ?? []].flat().map(readFile));
-    const added = addMorphs(
-      uploaded,
-      results.flatMap(({morphs}) => morphs),
-      RESERVED_NAMES,
-    );
-    onUpload(added.morphs);
-    setErrors(results.flatMap(result => result.errors));
-    setNotes(added.notes);
-  };
+  const upload = async (files: File | File[] | null) =>
+    onUpload(await Promise.all([files ?? []].flat().map(readFile)));
   return (
     <VStack gap={3}>
       <FileInput
@@ -317,7 +307,12 @@ export function MorphControls({
   const [isPlaying, setIsPlaying] = useState(false);
   const [playFrom, setPlayFrom] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
-  const [uploaded, setUploaded] = useState<readonly NamedMorph[]>([]);
+  const [uploads, setUploads] = useState<Uploads>({
+    morphs: [],
+    errors: [],
+    notes: [],
+  });
+  const uploaded = uploads.morphs;
   const [setAmount] = useState(
     () => (amount: number) =>
       onChange(current => current && {...current, amount}),
@@ -453,7 +448,14 @@ export function MorphControls({
           </VStack>
         </Card>
       )}
-      <MorphFiles uploaded={uploaded} onUpload={setUploaded} />
+      <MorphFiles
+        uploads={uploads}
+        onUpload={files =>
+          // Another upload can end while these files are read, so add to the
+          // list as it is now.
+          setUploads(current => addUpload(current, files, RESERVED_NAMES))
+        }
+      />
     </VStack>
   );
 }

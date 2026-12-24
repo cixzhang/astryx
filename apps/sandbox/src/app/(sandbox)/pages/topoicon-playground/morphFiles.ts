@@ -3,7 +3,7 @@
 /**
  * @file morphFiles.ts
  * @input The text of a morph file, or a morph to write to one
- * @output Exports `readMorphFile`, `writeMorphFile`, `addMorphs`, `fileNameOf`,
+ * @output Exports `readMorphFile`, `writeMorphFile`, `addMorphs`, `addUpload`, `fileNameOf`,
  *   `LIMITS` and `FORMAT_VERSION`
  * @position TopoIcon playground; the JSON format of freeform morphs
  *
@@ -179,6 +179,17 @@ export function readMorphFile(fileName: string, text: string): ReadResult {
   return result;
 }
 
+/** A name with a number after it, shortened so that a file can hold it. */
+function numbered(name: string, number: number): string {
+  const suffix = ` ${number}`;
+  // Whole characters go, so that no half of a surrogate pair is left.
+  const characters = Array.from(name);
+  while (characters.join('').length + suffix.length > LIMITS.name) {
+    characters.pop();
+  }
+  return characters.join('').trimEnd() + suffix;
+}
+
 /** Adds morphs to a list. A name that is taken gets a number. */
 export function addMorphs(
   current: readonly NamedMorph[],
@@ -194,7 +205,7 @@ export function addMorphs(
   for (const morph of added.slice(0, room)) {
     let {name} = morph;
     for (let i = 2; taken.has(name.toLowerCase()); i++) {
-      name = `${morph.name} ${i}`;
+      name = numbered(morph.name, i);
     }
     if (name !== morph.name) {
       notes.push(
@@ -210,6 +221,29 @@ export function addMorphs(
     );
   }
   return {morphs, notes};
+}
+
+/** The uploaded morphs, and what there is to say about the latest upload. */
+export interface Uploads {
+  morphs: readonly NamedMorph[];
+  errors: readonly string[];
+  notes: readonly string[];
+}
+
+/** Adds the files of one upload to the uploads so far. */
+export function addUpload(
+  current: Uploads,
+  files: readonly ReadResult[],
+  reserved: readonly string[],
+): Uploads {
+  return {
+    ...addMorphs(
+      current.morphs,
+      files.flatMap(({morphs}) => morphs),
+      reserved,
+    ),
+    errors: files.flatMap(({errors}) => errors),
+  };
 }
 
 /** The text of a file with one morph. */

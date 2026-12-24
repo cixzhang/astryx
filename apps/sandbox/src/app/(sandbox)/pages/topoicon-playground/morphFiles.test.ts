@@ -17,6 +17,7 @@ import {FUNCTION_HELP, OPERATOR_NAMES} from './formula';
 import {formulaError, VARIABLES} from './freeform';
 import {
   addMorphs,
+  addUpload,
   fileNameOf,
   LIMITS,
   readMorphFile,
@@ -132,6 +133,31 @@ describe('morph files', () => {
     const full = addMorphs([], many, []);
     expect(full.morphs).toHaveLength(LIMITS.morphs);
     expect(full.notes[0]).toContain('3 not added');
+  });
+
+  it('keeps a numbered name short enough to load again', () => {
+    const plain = 'x'.repeat(LIMITS.name);
+    const emoji = '😀'.repeat(LIMITS.name / 2);
+    for (const name of [plain, emoji]) {
+      const {morphs} = addMorphs([], Array(12).fill({...wave, name}), []);
+      expect(new Set(morphs.map(m => m.name)).size).toBe(12);
+      for (const morph of morphs) {
+        expect(morph.name.isWellFormed()).toBe(true);
+        expect(readMorphFile('a.json', writeMorphFile(morph))).toEqual({
+          morphs: [morph],
+          errors: [],
+        });
+      }
+    }
+  });
+
+  it('adds one upload after another, with the messages of the latest', () => {
+    const none = {morphs: [], errors: [], notes: []};
+    const first = addUpload(none, [{morphs: [wave], errors: ['x']}], []);
+    const second = addUpload(first, [{morphs: [wave], errors: []}], []);
+    expect(second.morphs.map(m => m.name)).toEqual(['Wave', 'Wave 2']);
+    expect(second.errors).toEqual([]);
+    expect(second.notes).toHaveLength(1);
   });
 
   it('makes safe file names', () => {
