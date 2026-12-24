@@ -44,6 +44,8 @@ export interface Difference {
 }
 
 export interface Redraw {
+  /** The stroke width that it is drawn with. */
+  width: number;
   skeleton: Skeleton;
   /** Shared ink over all ink, 0 to 1. */
   overlap: number;
@@ -178,6 +180,7 @@ export function redraw(
     either += v | redrawn[i];
   });
   return {
+    width,
     skeleton,
     overlap: either ? both / either : 0,
     missing: differences(drawn, redrawn, skeleton.nodes, width),

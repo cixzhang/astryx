@@ -463,3 +463,7 @@ export const linesPath = (lines: readonly Loop[]): string =>
       line => `M${line.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}`,
     )
     .join('');
+
+/** Path data of closed loops. */
+export const loopsPath = (loops: readonly Loop[]): string =>
+  loops.map(loop => `${linesPath([loop])}Z`).join('');

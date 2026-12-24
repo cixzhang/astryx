@@ -11,8 +11,7 @@
 import type {IconLibrary} from '../engine';
 import type {SvgDrawing} from '../upload/readSvg';
 import {workerPool} from '../upload/workerPool';
-import {jobOf, type EvaluationJob} from './job';
-import type {Evaluation} from './rating';
+import {jobOf, type EvaluatedIcon, type EvaluationJob} from './job';
 
 const MOST_WORKERS = 4;
 /** Milliseconds for one icon. */
@@ -24,12 +23,12 @@ export async function evaluateLibrary(
   names: readonly string[],
   sources: ReadonlyMap<string, SvgDrawing> | null,
   signal: AbortSignal,
-  onIcon: (name: string, evaluation: Evaluation | null) => void,
+  onIcon: (name: string, evaluation: EvaluatedIcon | null) => void,
 ): Promise<void> {
   if (signal.aborted) {
     return;
   }
-  const pool = workerPool<EvaluationJob, Evaluation>(
+  const pool = workerPool<EvaluationJob, EvaluatedIcon>(
     () =>
       new Worker(new URL('./evaluate.worker.ts', import.meta.url), {
         type: 'module',

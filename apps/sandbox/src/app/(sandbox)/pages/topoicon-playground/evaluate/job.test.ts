@@ -40,12 +40,13 @@ describe('runJob', () => {
       if (!job) {
         throw new Error(`${name} has no outline`);
       }
-      const {measures} = runJob(structuredClone(job));
+      const {measures, picture} = runJob(structuredClone(job));
       const strokeWidth = givenWidth(library, name);
       const direct = measureIcon(library, name, {strokeWidth, lines: null});
       // The file keeps its drawing in another unit, so its size can differ.
       expect({...measures, bytes: 0}).toEqual({...direct.measures, bytes: 0});
       expect(measures.overlap).toBeGreaterThan(0.9);
+      expect(`${picture?.lines}${picture?.solids}`).toMatch(/^M/);
     }
   });
 });

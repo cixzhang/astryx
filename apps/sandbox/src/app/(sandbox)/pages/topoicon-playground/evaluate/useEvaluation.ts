@@ -13,11 +13,11 @@
 import {startTransition, useCallback, useEffect, useRef, useState} from 'react';
 import type {IconLibrary} from '../engine';
 import type {SvgDrawing} from '../upload/readSvg';
-import type {Evaluation} from './rating';
+import type {EvaluatedIcon} from './job';
 
 const SHOW_EVERY = 200;
 
-type Results = Map<string, Evaluation | null>;
+type Results = Map<string, EvaluatedIcon | null>;
 const known = new WeakMap<IconLibrary['model'], Results>();
 
 function resultsOf({model}: IconLibrary): Results {
@@ -33,7 +33,8 @@ export interface EvaluationRun {
   total: number;
   /** How many icons have an answer, also those that failed. */
   done: number;
-  icons: Evaluation[];
+  /** In the order in which they were ready. */
+  icons: EvaluatedIcon[];
   /** The names of icons that could not be evaluated. */
   failed: string[];
   stop: () => void;
@@ -49,7 +50,7 @@ export function useEvaluation(
   const [shown, setShown] = useState<{
     model: IconLibrary['model'];
     status: EvaluationRun['status'];
-    icons: Evaluation[];
+    icons: EvaluatedIcon[];
     failed: string[];
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -76,7 +77,18 @@ export function useEvaluation(
       // Many new icons may be slow to draw. A click does not wait for them.
       startTransition(() => setShown(next));
     };
-    run.signal.addEventListener('abort', () => show('stopped'));
+    let isFinished = false;
+    const finish = (status: EvaluationRun['status']): void => {
+      if (!run.signal.aborted) {
+        isFinished = true;
+        show(status);
+      }
+    };
+    run.signal.addEventListener('abort', () => {
+      if (!isFinished) {
+        show('stopped');
+      }
+    });
     const open = names.filter(name => !results.has(name));
     if (!open.length) {
       show('done');
@@ -95,8 +107,8 @@ export function useEvaluation(
         }),
       )
       .then(
-        () => !run.signal.aborted && show('done'),
-        () => !run.signal.aborted && show('failed'),
+        () => finish('done'),
+        () => finish('failed'),
       );
     return () => run.abort();
   }, [library, sources, attempt]);

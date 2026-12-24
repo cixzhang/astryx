@@ -147,7 +147,7 @@ export default function TopoIconPlaygroundPage() {
                 libraryId={shown.libraryId}
                 library={shown.library}
                 uploaded={uploaded}
-                isConverting={upload.progress?.status === 'converting'}
+                upload={upload.progress}
                 uploadPanel={uploadPanel}
                 onLibraryChange={changeLibrary}
                 onOpenInMorph={openInMorph}

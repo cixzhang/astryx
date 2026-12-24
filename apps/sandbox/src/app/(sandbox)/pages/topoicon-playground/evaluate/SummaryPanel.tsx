@@ -5,15 +5,16 @@
 /**
  * @file SummaryPanel.tsx
  * @input One summary, or two side by side
- * @output Exports `SummaryPanel`: ratings, common reasons, causes and the share
- *   of icons that passes each measure
- * @position TopoIcon playground, evaluation; read first, before the icons
+ * @output Exports `RatingTables`, the ratings and the common reasons, and
+ *   `MeasureTables`, the causes and the share that passes each measure
+ * @position TopoIcon playground, evaluation; the comparison has both, the
+ *   details of the ratings have the second
  */
 
 import type {ReactNode} from 'react';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Table} from '@astryxdesign/core/Table';
-import {Heading} from '@astryxdesign/core/Text';
+import {Heading, Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {
   CHANGE_RATINGS,
@@ -23,7 +24,7 @@ import {
   type ReasonKind,
 } from './rating';
 import {RatingText} from './RatingText';
-import {percent, type Summary} from './summary';
+import {FILLED_MATCH, percent, type Summary} from './summary';
 
 const MOST_REASONS = 6;
 
@@ -74,7 +75,11 @@ function Counts({
 const share = (count: number, total: number): string =>
   `${count} (${percent(count, total)})`;
 
-export function SummaryPanel({sets}: {sets: readonly NamedSummary[]}) {
+interface SetsProps {
+  sets: readonly NamedSummary[];
+}
+
+export function RatingTables({sets}: SetsProps) {
   const summaries = sets.map(({summary}) => summary);
   const countOf = (summary: Summary, kind: ReasonKind): number =>
     summary.reasons.find(reason => reason.kind === kind)?.count ?? 0;
@@ -88,53 +93,58 @@ export function SummaryPanel({sets}: {sets: readonly NamedSummary[]}) {
     .sort((a, b) => b.most - a.most)
     .slice(0, MOST_REASONS);
   return (
+    <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={5}>
+      <Counts
+        title="Structure"
+        header="Rating"
+        sets={sets}
+        rows={STRUCTURES.map(id => ({
+          id,
+          name: <RatingText rating={id} />,
+          values: summaries.map(s => share(s.structure[id], s.total)),
+        }))}
+      />
+      <Counts
+        title="Changes"
+        header="Rating"
+        sets={sets}
+        rows={CHANGE_RATINGS.map(id => ({
+          id,
+          name: <RatingText rating={id} />,
+          values: summaries.map(s => share(s.changes[id], s.total)),
+        }))}
+      />
+      <Counts
+        title="Most common reasons"
+        header="Reason"
+        sets={sets}
+        rows={common.map(({kind}) => ({
+          id: kind,
+          name: REASON_LABEL[kind],
+          values: summaries.map(s => share(countOf(s, kind), s.total)),
+        }))}
+      />
+    </Grid>
+  );
+}
+
+export function MeasureTables({sets}: SetsProps) {
+  const summaries = sets.map(({summary}) => summary);
+  const hasFilled = summaries.some(({shares}) => shares.at(-1)?.total);
+  return (
     <VStack gap={5}>
-      <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={5}>
-        <Counts
-          title="Structure"
-          header="Rating"
-          sets={sets}
-          rows={STRUCTURES.map(id => ({
-            id,
-            name: <RatingText rating={id} />,
-            values: summaries.map(s => share(s.structure[id], s.total)),
-          }))}
-        />
-        <Counts
-          title="Changes"
-          header="Rating"
-          sets={sets}
-          rows={CHANGE_RATINGS.map(id => ({
-            id,
-            name: <RatingText rating={id} />,
-            values: summaries.map(s => share(s.changes[id], s.total)),
-          }))}
-        />
-      </Grid>
-      <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={5}>
-        <Counts
-          title="Most common reasons"
-          header="Reason"
-          sets={sets}
-          rows={common.map(({kind}) => ({
-            id: kind,
-            name: REASON_LABEL[kind],
-            values: summaries.map(s => share(countOf(s, kind), s.total)),
-          }))}
-        />
-        <Counts
-          title="Where problems come from"
-          header="Cause"
-          sets={sets}
-          rows={(['drawing', 'topoicon'] as const).map(cause => ({
-            id: cause,
-            name: cause === 'drawing' ? 'The drawing' : 'TopoIcon',
-            values: summaries.map(({causes}) =>
-              share(causes[cause], causes.drawing + causes.topoicon),
-            ),
-          }))}
-        />
-      </Grid>
+      <Counts
+        title="Where problems come from"
+        header="Cause"
+        sets={sets}
+        rows={(['drawing', 'topoicon'] as const).map(cause => ({
+          id: cause,
+          name: cause === 'drawing' ? 'The drawing' : 'TopoIcon',
+          values: summaries.map(({causes}) =>
+            share(causes[cause], causes.drawing + causes.topoicon),
+          ),
+        }))}
+      />
       <Counts
         title="Icons that pass each measure"
         header="Measure"
@@ -150,6 +160,11 @@ export function SummaryPanel({sets}: {sets: readonly NamedSummary[]}) {
           }),
         }))}
       />
+      {hasFilled && (
+        <Text type="supporting" color="secondary">
+          {`The filled drawings of a set can be another design, so a match under ${FILLED_MATCH * 100}% is not part of the rating.`}
+        </Text>
+      )}
     </VStack>
   );
 }

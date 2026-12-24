@@ -7,7 +7,7 @@
  * @input The report on the page
  * @output Exports `ComparePanel`: the same summary for a second library or an
  *   earlier report, and the icons that have another rating in it
- * @position TopoIcon playground, evaluation; below the summary
+ * @position TopoIcon playground, evaluation; above the icons, closed at first
  */
 
 import {useEffect, useRef, useState} from 'react';
@@ -31,7 +31,7 @@ import {
   type Report,
   type ReportIcon,
 } from './report';
-import {SummaryPanel} from './SummaryPanel';
+import {MeasureTables, RatingTables} from './SummaryPanel';
 import {ratingChanges, summaryOf} from './summary';
 import {useEvaluation} from './useEvaluation';
 
@@ -143,9 +143,15 @@ export function ComparePanel({
     second && opened ? `${second.label}, ${day(second.made)}` : null;
   const shown = second && {...second, label: label ?? second.label};
 
+  const sets = shown
+    ? [shown, report].map(({label: name, icons}) => ({
+        label: name,
+        summary: summaryOf(icons),
+      }))
+    : [];
+
   return (
     <VStack gap={4}>
-      <Heading level={2}>Compare</Heading>
       <HStack gap={3} align="end" wrap="wrap">
         <Selector
           label="Compare with"
@@ -211,12 +217,8 @@ export function ComparePanel({
               description="Some differences can come from the thresholds."
             />
           )}
-          <SummaryPanel
-            sets={[shown, report].map(({label: name, icons}) => ({
-              label: name,
-              summary: summaryOf(icons),
-            }))}
-          />
+          <RatingTables sets={sets} />
+          <MeasureTables sets={sets} />
           <ChangedIcons before={shown} after={report} />
         </>
       )}

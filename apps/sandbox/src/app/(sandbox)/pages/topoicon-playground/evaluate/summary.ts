@@ -23,7 +23,7 @@ import {
 import type {ReportIcon} from './report';
 
 /** A filled drawing that follows from the outline, by eye. */
-const FILLED_MATCH = 0.9;
+export const FILLED_MATCH = 0.9;
 
 export interface Share {
   label: string;

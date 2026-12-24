@@ -4,7 +4,8 @@
 
 /**
  * @file RatingText.tsx
- * @output Exports `RatingText`: a rating as a mark and a word
+ * @output Exports `RatingText`, a rating as a mark and a word, and `RatingIcon`,
+ *   the mark alone
  * @position TopoIcon playground, evaluation; the grid, summary and details
  */
 
@@ -28,12 +29,27 @@ const LOOK: Readonly<
   solid: {color: 'secondary', icon: 'info'},
 };
 
-export function RatingText({rating}: {rating: Structure | ChangeRating}) {
+export function RatingIcon({rating}: {rating: Structure | ChangeRating}) {
   const {color, icon} = LOOK[rating];
+  return <Icon icon={icon} color={color} size="xsm" />;
+}
+
+export function RatingText({
+  rating,
+  isSmall = false,
+}: {
+  rating: Structure | ChangeRating;
+  isSmall?: boolean;
+}) {
   return (
     <HStack as="span" gap={1} align="center">
-      <Icon icon={icon} color={color} size="xsm" />
-      <Text type="supporting">{RATING_LABEL[rating]}</Text>
+      <RatingIcon rating={rating} />
+      <Text
+        type="supporting"
+        size={isSmall ? 'xsm' : undefined}
+        color={isSmall ? 'secondary' : undefined}>
+        {RATING_LABEL[rating]}
+      </Text>
     </HStack>
   );
 }

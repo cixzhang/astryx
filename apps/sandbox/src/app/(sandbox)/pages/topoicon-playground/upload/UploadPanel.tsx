@@ -60,7 +60,8 @@ const styles = stylex.create({
 const count = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
-function summary(progress: UploadProgress): string {
+/** What an upload gave, in one or more sentences. */
+export function summary(progress: UploadProgress): string {
   const {status, library, otherFiles, leftOut} = progress;
   const ready = count(library?.names.length ?? 0, 'icon');
   if (status === 'failed') {

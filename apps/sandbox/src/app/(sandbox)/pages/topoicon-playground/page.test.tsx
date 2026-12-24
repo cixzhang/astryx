@@ -301,9 +301,29 @@ it('evaluates uploaded icons and opens a problem in the other view', async () =>
   await settle(() => expect(text()).toContain('3 icons ready.'));
   // A tab holds its label twice, so its width does not change.
   await press('button', 'EvaluateEvaluate');
-  await settle(() => expect(text()).toContain('Summary of 3 icons'));
   await settle(() => expect(text()).toContain('Compare with'));
   expect(text()).toContain('3 of 3 icons');
+
+  // The worst icon is first, drawn with the change that breaks it.
+  const cards = () => [
+    ...document.querySelectorAll('[aria-label*=". Structure: "]'),
+  ];
+  const card =
+    'close. Structure: Right. Changes: Breaks. Loses a part when heavy';
+  expect(cards()[0].getAttribute('aria-label')).toBe(card);
+  const drawn = () =>
+    [...document.querySelectorAll('svg[width="64"]')].map(e => e.innerHTML);
+  const problems = drawn();
+  await press('label', 'Show problems');
+  expect(drawn()[0]).not.toBe(problems[0]);
+  expect(drawn().slice(1)).toEqual(problems.slice(1));
+
+  await press('button', 'Safe 2');
+  expect(text()).toContain('2 of 3 icons');
+  await press('button', 'Safe 2');
+  await press('button', 'Breaks at one setting 1');
+  expect(cards()).toHaveLength(1);
+  await press('button', 'Breaks at one setting 1');
 
   const saved = await download('Download report');
   expect(saved.name).toBe('topoicon-evaluation-uploaded.json');
@@ -311,8 +331,18 @@ it('evaluates uploaded icons and opens a problem in the other view', async () =>
   const close = report.icons.find(({name}: {name: string}) => name === 'close');
   expect(close).toMatchObject({structure: 'right', changes: 'breaks'});
 
-  await press('button', 'close. Structure: Right. Changes: Breaks');
-  expect(text()).toContain('Loses a part when heavy.');
+  await press('button', card);
+  const title = () => document.querySelector('dialog h2')?.textContent;
+  const key = (name: string) =>
+    act(async () => {
+      find('dialog button', 'Next').dispatchEvent(
+        new KeyboardEvent('keydown', {key: name, bubbles: true}),
+      );
+    });
+  await key('ArrowRight');
+  expect(title()).not.toBe('close');
+  await key('ArrowLeft');
+  expect(title()).toBe('close');
   await press('button', 'Open in Morph: loses a part when heavy');
   expect(largeIcon('close')).toMatch(/d="M/);
   expect(text()).toContain('3 icons at 24px');

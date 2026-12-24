@@ -10,29 +10,36 @@
  * @position TopoIcon playground; the other view of page.tsx, next to Playground
  */
 
-import {memo, useCallback, useMemo, useState, type ReactNode} from 'react';
+import {useCallback, useMemo, useState, type ReactNode} from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
-import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Collapsible} from '@astryxdesign/core/Collapsible';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
 import {HStack} from '@astryxdesign/core/HStack';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {Selector} from '@astryxdesign/core/Selector';
+import {Switch} from '@astryxdesign/core/Switch';
 import {Table} from '@astryxdesign/core/Table';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {ToggleButton} from '@astryxdesign/core/ToggleButton';
+import {VisuallyHidden} from '@astryxdesign/core/VisuallyHidden';
 import {VStack} from '@astryxdesign/core/VStack';
-import {spacingVars} from '@astryxdesign/core/theme/tokens.stylex';
+import {
+  borderVars,
+  colorVars,
+  spacingVars,
+} from '@astryxdesign/core/theme/tokens.stylex';
 import {Choice} from '../Controls';
-import {AS_DRAWN, type IconLibrary, type Settings} from '../engine';
-import {IconDrawing} from '../IconDrawing';
+import type {IconLibrary, Settings} from '../engine';
 import {LIBRARY_IDS, LIBRARY_LABEL, type ShownLibraryId} from '../libraryInfo';
+import type {UploadProgress} from '../upload/convertFiles';
 import {save} from '../upload/save';
 import type {UploadedLibrary} from '../upload/uploadedLibrary';
+import {summary} from '../upload/UploadPanel';
 import {ComparePanel} from './ComparePanel';
+import {IconCard} from './IconCard';
 import {IconDetail} from './IconDetail';
 import {
   CALIBRATION,
@@ -43,17 +50,17 @@ import {
   THRESHOLD_TEXT,
   worstFirst,
   type ChangeRating,
-  type Evaluation,
   type ReasonKind,
   type Structure,
 } from './rating';
-import {RatingText} from './RatingText';
+import {RatingIcon} from './RatingText';
+import {RedrawLegend} from './RedrawDrawing';
 import {reportCsv, reportJson, reportOf} from './report';
-import {SummaryPanel} from './SummaryPanel';
+import {MeasureTables} from './SummaryPanel';
 import {summaryOf} from './summary';
 import {useEvaluation, type EvaluationRun} from './useEvaluation';
 
-const ICON_SIZE = 40;
+const NARROW = '@media (max-width: 700px)';
 
 const styles = stylex.create({
   page: {
@@ -63,48 +70,55 @@ const styles = stylex.create({
     marginInline: 'auto',
     paddingInline: spacingVars['--spacing-4'],
   },
-  name: {overflowWrap: 'anywhere'},
+  /** A phone has one line for the reasons, which scrolls. */
+  reasons: {
+    overflowX: 'auto',
+    scrollbarWidth: 'none',
+    flexWrap: {default: 'wrap', [NARROW]: 'nowrap'},
+  },
+  chip: {
+    flexShrink: 0,
+    borderWidth: borderVars['--border-width'],
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-border'],
+  },
+  fixed: {flexShrink: 0},
 });
 
-const IconCard = memo(
-  function IconCard({
-    library,
-    evaluation,
-    onOpen,
-  }: {
-    library: IconLibrary;
-    evaluation: Evaluation;
-    onOpen: (name: string) => void;
-  }) {
-    const {name, structure, changes} = evaluation;
-    return (
-      <ClickableCard
-        label={`${name}. Structure: ${RATING_LABEL[structure]}. Changes: ${RATING_LABEL[changes]}`}
-        padding={3}
-        onClick={() => onOpen(name)}>
-        <VStack gap={2}>
-          <IconDrawing
-            library={library}
-            name={name}
-            settings={AS_DRAWN}
-            size={ICON_SIZE}
-          />
-          <Text type="supporting" weight="semibold" xstyle={styles.name}>
-            {name}
-          </Text>
-          <VStack gap={0.5}>
-            <RatingText rating={structure} />
-            <RatingText rating={changes} />
-          </VStack>
-        </VStack>
-      </ClickableCard>
-    );
-  },
-  (a, b) =>
-    a.library.model === b.library.model &&
-    a.evaluation === b.evaluation &&
-    a.onOpen === b.onOpen,
-);
+const count = (n: number): string => `${n} ${n === 1 ? 'icon' : 'icons'}`;
+
+/** The counts of one rating. Each count is a filter. */
+function RatingFilter<T extends Structure | ChangeRating>({
+  label,
+  ratings,
+  counts,
+  value,
+  onChange,
+}: {
+  label: string;
+  ratings: readonly T[];
+  counts: Record<T, number>;
+  value: T | null;
+  onChange: (value: T | null) => void;
+}) {
+  return (
+    <HStack gap={1} align="center" wrap="wrap" role="group" aria-label={label}>
+      <Text type="label">{label}</Text>
+      {ratings.map(rating => (
+        <ToggleButton
+          key={rating}
+          label={`${RATING_LABEL[rating]} ${counts[rating]}`}
+          icon={<RatingIcon rating={rating} />}
+          size="sm"
+          isDisabled={!counts[rating] && value !== rating}
+          isPressed={value === rating}
+          onPressedChange={isPressed => onChange(isPressed ? rating : null)}
+          xstyle={styles.chip}
+        />
+      ))}
+    </HStack>
+  );
+}
 
 function Progress({run}: {run: EvaluationRun}) {
   const {status, done, total, failed, stop, resume} = run;
@@ -123,6 +137,7 @@ function Progress({run}: {run: EvaluationRun}) {
             label={status === 'running' ? 'Stop' : 'Continue'}
             size="sm"
             onClick={status === 'running' ? stop : resume}
+            xstyle={styles.fixed}
           />
         </HStack>
       )}
@@ -137,7 +152,7 @@ function Progress({run}: {run: EvaluationRun}) {
       {failed.length > 0 && (
         <Banner
           status="warning"
-          title={`${failed.length} ${failed.length === 1 ? 'icon' : 'icons'} not evaluated`}
+          title={`${count(failed.length)} not evaluated`}
           description={`They have no outline drawing, or took too long: ${failed.slice(0, 20).join(', ')}${failed.length > 20 ? ' and more' : ''}`}
         />
       )}
@@ -149,7 +164,7 @@ export function EvaluateView({
   libraryId,
   library,
   uploaded,
-  isConverting,
+  upload,
   uploadPanel,
   onLibraryChange,
   onOpenInMorph,
@@ -157,29 +172,45 @@ export function EvaluateView({
   libraryId: ShownLibraryId;
   library: IconLibrary;
   uploaded: UploadedLibrary | null;
-  /** The uploaded library still grows, so its evaluation waits. */
-  isConverting: boolean;
+  upload: UploadProgress | null;
   uploadPanel: ReactNode;
   onLibraryChange: (id: ShownLibraryId) => void;
   onOpenInMorph: (name: string, settings: Settings) => void;
 }) {
   const isUploaded = libraryId === 'uploaded';
+  // The uploaded library still grows then, so its evaluation waits.
+  const isConverting = upload?.status === 'converting';
   const run = useEvaluation(
     isUploaded && isConverting ? null : library,
     isUploaded ? (uploaded?.sources ?? null) : null,
   );
-  const [structure, setStructure] = useState<string | null>(null);
-  const [changes, setChanges] = useState<string | null>(null);
-  const [reason, setReason] = useState<string | null>(null);
+  const [structure, setStructure] = useState<Structure | null>(null);
+  const [changes, setChanges] = useState<ChangeRating | null>(null);
+  const [reason, setReason] = useState<ReasonKind | null>(null);
   const [search, setSearch] = useState('');
+  const [hasProblems, setHasProblems] = useState(true);
+  const [isAdding, setIsAdding] = useState(false);
+  // The panel closes when its icons are ready, so that they are in view.
+  const [lastStatus, setLastStatus] = useState(upload?.status);
+  if (lastStatus !== upload?.status) {
+    setLastStatus(upload?.status);
+    if (upload?.status === 'done' && upload.library) {
+      setIsAdding(false);
+    }
+  }
   const [opened, setOpened] = useState<string | null>(null);
 
-  const icons = useMemo(() => [...run.icons].sort(worstFirst), [run.icons]);
+  const isRunning = run.status === 'running';
+  // While icons arrive, each new one goes to the end, so no card moves.
+  const icons = useMemo(
+    () => (isRunning ? run.icons : [...run.icons].sort(worstFirst)),
+    [run.icons, isRunning],
+  );
   const report = useMemo(
     () => reportOf(LIBRARY_LABEL[libraryId], icons),
     [libraryId, icons],
   );
-  const summary = useMemo(() => summaryOf(report.icons), [report]);
+  const counts = useMemo(() => summaryOf(report.icons), [report]);
   const words = search.trim().toLowerCase();
   const shown = icons.filter(
     icon =>
@@ -196,24 +227,25 @@ export function EvaluateView({
     setReason(null);
     setSearch('');
   };
-  const options = <T extends Structure | ChangeRating>(
-    ids: readonly T[],
-    counts: Record<T, number>,
-  ) =>
-    ids.map(id => ({value: id, label: `${RATING_LABEL[id]} (${counts[id]})`}));
   const fileName = `topoicon-evaluation-${libraryId}`;
 
+  const uploadTitle = !upload
+    ? 'Add your own icons'
+    : isConverting
+      ? `Your own icons: ${upload.done} of ${upload.total} converted`
+      : `Your own icons: ${summary(upload)}`;
+
   return (
-    <VStack xstyle={styles.page} gap={6} paddingBlock={6}>
-      <VStack gap={2}>
+    <VStack xstyle={styles.page} gap={3} paddingBlock={4}>
+      <VStack gap={1}>
         <Heading level={1}>Evaluate an icon set</Heading>
-        <Text color="secondary">
-          Structure says whether TopoIcon finds how an icon is drawn. Changes
-          says whether the icon keeps its shape at other weights and corners.
-          Everything runs in this browser.
+        <Text type="supporting" color="secondary">
+          Structure: does TopoIcon find how the icon is drawn? Changes: does the
+          icon keep its shape at other weights and corners? The ratings are
+          estimates, made in this browser.
         </Text>
       </VStack>
-      <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={5} align="start">
+      <Grid columns={{minWidth: 280, repeat: 'fit'}} gap={3} align="start">
         <Choice
           label="Library"
           value={libraryId}
@@ -224,124 +256,160 @@ export function EvaluateView({
           ]}
           onChange={onLibraryChange}
         />
-        {uploadPanel}
+        <Collapsible
+          trigger={<Text type="label">{uploadTitle}</Text>}
+          isOpen={isAdding}
+          onOpenChange={setIsAdding}>
+          {uploadPanel}
+        </Collapsible>
       </Grid>
       <Progress run={run} />
       {icons.length > 0 && (
         <>
-          <VStack gap={4}>
-            <Heading level={2}>
-              {`Summary of ${icons.length} ${icons.length === 1 ? 'icon' : 'icons'}`}
-            </Heading>
-            <Text type="supporting" color="secondary">
-              {`The ratings are estimates. ${CALIBRATION}`}
-            </Text>
-            <SummaryPanel sets={[{label: report.label, summary}]} />
-            <HStack gap={2} wrap="wrap">
-              <Button
-                label="Download report"
-                isDisabled={run.status !== 'done'}
-                onClick={() =>
-                  save(
-                    `${fileName}.json`,
-                    reportJson(report),
-                    'application/json',
-                  )
-                }
-              />
-              <Button
-                label="Download table (CSV)"
-                isDisabled={run.status !== 'done'}
-                onClick={() =>
-                  save(
-                    `${fileName}.csv`,
-                    reportCsv(report),
-                    'text/csv;charset=utf-8',
-                  )
-                }
-              />
-            </HStack>
-            <Collapsible
-              trigger="How the ratings are made"
-              defaultIsOpen={false}>
-              <Table
-                data={THRESHOLD_TEXT.map(([rating, rule]) => ({rating, rule}))}
-                idKey="rule"
-                density="compact"
-                columns={[
-                  {key: 'rating', header: 'Rating'},
-                  {key: 'rule', header: 'An icon gets it when'},
-                ]}
-              />
-            </Collapsible>
-          </VStack>
-          <VStack gap={4}>
-            <Heading level={2}>Icons, worst first</Heading>
-            <Grid columns={{minWidth: 200, repeat: 'fit'}} gap={3}>
-              <Selector
+          <VStack gap={1}>
+            <HStack gap={5} wrap="wrap">
+              <RatingFilter
                 label="Structure"
-                placeholder="All"
-                hasClear
+                ratings={STRUCTURES}
+                counts={counts.structure}
                 value={structure}
                 onChange={setStructure}
-                options={options(STRUCTURES, summary.structure)}
               />
-              <Selector
+              <RatingFilter
                 label="Changes"
-                placeholder="All"
-                hasClear
+                ratings={CHANGE_RATINGS}
+                counts={counts.changes}
                 value={changes}
                 onChange={setChanges}
-                options={options(CHANGE_RATINGS, summary.changes)}
               />
-              <Selector
-                label="Reason"
-                placeholder="All"
-                hasClear
-                value={reason}
-                onChange={setReason}
-                options={summary.reasons.map(
-                  ({kind, count}: {kind: ReasonKind; count: number}) => ({
-                    value: kind,
-                    label: `${REASON_LABEL[kind]} (${count})`,
-                  }),
-                )}
-              />
-              <TextInput
-                label="Name"
-                placeholder="Find an icon"
-                value={search}
-                onChange={setSearch}
-                width="100%"
-              />
-            </Grid>
-            <Text type="supporting" color="secondary" role="status">
-              {`${shown.length} of ${icons.length} icons`}
-            </Text>
-            {shown.length ? (
-              <Grid columns={{minWidth: 132}} gap={2}>
-                {shown.map(evaluation => (
-                  <IconCard
-                    key={evaluation.name}
-                    library={library}
-                    evaluation={evaluation}
-                    onOpen={open}
+            </HStack>
+            {!isRunning && counts.reasons.length > 0 && (
+              <HStack
+                gap={1}
+                align="center"
+                xstyle={styles.reasons}
+                role="group"
+                aria-label="Reasons">
+                <Text type="label" xstyle={styles.fixed}>
+                  Reasons
+                </Text>
+                {counts.reasons.map(({kind, count}) => (
+                  <ToggleButton
+                    key={kind}
+                    label={`${REASON_LABEL[kind]} ${count}`}
+                    size="sm"
+                    isPressed={reason === kind}
+                    onPressedChange={isPressed =>
+                      setReason(isPressed ? kind : null)
+                    }
+                    xstyle={styles.chip}
                   />
                 ))}
-              </Grid>
-            ) : (
-              <EmptyState
-                title="No icons match"
-                actions={<Button label="Clear filters" onClick={clear} />}
-              />
+              </HStack>
             )}
           </VStack>
           {run.status === 'done' && (
-            <ComparePanel
-              key={libraryId}
-              report={report}
-              libraryId={libraryId}
-              uploaded={isConverting ? null : uploaded}
+            <VStack gap={2}>
+              <Collapsible
+                trigger={<Text type="label">Details of the ratings</Text>}
+                defaultIsOpen={false}>
+                <VStack gap={5}>
+                  <Text type="supporting" color="secondary">
+                    {CALIBRATION}
+                  </Text>
+                  <MeasureTables
+                    sets={[{label: report.label, summary: counts}]}
+                  />
+                  <Table
+                    data={THRESHOLD_TEXT.map(([rating, rule]) => ({
+                      rating,
+                      rule,
+                    }))}
+                    idKey="rule"
+                    density="compact"
+                    columns={[
+                      {key: 'rating', header: 'Rating'},
+                      {key: 'rule', header: 'An icon gets it when'},
+                    ]}
+                  />
+                </VStack>
+              </Collapsible>
+              <Collapsible
+                trigger={<Text type="label">Save or compare</Text>}
+                defaultIsOpen={false}>
+                <VStack gap={4}>
+                  <HStack gap={2} wrap="wrap">
+                    <Button
+                      label="Download report"
+                      onClick={() =>
+                        save(
+                          `${fileName}.json`,
+                          reportJson(report),
+                          'application/json',
+                        )
+                      }
+                    />
+                    <Button
+                      label="Download table (CSV)"
+                      onClick={() =>
+                        save(
+                          `${fileName}.csv`,
+                          reportCsv(report),
+                          'text/csv;charset=utf-8',
+                        )
+                      }
+                    />
+                  </HStack>
+                  <ComparePanel
+                    key={libraryId}
+                    report={report}
+                    libraryId={libraryId}
+                    uploaded={isConverting ? null : uploaded}
+                  />
+                </VStack>
+              </Collapsible>
+            </VStack>
+          )}
+          <HStack gap={4} align="center" wrap="wrap">
+            <Heading level={2}>
+              {`${shown.length} of ${count(icons.length)}`}
+            </Heading>
+            <TextInput
+              label="Find an icon"
+              isLabelHidden
+              placeholder="Find an icon"
+              value={search}
+              onChange={setSearch}
+              width={220}
+            />
+            <Switch
+              label="Show problems"
+              value={hasProblems}
+              onChange={setHasProblems}
+            />
+            {hasProblems && <RedrawLegend />}
+          </HStack>
+          <VisuallyHidden>
+            <Text role="status">
+              {isRunning ? '' : `${count(shown.length)} shown`}
+            </Text>
+          </VisuallyHidden>
+          {shown.length ? (
+            <Grid columns={{minWidth: 150}} gap={2}>
+              {shown.map(icon => (
+                <IconCard
+                  key={icon.name}
+                  library={library}
+                  icon={icon}
+                  hasProblem={hasProblems}
+                  onOpen={open}
+                />
+              ))}
+            </Grid>
+          ) : (
+            <EmptyState
+              title="No icons match"
+              actions={<Button label="Clear filters" onClick={clear} />}
             />
           )}
         </>

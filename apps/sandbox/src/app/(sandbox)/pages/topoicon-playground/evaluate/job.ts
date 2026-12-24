@@ -4,19 +4,48 @@
  * @file job.ts
  * @input One icon of a library
  * @output Exports `jobOf`, the icon as plain data for a worker, and `runJob`,
- *   its evaluation
+ *   its evaluation with a picture of the redraw
  * @position TopoIcon playground, evaluation; both sides of evaluate.worker.ts
  */
 
 import type {RoundnessData} from '../../../../../../../../packages/lab/src/topoicon/generate/roundness';
 import type {FillMatch, IconLibrary} from '../engine';
-import {givenWidth} from '../skeleton';
+import {givenWidth, linesPath, loopsPath, type SkeletonNode} from '../skeleton';
 import type {PackedDrawing} from '../upload/encodeModel';
 import type {SvgDrawing} from '../upload/readSvg';
 import {addDrawing, emptyLibrary} from '../upload/uploadedLibrary';
 import {measureIcon} from './measures';
 import {rate, type Evaluation} from './rating';
+import type {Redraw} from './redraw';
 import {truthOf} from './truth';
+
+/** The redraw of an icon as path data. */
+export interface RedrawPicture {
+  strokeWidth: number;
+  lines: string;
+  tips: string;
+  solids: string[];
+  /** Outline runs that have no other side. */
+  oneSided: string;
+  nodes: SkeletonNode[];
+}
+
+export interface EvaluatedIcon extends Evaluation {
+  /** Null when the strokes cannot be read. */
+  picture: RedrawPicture | null;
+}
+
+const pictureOf = ({
+  width,
+  skeleton: {lines, tips, solids, unpaired, nodes},
+}: Redraw): RedrawPicture => ({
+  strokeWidth: width,
+  lines: linesPath(lines),
+  tips: loopsPath(tips),
+  solids: solids.map(loopsPath),
+  oneSided: linesPath(unpaired),
+  nodes,
+});
 
 export interface EvaluationJob {
   name: string;
@@ -61,7 +90,7 @@ export function jobOf(
   };
 }
 
-export function runJob(job: EvaluationJob): Evaluation {
+export function runJob(job: EvaluationJob): EvaluatedIcon {
   const {name, drawing, strokes, fill, strokeWidth, ownWidth, source} = job;
   const library = emptyLibrary(strokeWidth);
   library.model.quant = job.quant;
@@ -75,5 +104,6 @@ export function runJob(job: EvaluationJob): Evaluation {
     library.strokeWidths[name] = ownWidth;
   }
   const truth = source ? truthOf(source) : {strokeWidth: ownWidth, lines: null};
-  return rate(name, measureIcon(library, name, truth).measures);
+  const {measures, picture} = measureIcon(library, name, truth);
+  return {...rate(name, measures), picture: picture && pictureOf(picture)};
 }
