@@ -19,6 +19,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {outlineOf} from './upload/outline';
 import type {SvgDrawing} from './upload/readSvg';
 import {shapeIcon, type ShapeJob} from './upload/shapeIcon';
+import {runJob, type EvaluationJob} from './evaluate/job';
 import TopoIconPlaygroundPage from './page';
 
 // This test project does not compile StyleX, and the test reads no style.
@@ -48,12 +49,15 @@ class LocalWorker {
       act(() => this.onmessage?.({data}));
     }
   }
-  postMessage(job: SvgDrawing | ShapeJob) {
+  postMessage(job: SvgDrawing | ShapeJob | EvaluationJob) {
     const copy = structuredClone(job);
     // A new task for each job, so the page can answer between them.
     setTimeout(async () => {
       const {pathname} = this.url;
-      if ('drawings' in copy) {
+      if ('drawing' in copy) {
+        expect(pathname).toMatch(/evaluate\.worker/);
+        this.answer({result: runJob(copy)});
+      } else if ('drawings' in copy) {
         expect(pathname).toMatch(/shape\.worker/);
         this.answer({result: shapeIcon(copy)});
       } else if (copy.shapes.length === CRASH) {
@@ -140,6 +144,16 @@ beforeEach(() => {
   requests.length = 0;
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('Worker', LocalWorker);
+  // jsdom does not have these. The dialog needs them.
+  vi.stubGlobal('CSS', {escape: (id: string) => id, supports: () => false});
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
   vi.stubGlobal('fetch', async (url: string, options?: RequestInit) => {
     requests.push(`${options?.method ?? 'GET'} ${url}`);
     const name = path.basename(url.split('?')[0]);
@@ -276,4 +290,31 @@ it('goes on after a drawing that stops the converter', async () => {
   ]);
   await settle(() => expect(text()).toContain('2 icons ready.'));
   expect(text()).toContain('breaks.svg: the converter stopped on it');
+});
+
+it('evaluates uploaded icons and opens a problem in the other view', async () => {
+  await choose([
+    ...FILES,
+    // At a heavy weight these two lines grow together.
+    file('close.svg', `<path d="M4 11h16M4 12.8h16" ${LINE}/>`),
+  ]);
+  await settle(() => expect(text()).toContain('3 icons ready.'));
+  // A tab holds its label twice, so its width does not change.
+  await press('button', 'EvaluateEvaluate');
+  await settle(() => expect(text()).toContain('Summary of 3 icons'));
+  await settle(() => expect(text()).toContain('Compare with'));
+  expect(text()).toContain('3 of 3 icons');
+
+  const saved = await download('Download report');
+  expect(saved.name).toBe('topoicon-evaluation-uploaded.json');
+  const report = JSON.parse(await saved.file.text());
+  const close = report.icons.find(({name}: {name: string}) => name === 'close');
+  expect(close).toMatchObject({structure: 'right', changes: 'breaks'});
+
+  await press('button', 'close. Structure: Right. Changes: Breaks');
+  expect(text()).toContain('Loses a part when heavy.');
+  await press('button', 'Open in Morph: loses a part when heavy');
+  expect(largeIcon('close')).toMatch(/d="M/);
+  expect(text()).toContain('3 icons at 24px');
+  expect(requests.every(request => /^GET .*\.bin/.test(request))).toBe(true);
 });

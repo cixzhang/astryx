@@ -3,12 +3,10 @@
 /**
  * @file measures.ts
  * @input One icon of a library, and what its source file says about strokes
- * @output Exports `evaluateIcon`: the measures of one icon, its status and the
- *   reasons for it, and `THRESHOLDS`, the numbers that decide the status
- * @position TopoIcon playground, evaluation; runs in a worker and in Node
- *
- * The measures answer three questions. Did TopoIcon find how the icon is
- * built? Which changes break it? Is the cause the drawing or TopoIcon?
+ * @output Exports `measureIcon`: the redraw of one icon, what changes at each
+ *   setting, and other numbers about it
+ * @position TopoIcon playground, evaluation; runs in a worker and in Node.
+ *   rating.ts says what the numbers mean.
  */
 
 import type {
@@ -21,10 +19,6 @@ import {
   distance,
   eulerHolds,
   outlineLoops,
-  resolveGraphParams,
-  strokeGraph,
-  type OutlineLoop,
-  type StrokeGraph,
 } from '../../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
 import {countParts} from '../../../../../../../../packages/lab/src/topoicon/generate/topology';
 import {
@@ -32,58 +26,14 @@ import {
   buildIcon,
   drawingPaths,
   edgeShift,
-  hasStyle,
   sharpestSetting,
   type IconLibrary,
   type Settings,
 } from '../engine';
-import {RASTER, rasterize} from '../precompute';
+import {CELL, RASTER, rasterize} from '../raster';
+import {graphOf, type NodeKind} from '../skeleton';
 import {encodeModel, packDrawing} from '../upload/encodeModel';
-import {clearlyOnlyIn, redraw, type NodeKind, type Redraw} from './redraw';
-
-/** The numbers that decide a status. Lengths are units of the 24 unit frame. */
-export const THRESHOLDS = {
-  /** Redraw overlap under this is Broken. */
-  overlapBroken: 0.9,
-  /** Redraw overlap under this is Check. */
-  overlapCheck: 0.95,
-  /** One missing or extra area over this many square units is Check. */
-  areaCheck: 1,
-  /** Difference between the stroke width found and the one in the file. */
-  widthCheck: 0.15,
-  /** Farthest point of a true centreline from the centrelines found. */
-  centrelineCheck: 0.75,
-  /** A gained part or hole under this many square units is a speck. */
-  speck: 0.4,
-  /** Ink, in square units, that a very small corner step changes at once. */
-  jumpCheck: 0.5,
-} as const;
-
-export type Status = 'good' | 'check' | 'broken' | 'solid';
-/** What causes a problem. */
-export type Layer = 'drawing' | 'topoicon';
-
-export interface Reason {
-  /** One kind per sort of problem, for filters and counts. */
-  kind:
-    | 'graph-fails'
-    | 'solid-missing'
-    | 'stroke-missing'
-    | 'tip-missing'
-    | 'ink-extra'
-    | 'overlap'
-    | 'unpaired'
-    | 'width'
-    | 'centreline'
-    | 'change'
-    | 'mixed-change'
-    | 'speck'
-    | 'sharp-limit'
-    | 'jump';
-  text: string;
-  layer: Layer;
-  isBroken: boolean;
-}
+import {clearlyOnlyIn, redraw, type Redraw} from './redraw';
 
 /** The settings that a set is tried with. */
 export const CHANGES = {
@@ -100,15 +50,6 @@ export const CHANGES = {
 
 export type ChangeName = keyof typeof CHANGES;
 
-/** The changes that alter one thing. The others mix two. */
-const SINGLE: ReadonlySet<ChangeName> = new Set([
-  'light',
-  'heavy',
-  'round',
-  'sharp',
-  'small at 16px',
-]);
-
 export interface ChangeResult {
   change: ChangeName;
   /** Parts and holes more or fewer than drawn. Null when it cannot be built. */
@@ -116,13 +57,16 @@ export interface ChangeResult {
   holes: number | null;
   /** Only small specks were gained. The shape itself is right. */
   isSpeck: boolean;
-  layer: Layer;
+  /** Moving the edges alone, without TopoIcon, has the same result. */
+  isDrawing: boolean;
 }
 
 export interface Measures {
   overlap: number | null;
   missing: Redraw['missing'];
   extra: Redraw['extra'];
+  /** How far a line ends from the node that it goes to. */
+  reach: number;
   /** Null when the graph fails. */
   unpaired: number | null;
   isEulerRight: boolean | null;
@@ -142,13 +86,6 @@ export interface Measures {
   bytes: number;
 }
 
-export interface Evaluation {
-  name: string;
-  status: Status;
-  reasons: Reason[];
-  measures: Measures;
-}
-
 /** What the source of an icon says about its strokes. */
 export interface Truth {
   strokeWidth: number | null;
@@ -156,11 +93,15 @@ export interface Truth {
   lines: Loop[] | null;
 }
 
+/** A gained part or hole under this many square units is a speck. */
+export const SPECK = 0.4;
+/** Ink, in square units, that a very small corner step changes at once. */
+export const LEAST_JUMP = 0.5;
 /** Corner settings from -1 to 1 where a jump is looked for. */
 const JUMP_STEPS = 10;
 const JUMP_HALVINGS = 5;
 
-const CELL_AREA = (24 / RASTER) ** 2;
+const CELL_AREA = CELL ** 2;
 
 const NO_NODES: Record<NodeKind, number> = {
   end: 0,
@@ -172,40 +113,7 @@ const NO_NODES: Record<NodeKind, number> = {
 
 const round3 = (v: number): number => Math.round(v * 1000) / 1000;
 
-const plural = (n: number, one: string): string =>
-  `${n} ${one}${n === 1 ? '' : 's'}`;
-
 // --------------------------------------------------------------- structure
-
-/** Graph parameters as the converter uses them. */
-const withWidth = (width: number) =>
-  resolveGraphParams({
-    strokeWidth: width,
-    widthTolerance: Math.min(0.45, width * 0.3),
-  });
-
-function graphOf(
-  loops: readonly OutlineLoop[],
-  given: number | null,
-): {graph: StrokeGraph | null; found: number | null} {
-  const attempt = (
-    params: ReturnType<typeof withWidth>,
-  ): StrokeGraph | null => {
-    try {
-      return strokeGraph(loops, params);
-    } catch {
-      return null;
-    }
-  };
-  const free = attempt(resolveGraphParams());
-  const found =
-    free?.width ??
-    attempt(resolveGraphParams({maxStrokeWidth: 4, minStrokeShare: 0.4}))
-      ?.width ??
-    null;
-  const width = given ?? found;
-  return {graph: width === null ? free : attempt(withWidth(width)), found};
-}
 
 function toSegments(lines: readonly Loop[]): Array<[Point, Point]> {
   return lines.flatMap(line =>
@@ -342,7 +250,7 @@ function tryChanges(
     },
   ];
   const base = countParts(draw({}));
-  const large = countAreas(drawn, THRESHOLDS.speck);
+  const large = countAreas(drawn, SPECK);
   const plain = countAreas(drawn);
   return (Object.keys(CHANGES) as ChangeName[]).flatMap(
     (change): ChangeResult[] => {
@@ -352,7 +260,7 @@ function tryChanges(
         paths = draw(settings);
       } catch {
         return [
-          {change, parts: null, holes: null, isSpeck: false, layer: 'topoicon'},
+          {change, parts: null, holes: null, isSpeck: false, isDrawing: false},
         ];
       }
       const counts = countParts(paths);
@@ -364,17 +272,15 @@ function tryChanges(
       // If moving the edges alone also breaks it, the drawing has no room.
       const delta = edgeShift({...AS_DRAWN, ...settings}, strokeWidth);
       const moved = delta ? countAreas(plainOffset(drawn, delta)) : plain;
-      const layer =
-        moved.parts !== plain.parts || moved.holes !== plain.holes
-          ? 'drawing'
-          : 'topoicon';
-      const left = countAreas(rasterize(paths), THRESHOLDS.speck);
+      const isDrawing =
+        moved.parts !== plain.parts || moved.holes !== plain.holes;
+      const left = countAreas(rasterize(paths), SPECK);
       const isSpeck =
         parts >= 0 &&
         holes >= 0 &&
         left.parts === large.parts &&
         left.holes === large.holes;
-      return [{change, parts, holes, isSpeck, layer}];
+      return [{change, parts, holes, isSpeck, isDrawing}];
     },
   );
 }
@@ -407,7 +313,7 @@ function largestJump(library: IconLibrary, name: string): Measures['jump'] {
       [from, to, area] = [levels[i], level, changed];
     }
   });
-  for (let i = 0; i < JUMP_HALVINGS && area >= THRESHOLDS.jumpCheck; i++) {
+  for (let i = 0; i < JUMP_HALVINGS && area >= LEAST_JUMP; i++) {
     const at = (from.at + to.at) / 2;
     const middle = {at, cells: cellsAt(at)};
     const [before, after] = [
@@ -420,134 +326,12 @@ function largestJump(library: IconLibrary, name: string): Measures['jump'] {
   return area > 0 ? {area: round3(area), sharpness: round3(to.at)} : null;
 }
 
-// ------------------------------------------------------------------ status
-
-function describeChange({change, parts, holes, isSpeck}: ChangeResult): string {
-  if (parts === null || holes === null) {
-    return `cannot be drawn when ${change}`;
-  }
-  if (isSpeck) {
-    return `leaves ${plural(parts + holes, 'small speck')} when ${change}`;
-  }
-  const say = (n: number, one: string): string =>
-    (n && `${n < 0 ? 'loses' : 'gains'} ${plural(Math.abs(n), one)}`) || '';
-  return `${[say(parts, 'part'), say(holes, 'hole')].filter(Boolean).join(' and ')} when ${change}`;
-}
-
-/** The reasons for a status, the most important first. */
-export function reasonsFor(measures: Measures): Reason[] {
-  const T = THRESHOLDS;
-  const {overlap, missing, extra, unpaired, widthFound, widthGiven} = measures;
-  const reasons: Reason[] = [];
-  const add = (
-    kind: Reason['kind'],
-    text: string,
-    isBroken = false,
-    layer: Layer = 'topoicon',
-  ): void => {
-    reasons.push({kind, text, layer, isBroken});
-  };
-  if (overlap === null || unpaired === null) {
-    add('graph-fails', 'its strokes cannot be read', true);
-  } else {
-    const isBroken = overlap < T.overlapBroken;
-    const large = missing.filter(({area}) => area >= T.areaCheck);
-    const names = {
-      solid: ['solid-missing', 'solid part'],
-      stroke: ['stroke-missing', 'piece of stroke'],
-      tip: ['tip-missing', 'bit of ink at a corner or end'],
-    } as const;
-    for (const type of ['solid', 'stroke', 'tip'] as const) {
-      const n = large.filter(({kind}) => kind === type).length;
-      const [kind, text] = names[type];
-      if (n) {
-        const many = {
-          solid: 'solid parts',
-          stroke: 'pieces of stroke',
-          tip: 'bits of ink at corners or ends',
-        }[type];
-        add(kind, `${n} ${n === 1 ? text : many} not found`, isBroken);
-      }
-    }
-    const more = extra.filter(({area}) => area >= T.areaCheck).length;
-    if (more) {
-      add(
-        'ink-extra',
-        `${plural(more, 'stroke')} found where there is none`,
-        isBroken,
-      );
-    }
-    if (!reasons.length && overlap < T.overlapCheck) {
-      add(
-        'overlap',
-        `redraw matches only ${Math.round(overlap * 100)}%`,
-        isBroken,
-      );
-    }
-    if (measures.strokeShare && (unpaired || !measures.isEulerRight)) {
-      add(
-        'unpaired',
-        unpaired
-          ? `${plural(unpaired, 'stroke side')} without a partner`
-          : 'its strokes do not add up',
-      );
-    }
-    if (
-      widthFound !== null &&
-      widthGiven !== null &&
-      Math.abs(widthFound - widthGiven) > T.widthCheck
-    ) {
-      add(
-        'width',
-        `stroke found is ${widthFound.toFixed(2)}, not ${widthGiven.toFixed(2)}`,
-      );
-    }
-    const largest = measures.centreline?.largest ?? 0;
-    if (largest > T.centrelineCheck) {
-      add('centreline', `centreline is off by ${largest.toFixed(1)} units`);
-    }
-  }
-  for (const result of measures.broken) {
-    const isSingle = SINGLE.has(result.change);
-    add(
-      result.isSpeck ? 'speck' : isSingle ? 'change' : 'mixed-change',
-      describeChange(result),
-      isSingle && !result.isSpeck,
-      result.layer,
-    );
-  }
-  if (measures.sharpest < 1) {
-    add(
-      'sharp-limit',
-      `corners stop at ${Math.round(measures.sharpest * 100)}% sharp`,
-    );
-  }
-  const {jump} = measures;
-  if (jump && jump.area >= T.jumpCheck) {
-    add('jump', `jumps when corners reach ${jump.sharpness.toFixed(1)}`);
-  }
-  return reasons.sort((a, b) => Number(b.isBroken) - Number(a.isBroken));
-}
-
-export function statusOf(
-  reasons: readonly Reason[],
-  {strokeShare}: Measures,
-): Status {
-  if (reasons.some(({isBroken}) => isBroken)) {
-    return 'broken';
-  }
-  if (reasons.length) {
-    return 'check';
-  }
-  return strokeShare ? 'good' : 'solid';
-}
-
 /** Measures one icon. It gives the redraw too, for a picture of it. */
-export function evaluateIcon(
+export function measureIcon(
   library: IconLibrary,
   name: string,
   truth: Truth,
-): {evaluation: Evaluation; picture: Redraw | null} {
+): {measures: Measures; picture: Redraw | null} {
   const paths: readonly ExactPath[] = drawingPaths(library, name, 'outline');
   const loops = outlineLoops(paths);
   const given = truth.strokeWidth;
@@ -566,6 +350,7 @@ export function evaluateIcon(
     overlap: picture && round3(picture.overlap),
     missing: picture?.missing ?? [],
     extra: picture?.extra ?? [],
+    reach: round3(picture?.skeleton.reach ?? 0),
     unpaired: graph && graph.unpaired,
     isEulerRight: graph && eulerHolds(graph),
     widthFound: found === null ? null : round3(found),
@@ -581,9 +366,7 @@ export function evaluateIcon(
     ),
     sharpest: sharpestSetting(library, name, 'outline'),
     jump: largestJump(library, name),
-    fillOverlap: hasStyle(library, name, 'filled')
-      ? (library.shapes.fills[name]?.overlap ?? null)
-      : null,
+    fillOverlap: library.shapes.fills[name]?.overlap ?? null,
     bytes: drawing
       ? encodeModel([
           {
@@ -593,9 +376,5 @@ export function evaluateIcon(
         ]).length
       : 0,
   };
-  const reasons = reasonsFor(measures);
-  return {
-    evaluation: {name, status: statusOf(reasons, measures), reasons, measures},
-    picture,
-  };
+  return {measures, picture};
 }

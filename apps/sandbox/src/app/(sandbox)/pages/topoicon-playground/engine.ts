@@ -44,14 +44,7 @@ import {
   type RoundnessData,
   type RoundnessParams,
 } from '../../../../../../../packages/lab/src/topoicon/generate/roundness';
-import {
-  flattenSegment,
-  outlineLoops,
-  strokeGraph,
-  type EdgeSide,
-  type OutlineLoop,
-  type StrokeGraph,
-} from '../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
+import {flattenSegment} from '../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
 import {
   boundsOf,
   colorAreas,
@@ -561,85 +554,4 @@ export function boxScale(
   const shape = shapeOf(library, name, baseOf(library, name, settings));
   const grown = longestSide(rounded(library, shape, settings, false));
   return Math.min(1, shape.extent / grown);
-}
-
-/** The centrelines of an outline and the points where strokes end or meet. */
-export interface Centrelines {
-  d: string;
-  /** `degree` counts the strokes that meet: 0 is a dot, 1 a line end, 2 a bend. */
-  nodes: Array<{at: Point; degree: number}>;
-}
-
-const round2 = (v: number): number => Math.round(v * 100) / 100;
-
-function pointOnLoop(loop: OutlineLoop, at: number): Point {
-  const wrapped = ((at % loop.length) + loop.length) % loop.length;
-  let index = loop.starts.length - 1;
-  while (index > 0 && loop.starts[index] > wrapped) {
-    index--;
-  }
-  const start = loop.starts[index];
-  const end = loop.starts[index + 1] ?? loop.length;
-  return pointAt(loop.segs[index], (wrapped - start) / (end - start || 1));
-}
-
-function meanOf(points: readonly Point[]): Point {
-  const sum = points.reduce(([x, y], p) => [x + p[0], y + p[1]], [0, 0]);
-  return [round2(sum[0] / points.length), round2(sum[1] / points.length)];
-}
-
-/** Computes the stroke graph of one outline and draws its middle lines. */
-export function centrelines(library: IconLibrary, name: string): Centrelines {
-  const loops = outlineLoops(drawingPaths(library, name, 'outline'));
-  let graph: StrokeGraph;
-  try {
-    graph = strokeGraph(loops, {
-      ...library.params,
-      strokeWidth: library.strokeWidths?.[name] ?? 0,
-    });
-  } catch {
-    // The graph does not fit a few uploaded solids.
-    return {d: '', nodes: []};
-  }
-  const middle = (
-    side: EdgeSide,
-    {at, partner}: EdgeSide['samples'][number],
-  ): Point =>
-    meanOf([
-      pointOnLoop(loops[side.loop], at),
-      pointOnLoop(loops[partner.loop], partner.at),
-    ]);
-  const seen = new Set<EdgeSide>();
-  const lines = graph.sides.map(side => {
-    if (side.mate && seen.has(side.mate)) {
-      return '';
-    }
-    seen.add(side);
-    const last = side.samples.length - 1;
-    const points = side.samples
-      .filter((_, i) => i % 3 === 0 || i === last)
-      .map(sample => middle(side, sample).join(' '));
-    return `M${points.join('L')}${side.ring ? 'Z' : ''}`;
-  });
-  const nodes = graph.nodes.map(({degree, sectors}) => ({
-    degree,
-    at: meanOf(
-      sectors.flatMap(({from, to}) => [
-        middle(from, from.samples[from.samples.length - 1]),
-        middle(to, to.samples[0]),
-      ]),
-    ),
-  }));
-  const dots = graph.solids.map(index => {
-    const {segs} = loops[index];
-    const [left, top, right, bottom] = boundsOf(segs.flatMap(flattenSegment));
-    return {
-      degree: 0,
-      at: meanOf([
-        [left, top],
-        [right, bottom],
-      ]),
-    };
-  });
-  return {d: lines.join(''), nodes: [...nodes, ...dots]};
 }

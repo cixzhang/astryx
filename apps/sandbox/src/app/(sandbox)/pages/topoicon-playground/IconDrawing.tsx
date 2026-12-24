@@ -21,11 +21,11 @@ import {
 import {
   AS_DRAWN,
   buildIcon,
-  centrelines,
   type BuiltIcon,
   type IconLibrary,
   type Settings,
 } from './engine';
+import {centrelines} from './skeleton';
 
 const WIDE = '@media (min-width: 1100px)';
 
@@ -145,13 +145,13 @@ export function LargeDrawing({
           strokeWidth={0.3}
         />
       )}
-      {lines?.nodes.map(({at: [x, y], degree}) => (
+      {lines?.nodes.map(({at: [x, y], kind}) => (
         <circle
           key={`${x},${y}`}
           cx={x}
           cy={y}
           r={0.55}
-          fill={degree > 2 ? JUNCTION_COLOR : OVERLAY_COLOR}
+          fill={kind === 'junction' ? JUNCTION_COLOR : OVERLAY_COLOR}
         />
       ))}
     </svg>

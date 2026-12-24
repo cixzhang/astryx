@@ -293,6 +293,10 @@ export async function convertFiles(
     }
     if (shaped.icon) {
       addIcon(library, shaped.icon);
+      const source = icon.drawings.outline?.from;
+      if (source && typeof source !== 'string') {
+        library.sources.set(name, source);
+      }
       if (!shaped.icon.strokes.outline) {
         fixedCorners.push(name);
       }

@@ -81,7 +81,7 @@ const DUOTONE_HELP: Readonly<Record<Settings['duotone'], string>> = {
 
 // ---------------------------------------------------------------- controls
 
-function Choice<T extends string>({
+export function Choice<T extends string>({
   label,
   value,
   options,

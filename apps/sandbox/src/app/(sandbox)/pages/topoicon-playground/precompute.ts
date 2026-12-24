@@ -11,12 +11,10 @@
 
 import type {ExactPath} from '../../../../../../../packages/lab/src/topoicon/format/types';
 import {holes} from '../../../../../../../packages/lab/src/topoicon/generate/fillMorph';
-import {parse} from '../../../../../../../packages/lab/src/topoicon/generate/modulate';
 import {
   strokesOf,
   type RoundnessData,
 } from '../../../../../../../packages/lab/src/topoicon/generate/roundness';
-import {flattenSegment} from '../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
 import {
   closeHoles,
   drawingPaths,
@@ -27,69 +25,13 @@ import {
   type IconLibrary,
   type LibraryShapes,
 } from './engine';
+import {rasterize} from './raster';
 
 const DRAWN_STYLES: readonly DrawnStyle[] = ['outline', 'filled'];
-/** Cells across the frame when two drawings are compared. */
-export const RASTER = 192;
 /** Only this many holes are tried in every combination. */
 const MAX_HOLES = 8;
 
 const round3 = (v: number): number => Math.round(v * 1000) / 1000;
-
-/** The ink of a drawing, sampled at the middle of each cell. */
-export function rasterize(paths: readonly ExactPath[]): Uint8Array {
-  const cells = new Uint8Array(RASTER * RASTER);
-  for (const path of paths) {
-    addInk(cells, path);
-  }
-  return cells;
-}
-
-function addInk(cells: Uint8Array, {d, rule}: ExactPath): void {
-  const cell = 24 / RASTER;
-  const edges = parse(d).flatMap(segment => {
-    if (segment.kind === 'M') {
-      return [];
-    }
-    const points =
-      segment.kind === 'Z' ? [segment.end] : flattenSegment(segment);
-    return points.map((end, i) => [i ? points[i - 1] : segment.p0, end]);
-  });
-  const rows: Array<Array<{x: number; way: number}>> = Array.from(
-    {length: RASTER},
-    () => [],
-  );
-  for (const [a, b] of edges) {
-    const [top, bottom] = a[1] < b[1] ? [a[1], b[1]] : [b[1], a[1]];
-    // One row more on each side: the test below decides.
-    const first = Math.max(0, Math.floor(top / cell - 0.5) - 1);
-    const last = Math.min(RASTER - 1, Math.ceil(bottom / cell - 0.5) + 1);
-    for (let row = first; row <= last; row++) {
-      const y = (row + 0.5) * cell;
-      if (a[1] > y !== b[1] > y) {
-        rows[row].push({
-          x: a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]),
-          way: b[1] > a[1] ? 1 : -1,
-        });
-      }
-    }
-  }
-  for (const [row, crossings] of rows.entries()) {
-    crossings.sort((a, b) => a.x - b.x);
-    let winding = 0;
-    for (let i = 0; i + 1 < crossings.length; i++) {
-      winding += rule === 'evenodd' ? 1 : crossings[i].way;
-      if (rule === 'evenodd' ? winding % 2 === 0 : winding === 0) {
-        continue;
-      }
-      const from = Math.max(0, Math.ceil(crossings[i].x / cell - 0.5));
-      const to = Math.min(RASTER, crossings[i + 1].x / cell - 0.5);
-      for (let column = from; column < to; column++) {
-        cells[row * RASTER + column] = 1;
-      }
-    }
-  }
-}
 
 function overlapOf(a: Uint8Array, b: Uint8Array): number {
   let both = 0;

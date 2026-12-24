@@ -1,10 +1,11 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 
 import {describe, expect, it} from 'vitest';
-import {RASTER} from '../precompute';
+import {RASTER} from '../raster';
 import {shapeIcon} from '../upload/shapeIcon';
 import {addIcon, emptyLibrary, finishLibrary} from '../upload/uploadedLibrary';
-import {evaluateIcon, reasonsFor, statusOf, type Truth} from './measures';
+import {measureIcon, type Truth} from './measures';
+import {rate} from './rating';
 import {truthOf} from './truth';
 
 const NO_TRUTH: Truth = {strokeWidth: null, lines: null};
@@ -20,7 +21,12 @@ function evaluate(outline: string, truth = NO_TRUTH) {
     throw new Error('The test drawing was refused.');
   }
   addIcon(library, icon);
-  return evaluateIcon(finishLibrary(library), 'icon', truth);
+  const {measures, picture} = measureIcon(
+    finishLibrary(library),
+    'icon',
+    truth,
+  );
+  return {evaluation: rate('icon', measures), picture};
 }
 
 const box = (left: number, top: number, right: number, bottom: number) =>
@@ -42,12 +48,12 @@ const FRAME_TRUTH: Truth = {
   ],
 };
 
-describe('evaluateIcon', () => {
+describe('measureIcon', () => {
   it('finds a plain frame good, with its true centreline', () => {
     const {evaluation} = evaluate(FRAME, FRAME_TRUTH);
     const {measures} = evaluation;
     expect(evaluation.reasons).toEqual([]);
-    expect(evaluation.status).toBe('good');
+    expect(evaluation).toMatchObject({structure: 'right', changes: 'safe'});
     expect(measures.overlap).toBeGreaterThan(0.98);
     expect(measures.widthFound).toBeCloseTo(2, 1);
     expect(measures.nodes.bend).toBe(4);
@@ -58,7 +64,7 @@ describe('evaluateIcon', () => {
 
   it('calls a filled shape solid, not broken', () => {
     const {evaluation} = evaluate(box(4, 4, 20, 20));
-    expect(evaluation.status).toBe('solid');
+    expect(evaluation.structure).toBe('solid');
     expect(evaluation.measures.nodes.solid).toBe(1);
   });
 
@@ -68,7 +74,7 @@ describe('evaluateIcon', () => {
       strokeWidth: 2,
       lines: null,
     });
-    expect(evaluation.status).toBe('broken');
+    expect(evaluation.structure).toBe('wrong');
     expect(evaluation.reasons.map(({kind}) => kind)).toContain('solid-missing');
     expect(picture?.missing[0].area).toBeGreaterThan(20);
   });
@@ -81,35 +87,53 @@ describe('evaluateIcon', () => {
     const heavy = evaluation.measures.broken.find(
       ({change}) => change === 'heavy',
     );
-    expect(heavy).toMatchObject({parts: -1, layer: 'drawing'});
-    expect(evaluation.status).toBe('broken');
+    expect(heavy).toMatchObject({parts: -1, isDrawing: true});
+    expect(evaluation).toMatchObject({structure: 'right', changes: 'breaks'});
   });
 });
 
-describe('reasonsFor', () => {
+describe('rate', () => {
   const {measures} = evaluate(FRAME, FRAME_TRUTH).evaluation;
+  const changed = {parts: 0, holes: 2, isSpeck: false, isDrawing: false};
 
-  it('takes a small speck as something to check', () => {
-    const reasons = reasonsFor({
-      ...measures,
-      broken: [
-        {
-          change: 'heavy',
-          parts: 0,
-          holes: 2,
-          isSpeck: true,
-          layer: 'topoicon',
-        },
-      ],
+  it('limits an icon for specks, small sizes and mixed settings only', () => {
+    const changes = (change: 'heavy' | 'small at 16px' | 'heavy and sharp') =>
+      rate('icon', {...measures, broken: [{...changed, change}]});
+    expect(changes('heavy').changes).toBe('breaks');
+    expect(changes('small at 16px')).toMatchObject({
+      changes: 'limited',
+      reasons: [{kind: 'small', text: 'gaps close at 16px'}],
     });
-    expect(reasons[0].text).toBe('leaves 2 small specks when heavy');
-    expect(statusOf(reasons, measures)).toBe('check');
+    expect(changes('heavy and sharp').changes).toBe('limited');
+    expect(
+      rate('icon', {
+        ...measures,
+        broken: [{...changed, change: 'heavy', isSpeck: true}],
+      }),
+    ).toMatchObject({
+      structure: 'right',
+      changes: 'limited',
+      reasons: [{text: 'leaves 2 small specks when heavy'}],
+    });
+  });
+
+  it('calls a stroke in the wrong place wrong at any overlap', () => {
+    const area = {at: [12, 12] as [number, number], area: 2};
+    const missing = [{...area, kind: 'stroke' as const}];
+    const extra = [{...area, kind: 'stroke' as const}];
+    expect(rate('icon', {...measures, missing}).structure).toBe('partly');
+    expect(rate('icon', {...measures, extra}).structure).toBe('partly');
+    expect(rate('icon', {...measures, missing, extra}).structure).toBe('wrong');
   });
 
   it('says when the strokes cannot be read', () => {
-    const reasons = reasonsFor({...measures, overlap: null, unpaired: null});
+    const {structure, reasons} = rate('icon', {
+      ...measures,
+      overlap: null,
+      unpaired: null,
+    });
+    expect(structure).toBe('wrong');
     expect(reasons[0].kind).toBe('graph-fails');
-    expect(statusOf(reasons, measures)).toBe('broken');
   });
 });
 

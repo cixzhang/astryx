@@ -20,7 +20,7 @@ import type {
   ExactPath,
   Point,
 } from '../../../../../../../../packages/lab/src/topoicon/format/types';
-import {RASTER, rasterize} from '../precompute';
+import {RASTER, rasterize} from '../raster';
 import {mergeCurves} from './mergeCurves';
 import {LIMITS, type Matrix, type Shape, type SvgDrawing} from './readSvg';
 

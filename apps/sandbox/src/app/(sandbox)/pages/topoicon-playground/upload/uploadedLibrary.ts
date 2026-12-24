@@ -25,6 +25,7 @@ import {
   type FillMatch,
   type IconLibrary,
 } from '../engine';
+import type {SvgDrawing} from './readSvg';
 import {encodeModel, QUANT, type PackedDrawing} from './encodeModel';
 
 export interface ConvertedIcon {
@@ -45,6 +46,8 @@ export interface UploadedLibrary extends IconLibrary {
   names: string[];
   strokeWidths: Record<string, number>;
   icons: ConvertedIcon[];
+  /** The SVG drawings of the outlines, which know the true strokes. */
+  sources: Map<string, SvgDrawing>;
   /** The model file, when all icons are there. */
   bytes: Uint8Array<ArrayBuffer> | null;
 }
@@ -58,6 +61,7 @@ export function emptyLibrary(strokeWidth = USUAL_STROKE): UploadedLibrary {
     strokeWidths: record(),
     names: [],
     icons: [],
+    sources: new Map(),
     bytes: null,
     shapes: {strokes: record(), fills: record()},
     model: {

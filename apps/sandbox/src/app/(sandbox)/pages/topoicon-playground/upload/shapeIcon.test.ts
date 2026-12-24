@@ -11,14 +11,9 @@ import {createRequire} from 'node:module';
 import initPathKit, {type PathKit} from 'pathkit-wasm';
 import {beforeAll, describe, expect, it} from 'vitest';
 import {countParts} from '../../../../../../../../packages/lab/src/topoicon/generate/topology';
-import {
-  AS_DRAWN,
-  buildIcon,
-  centrelines,
-  strokeWidthOf,
-  type Settings,
-} from '../engine';
-import {RASTER, rasterize} from '../precompute';
+import {AS_DRAWN, buildIcon, strokeWidthOf, type Settings} from '../engine';
+import {centrelines} from '../skeleton';
+import {RASTER, rasterize} from '../raster';
 import {readModel} from './modelFile';
 import {limitMemory, outlineOf, strokeWidthIn} from './outline';
 import {readSvg, type SvgDrawing} from './readSvg';

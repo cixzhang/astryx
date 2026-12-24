@@ -15,7 +15,9 @@ import {
   useDeferredValue,
   useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import {Button} from '@astryxdesign/core/Button';
@@ -39,7 +41,6 @@ import {Controls, DEFAULT_VIEW, PRESETS, type View} from './Controls';
 import {
   boxScale,
   buildIcon,
-  centrelines,
   hasStyle,
   sharpestSetting,
   strokeWidthOf,
@@ -47,12 +48,8 @@ import {
   type Settings,
 } from './engine';
 import {IconDrawing, LargeDrawing} from './IconDrawing';
-import {
-  FALLBACK_ICON,
-  LIBRARY_LABEL,
-  sameIcon,
-  type ShownLibraryId,
-} from './libraryInfo';
+import {LIBRARY_LABEL, sameIcon, type ShownLibraryId} from './libraryInfo';
+import {centrelines, type NodeKind} from './skeleton';
 
 const WIDE = '@media (min-width: 1100px)';
 const SAMPLE_SIZE = 16;
@@ -187,26 +184,16 @@ function describe(
     if (!d && !nodes.length) {
       return 'No strokes found';
     }
-    const count = (test: (degree: number) => boolean): number =>
-      nodes.filter(node => test(node.degree)).length;
-    const parts = [
-      countLabel(
-        count(d => d === 1),
-        'end',
-      ),
-      countLabel(
-        count(d => d === 2),
-        'bend',
-      ),
-      countLabel(
-        count(d => d > 2),
-        'junction',
-      ),
-      countLabel(
-        count(d => d === 0),
-        'dot',
-      ),
+    const kinds: readonly NodeKind[] = [
+      'end',
+      'bend',
+      'junction',
+      'dot',
+      'solid',
     ];
+    const parts = kinds.map(kind =>
+      countLabel(nodes.filter(node => node.kind === kind).length, kind),
+    );
     return parts.filter(Boolean).join(', ') || 'Closed loop, no ends';
   }
   const scale = boxScale(library, icon, settings);
@@ -332,6 +319,12 @@ function CopyButton({getText}: {getText: () => string}) {
 
 // -------------------------------------------------------------------- body
 
+/** The chosen icon, under the name that its library gives it. */
+export interface ChosenIcon {
+  name: string;
+  from: ShownLibraryId;
+}
+
 export function Playground({
   libraryId,
   library,
@@ -339,6 +332,10 @@ export function Playground({
   hasUploaded,
   uploadPanel,
   onLibraryChange,
+  view,
+  onViewChange: setView,
+  chosen,
+  onChoose: setChosen,
 }: {
   libraryId: ShownLibraryId;
   library: IconLibrary;
@@ -347,13 +344,11 @@ export function Playground({
   hasUploaded: boolean;
   uploadPanel: ReactNode;
   onLibraryChange: (id: ShownLibraryId) => void;
+  view: View;
+  onViewChange: Dispatch<SetStateAction<View>>;
+  chosen: ChosenIcon;
+  onChoose: (icon: ChosenIcon) => void;
 }) {
-  const [view, setView] = useState(DEFAULT_VIEW);
-  // The chosen icon, under the name that its library gives it.
-  const [chosen, setChosen] = useState<{
-    name: string;
-    from: ShownLibraryId;
-  }>({name: FALLBACK_ICON, from: libraryId});
   const nameHere = (name: string, from: ShownLibraryId): string =>
     sameIcon(name, from, libraryId, library.names);
   const icon = nameHere(chosen.name, chosen.from);
@@ -374,7 +369,7 @@ export function Playground({
     setView(current => ({...current, ...part}));
   const choose = useCallback(
     (name: string) => setChosen({name, from: libraryId}),
-    [libraryId],
+    [libraryId, setChosen],
   );
 
   const sizeText = `Actual size, ${view.size}px`;
