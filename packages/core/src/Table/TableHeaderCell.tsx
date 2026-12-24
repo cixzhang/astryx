@@ -31,6 +31,7 @@ import {
   overflowStyles,
   containerEdgeStyles,
   cutHeadingStyles,
+  tableRowMarker,
 } from './table.stylex';
 import {useTableContext, mergeXStyle} from './useTableCellStyles';
 import {
@@ -113,9 +114,29 @@ const headerDividerStyles = stylex.create({
     // For the overlay a pinned cell paints under its divider
     // (plugins/stickyColumns).
     '--_table-row-divider-width': borderVars['--border-width'],
-    borderBottomWidth: borderVars['--border-width'],
-    borderBottomStyle: 'solid',
-    borderBottomColor: colorVars['--color-border'],
+    // The row's borders, drawn by the cells as in TableCell. A plain `<tr>`
+    // has no divider to hand down, so its header cells draw their own.
+    borderTopWidth: 'inherit',
+    borderTopStyle: 'inherit',
+    borderTopColor: 'inherit',
+    borderBottomWidth: {
+      default: borderVars['--border-width'],
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]: 'inherit',
+    },
+    borderBottomStyle: {
+      default: 'solid',
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]: 'inherit',
+    },
+    borderBottomColor: {
+      default: colorVars['--color-border'],
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]: 'inherit',
+    },
+    borderInlineStartWidth: {default: null, ':first-child': 'inherit'},
+    borderInlineStartStyle: {default: null, ':first-child': 'inherit'},
+    borderInlineStartColor: {default: null, ':first-child': 'inherit'},
+    borderInlineEndWidth: {default: null, ':last-child': 'inherit'},
+    borderInlineEndStyle: {default: null, ':last-child': 'inherit'},
+    borderInlineEndColor: {default: null, ':last-child': 'inherit'},
   },
 });
 
@@ -138,10 +159,13 @@ const dividerColumnStyles = stylex.create({
   cell: {
     borderInlineEndWidth: {
       default: borderVars['--border-width'],
-      ':last-child': '0',
+      ':last-child': 'inherit',
     },
-    borderInlineEndStyle: 'solid',
-    borderInlineEndColor: colorVars['--color-border'],
+    borderInlineEndStyle: {default: 'solid', ':last-child': 'inherit'},
+    borderInlineEndColor: {
+      default: colorVars['--color-border'],
+      ':last-child': 'inherit',
+    },
   },
 });
 

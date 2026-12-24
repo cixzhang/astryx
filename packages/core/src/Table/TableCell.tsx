@@ -157,6 +157,29 @@ const contextMenuCellStyles = stylex.create({
   },
 });
 
+// A border on a `tr` draws nothing under separate borders, so the cells take
+// their row's and draw it: top and bottom on every cell, the sides on the
+// first and last. The row sets the row divider too (TableRow).
+const rowBorderStyles = stylex.create({
+  cell: {
+    borderTopWidth: 'inherit',
+    borderTopStyle: 'inherit',
+    borderTopColor: 'inherit',
+    // An open row expansion sets --_table-open-row-divider-width to 0 on its
+    // row: its panel carries the divider below the row
+    // (plugins/rowExpansion), so the row and its panel read as one unit.
+    borderBottomWidth: 'var(--_table-open-row-divider-width, inherit)',
+    borderBottomStyle: 'inherit',
+    borderBottomColor: 'inherit',
+    borderInlineStartWidth: {default: null, ':first-child': 'inherit'},
+    borderInlineStartStyle: {default: null, ':first-child': 'inherit'},
+    borderInlineStartColor: {default: null, ':first-child': 'inherit'},
+    borderInlineEndWidth: {default: null, ':last-child': 'inherit'},
+    borderInlineEndStyle: {default: null, ':last-child': 'inherit'},
+    borderInlineEndColor: {default: null, ':last-child': 'inherit'},
+  },
+});
+
 const dividerRowStyles = stylex.create({
   cell: {
     // The width of this cell's divider, for the row overlay a pinned cell
@@ -165,25 +188,20 @@ const dividerRowStyles = stylex.create({
       default: `var(--_table-open-row-divider-width, ${borderVars['--border-width']})`,
       [stylex.when.ancestor(':last-child', tableRowMarker)]: '0px',
     },
+    // A plain `<tr>` has no divider to hand down, so its cells draw their own.
     borderBottomWidth: {
-      // An open row expansion sets --_table-open-row-divider-width to 0 on
-      // its row: its panel carries the divider below the row
-      // (plugins/rowExpansion), so the row and its panel read as one unit.
-      default: `var(--_table-open-row-divider-width, ${borderVars['--border-width']})`,
-      // Skip border on cells in the last body row to avoid a
-      // redundant line at the bottom of the table.
-      // Scoped to tableRowMarker so only the parent <tr> is checked —
-      // without the scope, <tbody> (also a :last-child) would match
-      // and suppress borders on every row.
-      [stylex.when.ancestor(
-        ':last-child:not([data-table-final-row="false"])',
-        tableRowMarker,
-      )]: '0',
-      [stylex.when.ancestor('[data-table-final-row="true"]', tableRowMarker)]:
-        '0',
+      default: borderVars['--border-width'],
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]:
+        'var(--_table-open-row-divider-width, inherit)',
     },
-    borderBottomStyle: 'solid',
-    borderBottomColor: colorVars['--color-border'],
+    borderBottomStyle: {
+      default: 'solid',
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]: 'inherit',
+    },
+    borderBottomColor: {
+      default: colorVars['--color-border'],
+      [stylex.when.ancestor(':is(tr)', tableRowMarker)]: 'inherit',
+    },
   },
 });
 
@@ -191,10 +209,13 @@ const dividerColumnStyles = stylex.create({
   cell: {
     borderInlineEndWidth: {
       default: borderVars['--border-width'],
-      ':last-child': '0',
+      ':last-child': 'inherit',
     },
-    borderInlineEndStyle: 'solid',
-    borderInlineEndColor: colorVars['--color-border'],
+    borderInlineEndStyle: {default: 'solid', ':last-child': 'inherit'},
+    borderInlineEndColor: {
+      default: colorVars['--color-border'],
+      ':last-child': 'inherit',
+    },
   },
 });
 
@@ -248,6 +269,7 @@ export function TableCell({
         ctx.textOverflow === 'truncate' ? overflowStyles.cell : wrapStyles.cell,
         containerEdgeStyles[ctx.density],
         verticalAlignStyles[ctx.verticalAlign],
+        rowBorderStyles.cell,
         ...buildDividerStyles(
           ctx,
           dividerRowStyles.cell,

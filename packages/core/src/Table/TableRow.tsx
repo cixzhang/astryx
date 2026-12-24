@@ -19,9 +19,14 @@
 import {use, type ReactNode} from 'react';
 import type {BaseProps} from '../BaseProps';
 import * as stylex from '@stylexjs/stylex';
-import {colorVars, durationVars, easeVars} from '../theme/tokens.stylex';
+import {
+  borderVars,
+  colorVars,
+  durationVars,
+  easeVars,
+} from '../theme/tokens.stylex';
 import type {StyleXStyles} from '../theme/types';
-import {tableRowMarker} from './table.stylex';
+import {tableHeaderMarker, tableRowMarker} from './table.stylex';
 import {TableContext} from './TableContext';
 import {mergeProps} from '../utils/mergeProps';
 import {themeProps} from '../utils/themeProps';
@@ -102,6 +107,85 @@ const openRowDividerStyles = stylex.create({
   row: {
     // Private plumbing for plugins/rowExpansion, read by TableCell's divider.
     '--_table-open-row-divider-width': 'initial',
+  },
+});
+
+// Under separate borders a `tr` or a section draws no border. The cells take
+// the row's borders and draw them (TableCell), and a section's first and last
+// rows take the section's. A border an app or a theme sets on the row wins.
+const LAST_ROW =
+  ':is(:not(thead) > :is(:last-child:not([data-table-final-row="false"]), [data-table-final-row="true"]))';
+// A TableHeader's last row takes the header's divider; in a plain `thead` it
+// draws its own.
+const LAST_HEADER_ROW = ':is(thead > :last-child)';
+
+const rowBorderStyles = stylex.create({
+  section: {
+    borderTopWidth: {default: null, ':first-child': 'inherit'},
+    borderTopStyle: {default: null, ':first-child': 'inherit'},
+    borderTopColor: {default: null, ':first-child': 'inherit'},
+    borderInlineWidth: 'inherit',
+    borderInlineStyle: 'inherit',
+    borderInlineColor: 'inherit',
+  },
+  // A header row always has a divider: it separates the header from the body.
+  headerDivider: {
+    borderBottomWidth: {
+      default: null,
+      ':is(thead > *)': borderVars['--border-width'],
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
+    borderBottomStyle: {
+      default: null,
+      ':is(thead > *)': 'solid',
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
+    borderBottomColor: {
+      default: null,
+      ':is(thead > *)': colorVars['--color-border'],
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
+  },
+  // Any other row has one except a section's last, where it would be a
+  // redundant line at the bottom of the table. A windowed row says whether it
+  // is the last of all rows.
+  divider: {
+    borderBottomWidth: {
+      default: borderVars['--border-width'],
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
+    borderBottomStyle: {
+      default: 'solid',
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
+    borderBottomColor: {
+      default: colorVars['--color-border'],
+      [LAST_ROW]: 'inherit',
+      [stylex.when.ancestor(':is(thead)', tableHeaderMarker)]: {
+        default: null,
+        [LAST_HEADER_ROW]: 'inherit',
+      },
+    },
   },
 });
 
@@ -209,17 +293,23 @@ export function TableRow({
 
   // A row expansion's open panel sets this row's private divider width; a
   // table nested in the row's cells starts again from none.
-  const rowStyles: StyleXStyles[] = [openRowDividerStyles.row];
+  const rowStyles: StyleXStyles[] = [
+    openRowDividerStyles.row,
+    rowBorderStyles.section,
+    ctx.dividers === 'rows' || ctx.dividers === 'grid'
+      ? rowBorderStyles.divider
+      : rowBorderStyles.headerDivider,
+  ];
 
   // Striped + hover styling is for body rows only — the header row must not
   // pick up the hover highlight (or striping) even when hasHover/isStriped.
   if (!isHeaderRow) {
-    // Handle striped + hover combination to avoid backgroundColor conflicts
-    const logicalIndex = (props as Record<string, unknown>)[
-      'data-table-logical-index'
-    ];
-    if (logicalIndex != null) {
-      if (ctx.isStriped && Number(logicalIndex) % 2 === 1) {
+    // Handle striped + hover combination to avoid backgroundColor conflicts.
+    // A row whose place Core knows takes its stripe from it. The selector is
+    // for the rest: jsdom resolves it by reading every sibling's style, each
+    // of which resolves it again.
+    if (placement.isBodyRow && placement.parity != null) {
+      if (ctx.isStriped && placement.parity === 'even') {
         rowStyles.push(
           ctx.hasHover
             ? logicalStripedRowStyles.hover

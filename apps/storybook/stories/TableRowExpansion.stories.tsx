@@ -226,9 +226,9 @@ const sevenOrders = manyOrders.slice(0, 7);
  * `dividers` control at "columns" or "grid"), the rows change at once. The
  * `themed` control sets a blue theme border and an app's red border on the
  * tbody's third row; `rowBorder` sets an app's 3 px green border on the
- * fourth order's cells, which glides with the row too; `edgeBorder` sets one as
- * the top of the fifth order's cells (`top`), which glides with that row, or on
- * the `tbody` itself (`tbody`), where the table draws none;
+ * fourth order's row itself (`tr`), which glides with the row too; `edgeBorder`
+ * sets one on the tbody's bottom (`tbody`) or as the top of the fifth order's
+ * cells (`top`), each of which glides with the row that draws it;
  * `wideBorder` sets a theme's 2 px green divider on every row; `muted` sets
  * `panelVariant="muted"`, whose wash slides in with the panel's content;
  * `pinEnd` also pins the Placed column to the end.
@@ -294,7 +294,7 @@ export const GlidingRows: StoryObj<{
           <style>{`[data-testid="gliding-rows"] tbody tr:nth-child(3) td { border-bottom-color: rgb(220, 38, 38); }`}</style>
         )}
         {rowBorder && (
-          <style>{`[data-testid="gliding-rows"] tr[data-expansion-key="${sevenOrders[3].id}"] > td { border-bottom: 3px solid rgb(22, 163, 74); }`}</style>
+          <style>{`[data-testid="gliding-rows"] tr[data-expansion-key="${sevenOrders[3].id}"] { border-bottom: 3px solid rgb(22, 163, 74); }`}</style>
         )}
         {edgeBorder === 'tbody' && (
           <style>{`[data-testid="gliding-rows"] tbody { border-bottom: 3px solid rgb(22, 163, 74); }`}</style>

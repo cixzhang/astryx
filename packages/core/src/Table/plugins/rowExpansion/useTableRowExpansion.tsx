@@ -296,16 +296,39 @@ const expansionStyles = stylex.create({
  * toggle needs no render of the row.
  */
 const dividerStyles = stylex.create({
+  // The panel's row takes the body's own borders where it meets them, as
+  // TableRow does, and its cell draws them.
+  bodyEdges: {
+    borderInlineWidth: 'inherit',
+    borderInlineStyle: 'inherit',
+    borderInlineColor: 'inherit',
+    borderBottomWidth: {default: null, ':last-child': 'inherit'},
+    borderBottomStyle: {default: null, ':last-child': 'inherit'},
+    borderBottomColor: {default: null, ':last-child': 'inherit'},
+  },
+  rowBorders: {
+    borderWidth: 'inherit',
+    borderStyle: 'inherit',
+    borderColor: 'inherit',
+  },
+  // On the cell, not the row: a row with a border of its own would not slide
+  // its content in (motion/animatedLayout.ts).
   panelCell: {
     borderBottomWidth: {
       default: borderVars['--border-width'],
       // Same rule TableCell uses: no trailing line under the last row of the
       // table. Scoped to the marker so <tbody>, also a :last-child, does not
       // match and suppress every panel's border.
-      [stylex.when.ancestor(':last-child', tableRowMarker)]: '0',
+      [stylex.when.ancestor(':last-child', tableRowMarker)]: 'inherit',
     },
-    borderBottomStyle: 'solid',
-    borderBottomColor: colorVars['--color-border'],
+    borderBottomStyle: {
+      default: 'solid',
+      [stylex.when.ancestor(':last-child', tableRowMarker)]: 'inherit',
+    },
+    borderBottomColor: {
+      default: colorVars['--color-border'],
+      [stylex.when.ancestor(':last-child', tableRowMarker)]: 'inherit',
+    },
   },
 });
 
@@ -454,6 +477,7 @@ function ExpansionPanelCell({
         expansionStyles.expandedCell,
         isMuted && expansionStyles.mutedPanel,
         panelIndentStyles[ctx?.density ?? 'balanced'],
+        dividerStyles.rowBorders,
         hasRowDividers && dividerStyles.panelCell,
       )}>
       {children}
@@ -614,8 +638,9 @@ function ExpansionPanelRow<T>({
       data-expansion-panel=""
       {...stylex.props(
         // Carries the marker so the panel cell's divider can ask whether
-        // this row is the table's last, the same way TableCell does.
+        // this row is the table's last.
         tableRowMarker,
+        dividerStyles.bodyEdges,
       )}>
       <ExpansionPanelCell colSpan={colSpan} isMuted={isMuted}>
         {renderExpanded(item)}

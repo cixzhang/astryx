@@ -6,7 +6,7 @@
  * @input Built TableStickyColumns stories in real Chromium and WebKit
  * @output Browser evidence that a pinned column draws each row's divider
  *   itself: the line under it moves with it, matches the row's own divider,
- *   and shows a theme's divider color and an app's border on the row's cells
+ *   and shows a theme's divider color and an app's row border
  * @position Regression proof for the sticky-columns plugin's pinned dividers
  *
  * The table's borders are separate, so each cell paints its own and a pinned
@@ -179,7 +179,7 @@ test('a pinned cell keeps its divider where the cell scrolled beneath it has non
   expect(sameColumn(after.pinned, before.pinned)).toBe(true);
 });
 
-test("a theme's divider color and an app's border on a row's cells show on the pinned cells", async ({
+test("a theme's divider color and an app's row border show on the pinned cells", async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers');
@@ -195,7 +195,8 @@ test("a theme's divider color and an app's border on a row's cells show on the p
     expect(blue[2], `themed at ${left}px is blue`).toBeGreaterThan(
       blue[0] + 60,
     );
-    // Row 2: the app's red border on the row's cells, the pinned one included.
+    // Row 2: the app's red row border, which the row's cells draw, the pinned
+    // one included.
     // Every pixel of the column: a pinned line of the theme's blue beside the
     // app's red fails here.
     const app = await dividerPixels(page, 1);
@@ -282,7 +283,7 @@ test("a top border on the next row's cells shows across the pinned column too", 
   }
 });
 
-test('a border recoloured by row state in CSS alone (tr:hover > td) reaches the pinned cell', async ({
+test('a row border recoloured by CSS state alone (tr:hover) reaches the pinned cell', async ({
   page,
 }) => {
   await mount(page, 'pinned-dividers-live');
@@ -476,7 +477,7 @@ test("a token border follows a Theme switched between the hooks' owner and the t
   }
 });
 
-test("a table revealed from state below the hooks' owner shows a border on a row's cells", async ({
+test("a table revealed from state below the hooks' owner shows a row border", async ({
   page,
 }) => {
   await page.goto(
@@ -496,7 +497,7 @@ test("a table revealed from state below the hooks' owner shows a border on a row
   }
 });
 
-test("a cell border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
+test("a row border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
   page,
 }) => {
   await page.goto(
@@ -517,31 +518,25 @@ test("a cell border recoloured without re-rendering the hooks' owner stays whole
   }
 });
 
-test('a border on a row itself is not drawn, under the pinned column or past it', async ({
+test("a cell border recoloured without re-rendering the hooks' owner stays whole under the pinned column", async ({
   page,
 }) => {
   await page.goto(
     `${storybook.origin}/iframe.html?id=core-tablestickycolumns--pinned-dividers-revealed&viewMode=story`,
   );
-  await page.getByRole('button', {name: 'Border on row'}).click();
+  await page.getByRole('button', {name: 'Border on cells'}).click();
   await page.getByRole('button', {name: 'Show table'}).click();
   await expect(page.locator('.astryx-table-scroll-wrapper')).toBeVisible();
-  // The rule applies, so what follows is about what the table draws.
-  await expect(
-    page.locator('.astryx-table-scroll-wrapper tbody tr').nth(1),
-  ).toHaveCSS('border-bottom-width', '2px');
+  await page.getByRole('button', {name: 'Recolour row'}).click();
   for (const left of [0, 150]) {
     await scrollTo(page, left);
-    const {pinned, unpinned} = await dividerPixels(page, 1);
-    for (const [where, column] of [
-      ['pinned', pinned],
-      ['unpinned', unpinned],
-    ] as const) {
-      const line = darkest(column);
-      // The theme's own gray divider, not the row's red.
-      expect(line[0], `${where} at ${left}px is drawn`).toBeLessThan(250);
-      expect(line[0] - line[2], `${where} at ${left}px`).toBeLessThan(30);
-    }
+    await expect
+      .poll(async () => {
+        const {pinned, unpinned} = await dividerPixels(page, 1);
+        const green = darkest(pinned);
+        return sameColumn(pinned, unpinned, 24) && green[1] > green[0] + 60;
+      }, `at ${left}px`)
+      .toBe(true);
   }
 });
 

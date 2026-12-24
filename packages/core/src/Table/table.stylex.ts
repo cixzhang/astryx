@@ -28,6 +28,13 @@ export const tableRowMarker: ReturnType<typeof stylex.defineMarker> =
   stylex.defineMarker();
 
 /**
+ * Scoped marker for a TableHeader inside a Table, whose own bottom border is
+ * the divider below the header: its last row takes it (TableRow).
+ */
+export const tableHeaderMarker: ReturnType<typeof stylex.defineMarker> =
+  stylex.defineMarker();
+
+/**
  * Overflow truncation for table cells.
  *
  * Applied at the <td>/<th> level when textOverflow is 'truncate'.

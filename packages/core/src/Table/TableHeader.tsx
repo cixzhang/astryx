@@ -2,11 +2,25 @@
 
 'use client';
 import type React from 'react';
-import type {ReactNode} from 'react';
+import {use, type ReactNode} from 'react';
 import * as stylex from '@stylexjs/stylex';
 import type {BaseProps} from '../BaseProps';
 import {mergeProps} from '../utils/mergeProps';
 import {themeProps} from '../utils/themeProps';
+import {borderVars, colorVars} from '../theme/tokens.stylex';
+import {TableContext} from './TableContext';
+import {tableHeaderMarker} from './table.stylex';
+
+const styles = stylex.create({
+  // The divider below the header, also with the Table's dividers off. A
+  // `thead` draws no border under separate borders: its last row takes this
+  // one and that row's cells draw it.
+  divider: {
+    borderBottomWidth: borderVars['--border-width'],
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+});
 
 export interface TableHeaderProps extends BaseProps<HTMLTableSectionElement> {
   ref?: React.Ref<HTMLTableSectionElement>;
@@ -21,12 +35,17 @@ export function TableHeader({
   style,
   ...rest
 }: TableHeaderProps) {
+  const isInTable = use(TableContext) != null;
   return (
     <thead
       ref={ref}
       {...mergeProps(
         themeProps('table-header'),
-        stylex.props(xstyle),
+        stylex.props(
+          isInTable && tableHeaderMarker,
+          isInTable && styles.divider,
+          xstyle,
+        ),
         className,
         style,
       )}

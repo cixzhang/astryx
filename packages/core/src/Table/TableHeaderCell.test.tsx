@@ -297,14 +297,23 @@ describe('TableHeaderCell', () => {
     const {container} = render(
       <Table data={users} columns={columns} dividers="none" />,
     );
+    // The header/body separator is unconditional inside a table: the header
+    // row sets it and the header cells inherit it.
+    const row = cssDeclarationsOf(
+      container.querySelector('thead tr') as Element,
+    ).join('\n');
+    expect(row).toMatch(
+      /:is\(thead ?> ?\*\) border-bottom-width: var\(--border-width\)/,
+    );
+    expect(row).toMatch(/:is\(thead ?> ?\*\) border-bottom-style: solid/);
+    expect(row).toMatch(
+      /:is\(thead ?> ?\*\) border-bottom-color: var\(--color-border\)/,
+    );
     const declarations = headerCellDeclarations(container);
-    // The header/body separator is unconditional inside a table.
-    expect(declarations).toContain('border-bottom-width: var(--border-width)');
-    expect(declarations).toContain('border-bottom-style: solid');
-    expect(declarations).toContain('border-bottom-color: var(--color-border)');
+    expect(declarations.join('\n')).toMatch(/border-bottom-width: inherit/);
     // …but the column divider is not.
-    expect(declarations.filter(d => d.includes('border-inline-end'))).toEqual(
-      [],
+    expect(declarations).not.toContain(
+      'border-inline-end-width: var(--border-width)',
     );
   });
 
@@ -312,18 +321,23 @@ describe('TableHeaderCell', () => {
     const {container} = render(
       <Table data={users} columns={columns} dividers="rows" />,
     );
+    // The last cell alone takes an end border, its row's.
     expect(
       headerCellDeclarations(container).filter(d =>
         d.includes('border-inline-end'),
       ),
-    ).toEqual([]);
+    ).toEqual([
+      ':last-child border-inline-end-width: inherit',
+      ':last-child border-inline-end-style: inherit',
+      ':last-child border-inline-end-color: inherit',
+    ]);
   });
 
   // StyleX packs the default and the `:last-child` override into one atomic
   // class, so this reads the rules the header cells carry rather than
   // comparing two cells — both carry byte-identical classes. The divider sits
   // on the logical inline-end edge so it mirrors under RTL.
-  it('draws a column divider that the last header cell zeroes out', () => {
+  it('draws a column divider, which the last header cell gives up for the end border of its row', () => {
     const {container} = render(
       <Table data={users} columns={columns} dividers="columns" />,
     );
@@ -335,7 +349,9 @@ describe('TableHeaderCell', () => {
     expect(declarations).toContain(
       'border-inline-end-color: var(--color-border)',
     );
-    expect(declarations).toContain(':last-child border-inline-end-width: 0');
+    expect(declarations).toContain(
+      ':last-child border-inline-end-width: inherit',
+    );
   });
 
   it('draws a column divider when the table divides on a grid', () => {
