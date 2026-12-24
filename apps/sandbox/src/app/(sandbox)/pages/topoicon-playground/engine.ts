@@ -443,6 +443,19 @@ function splitMarks(
 
 // -------------------------------------------------------------------- build
 
+/** How far the settings move each edge outwards, in units. */
+export function edgeShift(
+  {weight: level, size, isThickenedWhenSmall}: Settings,
+  strokeWidth: number,
+): number {
+  const shift = (deltaForWeight(level) * strokeWidth) / 2;
+  if (!isThickenedWhenSmall || size >= 24) {
+    return shift;
+  }
+  const boosted = Math.max(SMALLEST_BOOST, size);
+  return shift + (sizeBoost(boosted) * 24) / boosted;
+}
+
 /** Builds one icon. */
 export function buildIcon(
   library: IconLibrary,
@@ -451,7 +464,7 @@ export function buildIcon(
 ): BuiltIcon {
   const {shapes} = library;
   const strokeWidth = strokeWidthOf(library, name);
-  const {style, size, isPixel, grid} = settings;
+  const {style, isPixel, grid} = settings;
   const base = baseOf(library, name, settings);
   const shape = shapeOf(library, name, base);
   const isMorphed = style === 'filled' && base === 'outline';
@@ -462,11 +475,7 @@ export function buildIcon(
     paths = closeHoles(paths, mask);
   }
 
-  let delta = (deltaForWeight(settings.weight) * strokeWidth) / 2;
-  if (settings.isThickenedWhenSmall && size < 24) {
-    const boosted = Math.max(SMALLEST_BOOST, size);
-    delta += (sizeBoost(boosted) * 24) / boosted;
-  }
+  const delta = edgeShift(settings, strokeWidth);
   if (Math.abs(delta) > 1e-4) {
     paths = weight(paths, delta);
   }
