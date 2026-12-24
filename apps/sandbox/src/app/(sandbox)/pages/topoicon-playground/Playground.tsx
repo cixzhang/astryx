@@ -42,10 +42,13 @@ import {
   centrelines,
   hasStyle,
   sharpestSetting,
+  hasField,
+  type Freeform,
   type IconLibrary,
   type Settings,
 } from './engine';
-import {IconDrawing, LargeDrawing} from './IconDrawing';
+import {IconDrawing, LARGE_STEP, LargeDrawing} from './IconDrawing';
+import {MorphControls, type MorphView} from './MorphControls';
 import {
   FALLBACK_ICON,
   LIBRARY_LABEL,
@@ -118,7 +121,11 @@ const styles = stylex.create({
 
 // ----------------------------------------------------------------- settings
 
-function useSettings(view: View, size: number): Settings {
+function useSettings(
+  view: View,
+  size: number,
+  freeform: Freeform | null,
+): Settings {
   const {style, fillFrom, duotone, isPixel, grid, weight} = view;
   const {isThickenedWhenSmall, sharpness, squareEnds, keepsBox} = view;
   // One object per set of values, so an icon that does not change is not rebuilt.
@@ -135,6 +142,7 @@ function useSettings(view: View, size: number): Settings {
       sharpness: sharpness / 100,
       squareEnds: squareEnds / 100,
       keepsBox,
+      freeform,
     }),
     [
       style,
@@ -148,6 +156,7 @@ function useSettings(view: View, size: number): Settings {
       sharpness,
       squareEnds,
       keepsBox,
+      freeform,
     ],
   );
 }
@@ -166,7 +175,7 @@ function describe(
   view: View,
   settings: Settings,
 ): string {
-  const {base} = buildIcon(library, icon, settings);
+  const {base} = buildIcon(library, icon, {...settings, freeform: null});
   const limit = sharpestSetting(library, icon, base);
   if (Math.max(settings.sharpness, settings.squareEnds) > limit) {
     return `Corners stop at ${Math.round(limit * 100)}% sharper, to keep every part`;
@@ -217,9 +226,14 @@ function svgText(
   icon: string,
   settings: Settings,
 ): string {
-  const {ink, accent, wash} = buildIcon(library, icon, settings);
+  const {ink, accent, wash, rule} = buildIcon(
+    library,
+    icon,
+    settings,
+    LARGE_STEP,
+  );
   const path = (d: string, extra: string): string =>
-    d && `<path fill="currentColor"${extra} fill-rule="evenodd" d="${d}"/>`;
+    d && `<path fill="currentColor"${extra} fill-rule="${rule}" d="${d}"/>`;
   const {size, isPixel} = settings;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24"${isPixel ? ' shape-rendering="crispEdges"' : ''}>`,
@@ -343,13 +357,22 @@ export function Playground({
     view.duotone === 'drawn' && !hasDrawnDuotone
       ? {...view, duotone: 'body'}
       : view;
-  const settings = useSettings(shown, shown.size);
-  const sampleSettings = useSettings(shown, SAMPLE_SIZE);
+  const [morph, setMorph] = useState<MorphView | null>(null);
+  const formulas = morph?.working;
+  const amount = (morph?.amount ?? 0) / 100;
+  const freeform = useMemo(
+    () => (formulas ? {formulas, amount} : null),
+    [formulas, amount],
+  );
+  const settings = useSettings(shown, shown.size, freeform);
+  const sampleSettings = useSettings(shown, SAMPLE_SIZE, freeform);
   // The large icon follows a slider at once. The many small ones catch up.
   const gridSettings = useDeferredValue(settings);
   const laterSamples = useDeferredValue(sampleSettings);
-  const change = (part: Partial<View>) =>
-    setView(current => ({...current, ...part}));
+  const change = useCallback(
+    (part: Partial<View>) => setView(current => ({...current, ...part})),
+    [],
+  );
   const choose = useCallback(
     (name: string) => setChosen({name, from: libraryId}),
     [libraryId],
@@ -398,7 +421,13 @@ export function Playground({
             </Text>
             <HStack gap={2} wrap="wrap">
               <CopyButton getText={() => svgText(library, icon, settings)} />
-              <Button label="Reset" onClick={() => setView(DEFAULT_VIEW)} />
+              <Button
+                label="Reset"
+                onClick={() => {
+                  setView(DEFAULT_VIEW);
+                  setMorph(null);
+                }}
+              />
             </HStack>
           </VStack>
         </HStack>
@@ -436,6 +465,11 @@ export function Playground({
             onLibraryChange={onLibraryChange}
           />
           <VStack gap={6}>
+            <MorphControls
+              morph={morph}
+              isChangeable={!morph || hasField(library, icon)}
+              onChange={setMorph}
+            />
             <Samples
               renderIcon={lucideName => (
                 <IconDrawing
@@ -465,8 +499,9 @@ export function Playground({
             </VStack>
             <Text type="supporting" color="secondary" as="p" display="block">
               Every axis runs the TopoIcon code in Astryx Lab, except the choice
-              of areas for the second colour, which this page makes. At extreme
-              weights a few badge icons, such as user-plus, can close a gap.
+              of areas for the second colour and the freeform morphs, which this
+              page makes. At extreme weights a few badge icons, such as
+              user-plus, can close a gap.
             </Text>
             <Collapsible
               trigger={`Licence of the ${LIBRARY_LABEL[libraryId]} icons`}

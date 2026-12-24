@@ -8,9 +8,10 @@
  * @position TopoIcon playground; joins the Lab TopoIcon build steps so that
  *   every axis can change at once
  *
- * The order is: roundness, fill, weight, colour, pixels. Every step is Lab
- * code, except the duotone area choice in colorAreas.ts. This file only
- * prepares the input of each step and nests the result.
+ * The order is: roundness, fill, weight, colour, freeform morph, pixels. Every
+ * step is Lab code, except the duotone area choice in colorAreas.ts and the
+ * freeform morphs in freeform.ts. This file only prepares the input of each
+ * step and nests the result.
  * It reads no file and no URL, so the generator in Node uses it too.
  */
 
@@ -44,19 +45,26 @@ import {
   type RoundnessData,
   type RoundnessParams,
 } from '../../../../../../../packages/lab/src/topoicon/generate/roundness';
-import {
-  flattenSegment,
-  outlineLoops,
-  strokeGraph,
-  type EdgeSide,
-  type OutlineLoop,
-} from '../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
+import {flattenSegment} from '../../../../../../../packages/lab/src/topoicon/generate/strokeGraph';
 import {
   boundsOf,
   colorAreas,
   type ColorAreas,
   type PolygonPart,
 } from './colorAreas';
+import {
+  evaluatorsOf,
+  innerContour,
+  morphContour,
+  prepareField,
+  traceContour,
+  type Evaluators,
+  type Field,
+  type Formulas,
+  type Placement,
+  type Trace,
+} from './freeform';
+import {skeletonOf, type Skeleton} from './skeleton';
 
 export type IconStyle = 'outline' | 'filled' | 'duotone';
 /** The drawings that a model stores with their own shapes. */
@@ -83,6 +91,14 @@ export interface Settings {
   squareEnds: number;
   /** Keep the bounding box of the drawing when corners get sharp. */
   keepsBox: boolean;
+  /** Formulas over the centrelines, or null for none. */
+  freeform: Freeform | null;
+}
+
+export interface Freeform {
+  formulas: Formulas;
+  /** The value of `amount` in the formulas, 0 to 1. */
+  amount: number;
 }
 
 export const AS_DRAWN: Settings = {
@@ -97,6 +113,7 @@ export const AS_DRAWN: Settings = {
   sharpness: 0,
   squareEnds: 0,
   keepsBox: true,
+  freeform: null,
 };
 
 /** The best way to make the filled icon from the outline. */
@@ -122,6 +139,8 @@ export interface BuiltIcon {
   wash: string;
   /** The drawing that the icon was built from. */
   base: DrawnStyle;
+  /** The fill rule of the paths. */
+  rule: ExactPath['rule'];
 }
 
 interface Part {
@@ -146,6 +165,10 @@ export interface IconLibrary {
   params: RoundnessParams;
   drawings: Map<string, Shape>;
   areas: Map<string, ColorAreas | null>;
+  skeletons: Map<string, Skeleton>;
+  fields: Map<string, Field | null>;
+  /** The latest drawings that were traced for a freeform morph, per icon. */
+  traced: Map<string, TracedIcon[]>;
 }
 
 /** At this overlap the filled icon made from the outline replaces the drawing. */
@@ -172,6 +195,9 @@ export function openLibrary(
     params: resolveRoundnessParams({solidStrokeWidth: strokeWidth}),
     drawings: new Map(),
     areas: new Map(),
+    skeletons: new Map(),
+    fields: new Map(),
+    traced: new Map(),
   };
 }
 
@@ -436,14 +462,39 @@ function splitMarks(
 
 // -------------------------------------------------------------------- build
 
-/** Builds one icon. */
-export function buildIcon(
+/** An icon in parts, before the freeform morph and the pixels. */
+interface Layout {
+  parts: readonly Part[];
+  ink: readonly Part[];
+  accent: readonly Part[];
+  wash: readonly Part[];
+  base: DrawnStyle;
+}
+
+/** What the weight and the small size add to each side of a stroke. */
+function strokeDelta(
+  strokeWidth: number,
+  {weight: value, isThickenedWhenSmall, size}: Settings,
+): number {
+  const delta = (deltaForWeight(value) * strokeWidth) / 2;
+  if (!isThickenedWhenSmall || size >= 24) {
+    return delta;
+  }
+  const boosted = Math.max(SMALLEST_BOOST, size);
+  return delta + (sizeBoost(boosted) * 24) / boosted;
+}
+
+const withDelta = (paths: ExactPath[], delta: number): ExactPath[] =>
+  Math.abs(delta) > 1e-4 ? weight(paths, delta) : paths;
+
+function layOut(
   library: IconLibrary,
   name: string,
   settings: Settings,
-): BuiltIcon {
+  delta: number,
+): Layout {
   const {strokeWidth, shapes} = library;
-  const {style, size, isPixel, grid} = settings;
+  const {style} = settings;
   const base = baseOf(library, name, settings);
   const shape = shapeOf(library, name, base);
   const isMorphed = style === 'filled' && base === 'outline';
@@ -453,17 +504,7 @@ export function buildIcon(
   if (mask) {
     paths = closeHoles(paths, mask);
   }
-
-  let delta = (deltaForWeight(settings.weight) * strokeWidth) / 2;
-  if (settings.isThickenedWhenSmall && size < 24) {
-    const boosted = Math.max(SMALLEST_BOOST, size);
-    delta += (sizeBoost(boosted) * 24) / boosted;
-  }
-  if (Math.abs(delta) > 1e-4) {
-    paths = weight(paths, delta);
-  }
-
-  const {d} = paths[0];
+  const {d} = withDelta(paths, delta)[0];
   const parts = isMorphed
     ? partsByNesting(d)
     : partsInOrder(d, shape.holeCounts);
@@ -475,19 +516,281 @@ export function buildIcon(
     style === 'duotone' && wash.length === 0
       ? splitMarks(parts, strokeWidth)
       : {ink: parts, accent: []};
+  return {parts, ink, accent, wash, base};
+}
+
+/**
+ * Builds one icon. A freeform morph follows the outline in steps of at most
+ * `step` units.
+ */
+export function buildIcon(
+  library: IconLibrary,
+  name: string,
+  settings: Settings,
+  step = GRID_STEP,
+): BuiltIcon {
+  const {strokeWidth} = library;
+  const {isPixel, grid, freeform} = settings;
+  const delta = strokeDelta(strokeWidth, settings);
+  const field = freeform && fieldOf(library, name);
+  const morphed =
+    freeform && field
+      ? applyFreeform(library, name, settings, {field, freeform, delta, step})
+      : null;
+  const layout = morphed ?? layOut(library, name, settings, delta);
+  const {base} = layout;
   if (isPixel) {
     const stroke = strokeWidth + 2 * delta;
-    return {...drawCells({parts, ink, accent, wash}, grid, stroke), base};
+    return {...drawCells(layout, grid, stroke), base, rule: 'evenodd'};
   }
+  const clear = morphed?.clear ?? NO_CLEAR_LINES;
   const join = (list: readonly Part[]): string => list.map(pathOf).join('');
-  return {ink: join(ink), accent: join(accent), wash: join(wash), base};
+  return {
+    ink: join(layout.ink) + clear.ink,
+    accent: join(layout.accent) + clear.accent,
+    wash: join(layout.wash),
+    base,
+    rule: morphed ? 'nonzero' : 'evenodd',
+  };
+}
+
+// ---------------------------------------------------------------- freeform
+
+/** Step along the outline for small icons, in units of the frame. */
+const GRID_STEP = 0.3;
+/** Drawings to keep per icon: the grid, the large icon and a sample. */
+const MAX_TRACED = 3;
+
+/** Path data that cuts the clear line out of the strokes. */
+interface ClearLines {
+  ink: string;
+  accent: string;
+}
+
+const NO_CLEAR_LINES: ClearLines = {ink: '', accent: ''};
+
+interface TracedPart {
+  outer: Trace;
+  holes: Trace[];
+}
+
+/** A drawing whose contours know their place on the centrelines. */
+interface TracedIcon {
+  key: string;
+  layout: Layout;
+  traces: Map<string, Trace>;
+  /** The parts of the outline that a filled icon goes with, when needed. */
+  outline: TracedPart[] | null;
+}
+
+/** The skeleton of an outline, from the stroke graph in Lab. */
+function outlineSkeleton(library: IconLibrary, name: string): Skeleton {
+  let skeleton = library.skeletons.get(name);
+  if (!skeleton) {
+    const paths = drawingPaths(library, name, 'outline');
+    skeleton = skeletonOf(paths, library.params);
+    library.skeletons.set(name, skeleton);
+  }
+  return skeleton;
+}
+
+function fieldOf(library: IconLibrary, name: string): Field | null {
+  let field = library.fields.get(name);
+  if (field === undefined) {
+    const skeleton = outlineSkeleton(library, name);
+    field = skeleton.isClean ? prepareField(skeleton) : null;
+    library.fields.set(name, field);
+  }
+  return field;
+}
+
+/** Whether a freeform morph can change the icon. It needs a clean stroke graph. */
+export function hasField(library: IconLibrary, name: string): boolean {
+  return fieldOf(library, name) !== null;
+}
+
+/** Where the centrelines go when the box of a sharp icon is kept. */
+function placementOf(
+  library: IconLibrary,
+  shape: Shape,
+  settings: Settings,
+): Placement {
+  if (!settings.keepsBox) {
+    return {scale: 1, x: 0, y: 0};
+  }
+  const boxOf = (paths: readonly ExactPath[]) =>
+    boundsOf(paths.flatMap(p => contoursOf(p.d)).flatMap(c => polygon(c)));
+  const box = boxOf(shape.paths);
+  const grown = boxOf(rounded(library, shape, settings, false));
+  const {strokeWidth} = library;
+  // Lab keeps the stroke width, so only the box less one stroke scales.
+  const scale = Math.min(
+    1,
+    ...[0, 1].flatMap(i => {
+      const target = box[i + 2] - box[i] - strokeWidth;
+      const size = grown[i + 2] - grown[i] - strokeWidth;
+      return target > 0 && size > target ? [target / size] : [];
+    }),
+  );
+  const shift = (i: number): number =>
+    (box[i] + box[i + 2]) / 2 - (scale * (grown[i] + grown[i + 2])) / 2;
+  return scale === 1
+    ? {scale: 1, x: 0, y: 0}
+    : {scale, x: shift(0), y: shift(1)};
+}
+
+interface FreeformInput {
+  field: Field;
+  freeform: Freeform;
+  delta: number;
+  step: number;
+}
+
+/** Lays an icon out and traces it, or finds that work from the last time. */
+function tracedIcon(
+  library: IconLibrary,
+  name: string,
+  settings: Settings,
+  {field, delta, step}: FreeformInput,
+): TracedIcon {
+  const {style, duotone, sharpness, squareEnds, keepsBox} = settings;
+  const base = baseOf(library, name, settings);
+  const key = [
+    base,
+    style,
+    duotone,
+    sharpness,
+    squareEnds,
+    keepsBox,
+    delta,
+    step,
+  ].join();
+  const recent = library.traced.get(name) ?? [];
+  let traced = recent.find(entry => entry.key === key);
+  if (!traced) {
+    const layout = layOut(library, name, settings, delta);
+    const shape = shapeOf(library, name, base);
+    const placement = placementOf(library, shape, settings);
+    const contours = [layout.parts, layout.wash]
+      .flat()
+      .flatMap(part => [part.outer, ...part.holes]);
+    const traces = new Map(
+      [...new Set(contours)].map(contour => [
+        contour,
+        traceContour(field, polygon(contour), step, placement),
+      ]),
+    );
+    traced = {key, layout, traces, outline: null};
+  }
+  library.traced.set(
+    name,
+    [traced, ...recent.filter(entry => entry !== traced)].slice(0, MAX_TRACED),
+  );
+  return traced;
+}
+
+/** The outline that a filled icon goes with, for the clear line in its strokes. */
+function outlineTraces(
+  library: IconLibrary,
+  name: string,
+  settings: Settings,
+  {field, delta, step}: FreeformInput,
+): TracedPart[] {
+  const shape = shapeOf(library, name, 'outline');
+  const placement = placementOf(library, shape, settings);
+  const paths = rounded(library, shape, settings, settings.keepsBox);
+  const trace = (contour: string): Trace =>
+    traceContour(field, polygon(contour), step, placement);
+  return partsInOrder(withDelta(paths, delta)[0].d, shape.holeCounts).map(
+    ({outer, holes}) => ({outer: trace(outer), holes: holes.map(trace)}),
+  );
+}
+
+/** The morphed icon, or null when the formulas leave it as it is. */
+function applyFreeform(
+  library: IconLibrary,
+  name: string,
+  settings: Settings,
+  input: FreeformInput,
+): (Layout & {clear: ClearLines}) | null {
+  const {formulas, amount} = input.freeform;
+  const evaluators: Evaluators = evaluatorsOf(formulas);
+  const half = library.strokeWidth / 2 + input.delta;
+  const traced = tracedIcon(library, name, settings, input);
+  const {layout, traces} = traced;
+  const traceOf = (contour: string): Trace => {
+    const trace = traces.get(contour);
+    if (!trace) {
+      throw new Error(`${name} has a contour without a trace`);
+    }
+    return trace;
+  };
+  let isChanged = false;
+  // The parts come back in the ink or the accent, so keep each result.
+  const morphed = new Map<Part, Part>();
+  const bend = (contour: string, isHole: boolean): string => {
+    const trace = traceOf(contour);
+    const result = morphContour(trace, evaluators, amount, half, isHole);
+    isChanged ||= result.isChanged;
+    return result.d;
+  };
+  const bendAll = (parts: readonly Part[]): Part[] =>
+    parts.map(part => {
+      const known = morphed.get(part);
+      if (known) {
+        return known;
+      }
+      const result = {
+        outer: bend(part.outer, false),
+        holes: part.holes.map(hole => bend(hole, true)),
+      };
+      morphed.set(part, result);
+      return result;
+    });
+
+  let clear = NO_CLEAR_LINES;
+  if (evaluators.hasInner && !settings.isPixel) {
+    const line = (trace: Trace, isHole: boolean): string =>
+      innerContour(trace, evaluators, amount, half, isHole);
+    const linesIn = (parts: readonly TracedPart[]): string =>
+      parts
+        .map(({outer, holes}) =>
+          [line(outer, false), ...holes.map(hole => line(hole, true))].join(''),
+        )
+        .join('');
+    const tracedParts = (parts: readonly Part[]): TracedPart[] =>
+      parts.map(({outer, holes}) => ({
+        outer: traceOf(outer),
+        holes: holes.map(traceOf),
+      }));
+    if (settings.style === 'filled') {
+      // A closed hole leaves one side of its stroke, so take both from the outline.
+      traced.outline ??= outlineTraces(library, name, settings, input);
+      clear = {ink: linesIn(traced.outline), accent: ''};
+    } else {
+      clear = {
+        ink: linesIn(tracedParts(layout.ink)),
+        accent: linesIn(tracedParts(layout.accent)),
+      };
+    }
+    isChanged = true;
+  }
+  const result = {
+    parts: bendAll(layout.parts),
+    ink: bendAll(layout.ink),
+    accent: bendAll(layout.accent),
+    wash: bendAll(layout.wash),
+    base: layout.base,
+    clear,
+  };
+  return isChanged ? result : null;
 }
 
 function drawCells(
   icon: Record<'parts' | 'ink' | 'accent' | 'wash', readonly Part[]>,
   grid: number,
   stroke: number,
-): Omit<BuiltIcon, 'base'> {
+): Omit<BuiltIcon, 'base' | 'rule'> {
   const steps = 3;
   const surfaces = icon.parts.map(part => polygonsOf(part, steps));
   const {cells} = pixelate({surfaces}, {grid, stroke});
@@ -553,67 +856,16 @@ export interface Centrelines {
   nodes: Array<{at: Point; degree: number}>;
 }
 
-const round2 = (v: number): number => Math.round(v * 100) / 100;
-
-function pointOnLoop(loop: OutlineLoop, at: number): Point {
-  const wrapped = ((at % loop.length) + loop.length) % loop.length;
-  let index = loop.starts.length - 1;
-  while (index > 0 && loop.starts[index] > wrapped) {
-    index--;
-  }
-  const start = loop.starts[index];
-  const end = loop.starts[index + 1] ?? loop.length;
-  return pointAt(loop.segs[index], (wrapped - start) / (end - start || 1));
-}
-
-function meanOf(points: readonly Point[]): Point {
-  const sum = points.reduce(([x, y], p) => [x + p[0], y + p[1]], [0, 0]);
-  return [round2(sum[0] / points.length), round2(sum[1] / points.length)];
-}
-
-/** Computes the stroke graph of one outline and draws its middle lines. */
+/** The middle lines and the nodes of one outline. */
 export function centrelines(library: IconLibrary, name: string): Centrelines {
-  const loops = outlineLoops(drawingPaths(library, name, 'outline'));
-  const graph = strokeGraph(loops, library.params);
-  const middle = (
-    side: EdgeSide,
-    {at, partner}: EdgeSide['samples'][number],
-  ): Point =>
-    meanOf([
-      pointOnLoop(loops[side.loop], at),
-      pointOnLoop(loops[partner.loop], partner.at),
-    ]);
-  const seen = new Set<EdgeSide>();
-  const lines = graph.sides.map(side => {
-    if (side.mate && seen.has(side.mate)) {
-      return '';
-    }
-    seen.add(side);
-    const last = side.samples.length - 1;
-    const points = side.samples
-      .filter((_, i) => i % 3 === 0 || i === last)
-      .map(sample => middle(side, sample).join(' '));
-    return `M${points.join('L')}${side.ring ? 'Z' : ''}`;
-  });
-  const nodes = graph.nodes.map(({degree, sectors}) => ({
-    degree,
-    at: meanOf(
-      sectors.flatMap(({from, to}) => [
-        middle(from, from.samples[from.samples.length - 1]),
-        middle(to, to.samples[0]),
-      ]),
-    ),
-  }));
-  const dots = graph.solids.map(index => {
-    const {segs} = loops[index];
-    const [left, top, right, bottom] = boundsOf(segs.flatMap(flattenSegment));
-    return {
-      degree: 0,
-      at: meanOf([
-        [left, top],
-        [right, bottom],
-      ]),
-    };
-  });
-  return {d: lines.join(''), nodes: [...nodes, ...dots]};
+  const {lines, nodes} = outlineSkeleton(library, name);
+  return {
+    d: lines
+      .map(
+        ({points, ends}) =>
+          `M${points.map(p => p.join(' ')).join('L')}${ends ? '' : 'Z'}`,
+      )
+      .join(''),
+    nodes: nodes.map(({at, degree}) => ({at, degree})),
+  };
 }

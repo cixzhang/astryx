@@ -5,8 +5,9 @@
 /**
  * @file IconDrawing.tsx
  * @input An open icon library, an icon name and the settings
- * @output Exports `IconDrawing` (one icon at one size) and `LargeDrawing`
+ * @output Exports `IconDrawing` (one icon at one size), `LargeDrawing`
  *   (the big view, with the original drawing and the centrelines on request)
+ *   and `LARGE_STEP`
  * @position TopoIcon playground; draws what engine.ts builds
  */
 
@@ -48,9 +49,12 @@ const SECOND_COLOR = dataVars['--color-data-categorical-blue'];
 const OVERLAY_COLOR = dataVars['--color-data-categorical-orange'];
 const JUNCTION_COLOR = dataVars['--color-data-categorical-pink'];
 
+/** The large icon follows a freeform morph in smaller steps than the small ones. */
+export const LARGE_STEP = 0.08;
+
 function IconPaths({icon, isPixel}: {icon: BuiltIcon; isPixel: boolean}) {
   return (
-    <>
+    <g fillRule={icon.rule}>
       {icon.wash !== '' && (
         // The thin stroke closes the hairline between the area and its border.
         <path
@@ -62,7 +66,7 @@ function IconPaths({icon, isPixel}: {icon: BuiltIcon; isPixel: boolean}) {
       )}
       {icon.ink !== '' && <path d={icon.ink} fill="currentColor" />}
       {icon.accent !== '' && <path d={icon.accent} fill={SECOND_COLOR} />}
-    </>
+    </g>
   );
 }
 
@@ -84,7 +88,6 @@ export const IconDrawing = memo(function IconDrawing({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fillRule="evenodd"
       shapeRendering={settings.isPixel ? 'crispEdges' : undefined}
       aria-hidden="true">
       <IconPaths
@@ -120,12 +123,11 @@ export function LargeDrawing({
     <svg
       {...stylex.props(styles.large)}
       viewBox="0 0 24 24"
-      fillRule="evenodd"
       shapeRendering={settings.isPixel ? 'crispEdges' : undefined}
       role="img"
       aria-label={name}>
       <IconPaths
-        icon={buildIcon(library, name, settings)}
+        icon={buildIcon(library, name, settings, LARGE_STEP)}
         isPixel={settings.isPixel}
       />
       {original && (

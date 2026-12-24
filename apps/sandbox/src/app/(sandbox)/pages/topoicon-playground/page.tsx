@@ -7,7 +7,7 @@
  * @position Sandbox page: TopoIcon playground. Sliders and switches change
  *   the size, weight, corners, line ends, fill, second colour and pixel grid
  *   of every icon in one of three open icon libraries at once, with the Lab
- *   TopoIcon code.
+ *   TopoIcon code. A separate section, off by default, adds freeform morphs.
  */
 
 import {useEffect, useState} from 'react';

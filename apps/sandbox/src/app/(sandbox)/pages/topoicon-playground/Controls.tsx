@@ -9,6 +9,7 @@
  * @position TopoIcon playground; the column of sliders and switches
  */
 
+import {memo} from 'react';
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -145,7 +146,8 @@ function Toggle({
   );
 }
 
-export function Controls({
+/** `onChange` must keep its identity: the controls skip the frames of a playing morph. */
+export const Controls = memo(function Controls({
   hasDrawnDuotone,
   libraryId,
   view,
@@ -312,4 +314,4 @@ export function Controls({
       </VStack>
     </VStack>
   );
-}
+});
