@@ -4,7 +4,7 @@
  * @file freeform.ts
  * @input The skeleton of an icon, a contour of its outline and four formulas
  * @output Exports `prepareField`, `traceContour`, `morphContour`,
- *   `formulaError`, `NO_CHANGE`, `VARIABLES` and their types
+ *   `formulaError`, `NO_CHANGE`, `VARIABLES`, the limits and their types
  * @position TopoIcon playground; the last step before colour is drawn
  *
  * Every point of a contour belongs to the nearest point of the centrelines.
@@ -22,7 +22,10 @@ import type {
   Loop,
   Point,
 } from '../../../../../../../packages/lab/src/topoicon/format/types';
-import {signedArea} from '../../../../../../../packages/lab/src/topoicon/generate/geometry';
+import {
+  GRID,
+  signedArea,
+} from '../../../../../../../packages/lab/src/topoicon/generate/geometry';
 import {
   along,
   distance,
@@ -33,20 +36,24 @@ import {
 import {compile, type Formula, type Scope} from './formula';
 import type {Skeleton, SkeletonNode} from './skeleton';
 
+/** The distance to something that the icon does not have. */
+export const FAR = 99;
+
 /** What a formula can ask about a place on the centrelines. */
 export const VARIABLES = {
   amount: 'the slider, 0 to 1',
   half: 'half the stroke width',
-  t: 'place along the line, 0 to 1',
+  t: 'place along the line, 0 to 1. A line runs from one end, bend or junction to the next',
   s: 'distance along the line',
   len: 'length of the line',
-  end: 'distance to the nearest open line end, 99 without one',
-  join: 'distance to the nearest junction, 99 without one',
-  branch: 'the same, only on lines that meet a straighter pair of lines',
+  end: `distance to the nearest open line end, ${FAR} without one`,
+  join: `distance to the nearest junction, ${FAR} without one`,
+  branch: `distance to a junction where a straighter pair of lines runs through and this line meets it, ${FAR} elsewhere`,
   angle: 'direction, 0 flat to 90 upright',
-  order: 'pen order, from 0 to just below 1',
-  x: 'position across, 0 to 24',
-  y: 'position down, 0 to 24',
+  order:
+    'the moment a pen that draws the icon gets here, from 0 to just below 1',
+  x: `position across, 0 to ${GRID}`,
+  y: `position down, 0 to ${GRID}`,
 } as const;
 
 const NAMES = Object.keys(VARIABLES);
@@ -148,8 +155,6 @@ function simplify(points: Loop, tolerance: number): Loop {
 
 // ------------------------------------------------------------------- field
 
-/** The distance to something that the icon does not have. */
-const FAR = 99;
 /** A line's direction at a node is taken over this length. */
 const DIRECTION_LENGTH = 1.2;
 /** The direction at a place is taken over this length to each side. */
@@ -665,9 +670,9 @@ export function evaluatorsOf(formulas: Formulas): Evaluators {
   };
 }
 
-const MAX_WIDTH = 6;
+export const MAX_WIDTH = 6;
 /** The clear line leaves at least this share of the stroke. */
-const MAX_INNER = 0.95;
+export const MAX_INNER = 0.95;
 /** A stroke this thin is hidden. */
 const HIDDEN = 0.01;
 

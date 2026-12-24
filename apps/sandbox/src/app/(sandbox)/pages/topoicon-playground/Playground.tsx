@@ -35,6 +35,7 @@ import {
   spacingVars,
   textSizeVars,
 } from '@astryxdesign/core/theme/tokens.stylex';
+import {CopyButton} from './CopyButton';
 import {Controls, DEFAULT_VIEW, PRESETS, type View} from './Controls';
 import {
   boxScale,
@@ -313,20 +314,6 @@ const IconCell = memo(function IconCell({
   );
 });
 
-function CopyButton({getText}: {getText: () => string}) {
-  const [label, setLabel] = useState('Copy SVG');
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(getText());
-      setLabel('Copied');
-    } catch {
-      setLabel('Copy blocked');
-    }
-    setTimeout(() => setLabel('Copy SVG'), 1500);
-  };
-  return <Button label={label} variant="primary" onClick={copy} />;
-}
-
 // -------------------------------------------------------------------- body
 
 export function Playground({
@@ -420,7 +407,11 @@ export function Playground({
               {describe(library, libraryId, icon, shown, settings)}
             </Text>
             <HStack gap={2} wrap="wrap">
-              <CopyButton getText={() => svgText(library, icon, settings)} />
+              <CopyButton
+                label="Copy SVG"
+                variant="primary"
+                getText={() => svgText(library, icon, settings)}
+              />
               <Button
                 label="Reset"
                 onClick={() => {

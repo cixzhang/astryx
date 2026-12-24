@@ -4,7 +4,7 @@
  * @file formula.ts
  * @input The text of a formula and the names that it may use
  * @output Exports `compile`, which gives a function from values to a number,
- *   and `FUNCTION_NAMES`
+ *   `FUNCTION_HELP`, `OPERATOR_NAMES` and `MAX_FORMULA_LENGTH`
  * @position TopoIcon playground; the small language of the freeform morphs
  *
  * A formula never runs as JavaScript. The parser knows numbers, the given
@@ -19,7 +19,7 @@ export type Formula = (scope: Scope) => number;
 type NumberFunction = (...values: number[]) => number;
 type Operator = (a: number, b: number) => number;
 
-const MAX_LENGTH = 300;
+export const MAX_FORMULA_LENGTH = 300;
 const TINY = 1e-9;
 const RADIANS = Math.PI / 180;
 
@@ -46,26 +46,94 @@ function smooth(from: number, to: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Each function with the number of values it takes. Angles are in degrees. */
-const FUNCTIONS = new Map<string, readonly [number, NumberFunction]>([
-  ['abs', [1, Math.abs]],
-  ['sqrt', [1, x => Math.sqrt(Math.max(0, x))]],
-  ['round', [1, Math.round]],
-  ['floor', [1, Math.floor]],
-  ['sign', [1, Math.sign]],
-  ['sin', [1, x => Math.sin(x * RADIANS)]],
-  ['cos', [1, x => Math.cos(x * RADIANS)]],
-  ['min', [2, Math.min]],
-  ['max', [2, Math.max]],
-  ['mod', [2, (a, b) => ((a % b) + b) % b]],
-  ['clamp', [3, clamp]],
-  ['mix', [3, (a, b, t) => a + (b - a) * t]],
-  ['smooth', [3, smooth]],
-  ['noise', [1, noise]],
-  ['random', [1, random]],
-]);
+interface KnownFunction {
+  name: string;
+  /** The names of the values it takes. */
+  values: readonly string[];
+  meaning: string;
+  run: NumberFunction;
+}
 
-export const FUNCTION_NAMES: readonly string[] = [...FUNCTIONS.keys()];
+const FUNCTIONS: readonly KnownFunction[] = [
+  {name: 'abs', values: ['x'], meaning: 'x without its sign', run: Math.abs},
+  {
+    name: 'sqrt',
+    values: ['x'],
+    meaning: 'square root, 0 below 0',
+    run: x => Math.sqrt(Math.max(0, x)),
+  },
+  {
+    name: 'round',
+    values: ['x'],
+    meaning: 'nearest whole number',
+    run: Math.round,
+  },
+  {
+    name: 'floor',
+    values: ['x'],
+    meaning: 'whole number at or below x',
+    run: Math.floor,
+  },
+  {name: 'sign', values: ['x'], meaning: '-1, 0 or 1', run: Math.sign},
+  {
+    name: 'sin',
+    values: ['angle'],
+    meaning: 'sine of an angle in degrees',
+    run: x => Math.sin(x * RADIANS),
+  },
+  {
+    name: 'cos',
+    values: ['angle'],
+    meaning: 'cosine of an angle in degrees',
+    run: x => Math.cos(x * RADIANS),
+  },
+  {name: 'min', values: ['a', 'b'], meaning: 'the smaller one', run: Math.min},
+  {name: 'max', values: ['a', 'b'], meaning: 'the larger one', run: Math.max},
+  {
+    name: 'mod',
+    values: ['a', 'b'],
+    meaning: 'rest of a / b, never negative when b is positive',
+    run: (a, b) => ((a % b) + b) % b,
+  },
+  {
+    name: 'clamp',
+    values: ['x', 'low', 'high'],
+    meaning: 'x kept between low and high',
+    run: clamp,
+  },
+  {
+    name: 'mix',
+    values: ['a', 'b', 't'],
+    meaning: 'a when t is 0, b when t is 1, and evenly between',
+    run: (a, b, t) => a + (b - a) * t,
+  },
+  {
+    name: 'smooth',
+    values: ['from', 'to', 'x'],
+    meaning: '0 up to from, 1 after to, and an S-curve between',
+    run: smooth,
+  },
+  {
+    name: 'noise',
+    values: ['x'],
+    meaning: 'smooth random wave from -1 to 1, the same every time',
+    run: noise,
+  },
+  {
+    name: 'random',
+    values: ['x'],
+    meaning:
+      'a number from 0 to 1 that jumps with every x, the same every time',
+    run: random,
+  },
+];
+
+/** How to call each function and what it gives. */
+export const FUNCTION_HELP = FUNCTIONS.map(({name, values, meaning}) => ({
+  name,
+  call: `${name}(${values.join(', ')})`,
+  meaning,
+}));
 
 /** Each operator with its precedence. A higher one binds tighter. */
 const OPERATORS = new Map<string, readonly [number, Operator]>([
@@ -81,12 +149,14 @@ const OPERATORS = new Map<string, readonly [number, Operator]>([
   ['/', [5, (a, b) => a / (b || TINY)]],
 ]);
 
+export const OPERATOR_NAMES: readonly string[] = [...OPERATORS.keys()];
+
 const TOKEN = /\d*\.?\d+|[A-Za-z]\w*|<=|>=|&&|\|\||\S/g;
 
 /** Reads a formula. Throws an Error with a message for the person who typed it. */
 export function compile(source: string, names: readonly string[]): Formula {
-  if (source.length > MAX_LENGTH) {
-    throw new Error(`Use at most ${MAX_LENGTH} characters`);
+  if (source.length > MAX_FORMULA_LENGTH) {
+    throw new Error(`Use at most ${MAX_FORMULA_LENGTH} characters`);
   }
   const tokens = source.match(TOKEN) ?? [];
   let at = 0;
@@ -102,7 +172,7 @@ export function compile(source: string, names: readonly string[]): Formula {
     at++;
   };
 
-  function call(name: string, count: number, fn: NumberFunction): Formula {
+  function call({name, values: {length: count}, run}: KnownFunction): Formula {
     expect('(');
     const values = [choice()];
     while (tokens[at] === ',') {
@@ -113,7 +183,7 @@ export function compile(source: string, names: readonly string[]): Formula {
     if (values.length !== count) {
       throw new Error(`${name} takes ${count} value${count > 1 ? 's' : ''}`);
     }
-    return scope => fn(...values.map(value => value(scope)));
+    return scope => run(...values.map(value => value(scope)));
   }
 
   function atom(): Formula {
@@ -134,9 +204,9 @@ export function compile(source: string, names: readonly string[]): Formula {
       const value = Number(token);
       return () => value;
     }
-    const known = FUNCTIONS.get(token);
+    const known = FUNCTIONS.find(({name}) => name === token);
     if (known) {
-      return call(token, ...known);
+      return call(known);
     }
     if (names.includes(token)) {
       return scope => scope[token];
