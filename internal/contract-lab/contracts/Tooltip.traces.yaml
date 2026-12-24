@@ -1,0 +1,370 @@
+# What a person does and what they get. Every runner plays these, and so does
+# the shipped Core Tooltip. `core` says why Core cannot play one, and `gap` says
+# what Core gets wrong; the run fails once a gap closes.
+- name: a hover opens after the delay
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 199},
+      {expect: {a: closed}},
+      {wait: 1},
+      {expect: {a: open}, calls: {a: [true]}},
+    ]
+- name: a pointer that has not moved opens nothing
+  device: desktop
+  steps: [a.trigger.enter, {wait: 1000}, {expect: {a: closed}, calls: {a: []}}]
+- name: a pointer that brushes past opens nothing
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 150},
+      a.trigger.leave,
+      {wait: 1000},
+      {expect: {a: closed}, calls: {a: []}},
+    ]
+- name: leaving closes after the bridge
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      a.trigger.leave,
+      {wait: 99},
+      {expect: {a: open}},
+      {wait: 1},
+      {expect: {a: closed}, calls: {a: [true, false]}},
+    ]
+- name: a pointer can cross to the surface
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      a.trigger.leave,
+      {wait: 50},
+      a.surface.enter,
+      {wait: 1000},
+      {expect: {a: open}},
+      a.surface.leave,
+      {wait: 100},
+      {expect: {a: closed}},
+    ]
+- name: the caller sets both delays
+  device: desktop
+  props: {a: {delay: 50, hideDelay: 400}}
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 50},
+      {expect: {a: open}},
+      a.trigger.leave,
+      {wait: 399},
+      {expect: {a: open}},
+      {wait: 1},
+      {expect: {a: closed}},
+    ]
+- name: visible focus opens at once
+  device: desktop
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      {expect: {a: open}},
+      a.trigger.focus-out,
+      {wait: 100},
+      {expect: {a: closed}},
+    ]
+- name: focus that is not visible opens nothing
+  device: desktop
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: false},
+      {wait: 1000},
+      {expect: {a: closed}},
+    ]
+- name: focusTrigger never ignores focus
+  device: desktop
+  props: {a: {focusTrigger: never}}
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      {wait: 1000},
+      {expect: {a: closed}},
+    ]
+- name: Escape closes, and stays closed while the pointer rests
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      page.dismiss-key,
+      {expect: {a: closed}},
+      {wait: 1000},
+      {expect: {a: closed}, calls: {a: [true, false]}},
+    ]
+- name: Escape while composing text closes nothing
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      {do: page.dismiss-key, composing: true},
+      {expect: {a: open}},
+    ]
+- name: Escape closes only the top layer
+  device: desktop
+  props: {a: {isDefaultOpen: true}, b: {isDefaultOpen: true}}
+  steps:
+    [
+      {expect: {a: open, b: open}},
+      page.dismiss-key,
+      {expect: {a: open, b: closed}},
+      page.dismiss-key,
+      {expect: {a: closed, b: closed}},
+    ]
+- name: Escape closes the layer that opened last, whichever mounted first
+  device: desktop
+  gap: Core ranks tooltips by when they mounted, not by when they opened
+  props: {a: {}, b: {}}
+  steps:
+    [
+      {do: b.trigger.focus-in, visible: true},
+      b.trigger.focus-out,
+      {do: a.trigger.focus-in, visible: true},
+      {expect: {a: open, b: open}},
+      page.dismiss-key,
+      {expect: {a: closed, b: open}},
+    ]
+- name: losing focus drops a hover that has not opened yet
+  device: desktop
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      page.dismiss-key,
+      a.trigger.enter,
+      a.trigger.move,
+      a.trigger.focus-out,
+      {wait: 500},
+      {expect: {a: closed}, calls: {a: [true, false]}},
+    ]
+- name: pressing the trigger closes it
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      a.trigger.press,
+      {expect: {a: closed}},
+    ]
+- name: a press during the delay drops the show
+  device: desktop
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 100},
+      a.trigger.press,
+      {wait: 1000},
+      {expect: {a: closed}, calls: {a: []}},
+    ]
+- name: a warm group hands off at once
+  device: desktop
+  props: {a: {}, b: {}}
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      a.trigger.leave,
+      {wait: 20},
+      b.trigger.enter,
+      b.trigger.move,
+      {expect: {a: closed, b: open}},
+    ]
+- name: a cold group waits again
+  device: desktop
+  props: {a: {}, b: {}}
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      a.trigger.leave,
+      {wait: 100},
+      b.trigger.enter,
+      b.trigger.move,
+      {expect: {a: closed, b: closed}},
+      {wait: 200},
+      {expect: {b: open}},
+    ]
+- name: focus does not warm the group
+  device: desktop
+  props: {a: {}, b: {}}
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      b.trigger.enter,
+      b.trigger.move,
+      {wait: 199},
+      {expect: {a: open, b: closed}},
+      {wait: 1},
+      {expect: {b: open}},
+    ]
+- name: focus keeps a tooltip that hover opened, so another hover takes nothing from it
+  device: desktop
+  props: {a: {}, b: {}}
+  steps:
+    [
+      b.trigger.enter,
+      b.trigger.move,
+      {wait: 200},
+      {do: b.trigger.focus-in, visible: true},
+      b.trigger.leave,
+      {wait: 20},
+      a.trigger.enter,
+      a.trigger.move,
+      {expect: {a: closed, b: open}},
+    ]
+- name: a default-open tooltip can be dismissed
+  device: desktop
+  props: {a: {isDefaultOpen: true}}
+  steps:
+    [
+      {expect: {a: open}, calls: {a: [true]}},
+      page.dismiss-key,
+      {expect: {a: closed}},
+    ]
+- name: held open, Escape asks and a press or a leave does nothing
+  device: desktop
+  props: {a: {isOpen: true}}
+  steps:
+    [
+      {expect: {a: open}, calls: {a: [true]}},
+      a.trigger.enter,
+      a.trigger.move,
+      a.trigger.press,
+      a.trigger.leave,
+      {wait: 1000},
+      {expect: {a: open}, calls: {a: [true]}},
+      page.dismiss-key,
+      {expect: {a: open}, calls: {a: [true, false]}},
+    ]
+- name: held closed, focus asks and shows nothing
+  device: desktop
+  props: {a: {isOpen: false}}
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      {expect: {a: closed}, calls: {a: [true]}},
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 1000},
+      {expect: {a: closed}, calls: {a: [true]}},
+    ]
+- name: the owner opens and closes it
+  device: desktop
+  props: {a: {isOpen: false}}
+  steps:
+    [
+      {set: {a: {isOpen: true}}},
+      {expect: {a: open}, calls: {a: [true]}},
+      {set: {a: {isOpen: false}}},
+      {expect: {a: closed}, calls: {a: [true, false]}},
+    ]
+- name: a disabled tooltip opens for nothing
+  device: desktop
+  props: {a: {isEnabled: false}}
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {do: a.trigger.focus-in, visible: true},
+      {wait: 1000},
+      {expect: {a: closed}, calls: {a: []}},
+    ]
+- name: a tap opens and a second tap closes
+  device: phone
+  steps:
+    [a.trigger.tap, {expect: {a: open}}, a.trigger.tap, {expect: {a: closed}}]
+- name: a tap outside closes
+  device: phone
+  steps:
+    [
+      a.trigger.tap,
+      {expect: {a: open}},
+      page.outside-press,
+      {expect: {a: closed}},
+    ]
+- name: a tap on another trigger closes this one
+  device: phone
+  props: {a: {}, b: {}}
+  steps: [a.trigger.tap, b.trigger.tap, {expect: {a: closed, b: open}}]
+- name: a tap that already acts opens nothing
+  device: phone
+  steps: [{do: a.trigger.tap, acts: true}, {expect: {a: closed}}]
+- name: touchTrigger tap opens on an acting trigger
+  device: phone
+  props: {a: {touchTrigger: tap}}
+  steps: [{do: a.trigger.tap, acts: true}, {expect: {a: open}}]
+- name: a direction pad opens it by focus
+  device: tv
+  steps:
+    [
+      {do: a.trigger.focus-in, visible: true},
+      {expect: {a: open}},
+      page.dismiss-key,
+      {expect: {a: closed}},
+    ]
+- name: a slow one-bit screen shows the hint in place
+  device: crank
+  core: Core has no inline form
+  steps:
+    [
+      {expect: {a: open}, presentation: {a: tip-inline}},
+      page.dismiss-key,
+      {expect: {a: open}, calls: {a: []}},
+    ]
+- name: a speaker reads it with the trigger
+  device: speaker
+  core: Core has no screenless form
+  steps: [{expect: {a: closed}, presentation: {a: tip-announced}}]
+- name: a mouse that leaves ends its hover, and focus still works
+  device: desktop
+  core: Core does not resolve again when a device changes
+  steps:
+    [
+      a.trigger.enter,
+      a.trigger.move,
+      {wait: 200},
+      {device: tv},
+      {expect: {a: open}},
+      {wait: 100},
+      {expect: {a: closed}},
+      {do: a.trigger.focus-in, visible: true},
+      {expect: {a: open}},
+    ]
+- name: a screen that can no longer show a layer closes it
+  device: desktop
+  core: Core does not resolve again when a device changes
+  props: {a: {isDefaultOpen: true}}
+  steps:
+    [
+      {expect: {a: open}, presentation: {a: tip-overlay}},
+      {device: speaker},
+      {
+        expect: {a: closed},
+        presentation: {a: tip-announced},
+        calls: {a: [true, false]},
+      },
+      page.dismiss-key,
+      {expect: {a: closed}, calls: {a: [true, false]}},
+    ]
