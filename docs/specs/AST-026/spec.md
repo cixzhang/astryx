@@ -104,10 +104,13 @@ launch gate for the production endpoint and announcement.
   shadcn-style app through the pinned stock client, verify exact written bytes
   and declared dependencies, and compile every written source file. Alias
   routes MUST resolve to the same canonical item bytes.
-- **IR5 — Stable route contract.** Generated item names and canonical paths MUST
-  match the reviewed route lock. Display-name edits MUST NOT change them. An
-  intentional rename MUST retain old paths through `registry.aliases` unless a
-  separately reviewed breaking change approves removal.
+- **IR5 — Stable route contract.** Every path in the route lock MUST keep
+  reaching its item. Display-name edits MUST NOT change a path. An intentional
+  rename MUST retain old paths through `registry.aliases` unless a separately
+  reviewed breaking change approves removal. A new stable route MUST NOT fail
+  generation: it is reported, and the next release records it in the lock. The
+  lock MUST NOT hold an item that needs a canary-only package, such as Lab,
+  whose routes may change or disappear at any time.
 
 ### Platform support
 
@@ -199,8 +202,10 @@ existing template slug. Keep `displayName` editorial. Use these path families:
 `blocks`; a block with component ownership is an example or showcase.
 
 Allow a doc to override its leaf with `registry.slug` and retain old relative
-paths with `registry.aliases`. Check all names and paths against a reviewed lock
-so a rename cannot silently break existing install commands.
+paths with `registry.aliases`. Check stable paths against a lock so a rename
+cannot silently break existing install commands. `pnpm version-packages` records
+the routes a release adds, so adding a component needs no lock edit. Until that
+release, a new route can still be renamed freely.
 
 Every item is also served at `<name>.json` in the registry root with its
 canonical bytes. Standard clients build that address from the index name, in

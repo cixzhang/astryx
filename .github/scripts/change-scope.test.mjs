@@ -878,179 +878,39 @@ describe('Lab-only change scope (spec:AST-030 FR26)', () => {
 });
 
 describe('Lab entry files (spec:AST-030 FR26)', () => {
-  const {
-    isLabEntryChange,
-    labRouteSlug,
-    ROUTES_LOCK,
-    classifyChanges,
-  } = require('./change-scope.cjs');
-  const names = new Set(['CommentPin']);
-  const route = lines => `@@ -556,6 +556,11 @@\n${lines.join('\n')}`;
-  const ownRoute = [
-    '+    {',
-    '+      "name": "component-lab-comment-pin",',
-    '+      "path": "components/lab/comment-pin",',
-    '+      "aliases": []',
-    '+    },',
-  ];
-  const routes = patch => ({
-    change: {filename: ROUTES_LOCK, status: 'M'},
-    patches: {[ROUTES_LOCK]: patch},
-  });
-  const entry = ({change, patches}) =>
-    isLabEntryChange(change, {names, patches});
+  const component = [
+    'packages/lab/src/CommentPin/CommentPin.tsx',
+    'packages/lab/src/CommentPin/CommentPin.doc.mjs',
+  ].map(filename => ({filename, status: 'A'}));
 
-  it('accepts a carried component route', () => {
-    expect(entry(routes(route(ownRoute)))).toBe(true);
+  it('keeps a new Lab component Lab-only with no route lock edit', () => {
+    expect(classifyChanges(component).labOnly).toBe(true);
   });
 
-  it('refuses a renamed route lock, even with the right lines', () => {
-    expect(
-      entry({
-        change: {
-          filename: ROUTES_LOCK,
-          previous_filename: 'packages/lab/routes.lock.json',
-          status: 'R100',
+  // The route lock holds stable routes only, so an edit to it is never part of
+  // a Lab component.
+  it('runs full CI for a route lock edit beside a Lab component', () => {
+    const lock = 'internal/shadcn-registry/routes.lock.json';
+    const result = classifyChanges(
+      [...component, {filename: lock, status: 'M'}],
+      {
+        patches: {
+          [lock]: '@@ -1 +1,2 @@\n+      "path": "components/lab/comment-pin",',
         },
-        patches: {[ROUTES_LOCK]: route(ownRoute)},
-      }),
-    ).toBe(false);
-  });
-
-  it("refuses a route item named for another component, though its path is the carried one's", () => {
-    const lines = ownRoute.map(line =>
-      line.replace('component-lab-comment-pin', 'component-lab-drawer'),
+      },
     );
-    expect(entry(routes(route(lines)))).toBe(false);
-  });
-
-  it("refuses a route path for another component, though its name is the carried one's", () => {
-    const lines = ownRoute.map(line =>
-      line.replace('components/lab/comment-pin', 'components/lab/drawer'),
-    );
-    expect(entry(routes(route(lines)))).toBe(false);
-  });
-
-  it('refuses an example or showcase name for a component the change does not carry', () => {
-    for (const name of ['example-button-basic', 'showcase-button-tour']) {
-      expect(entry(routes(route([`+      "name": "${name}",`]))), name).toBe(
-        false,
-      );
-    }
-  });
-
-  it('matches a route name and path exactly, not by prefix', () => {
-    const swap = (from, to) => ownRoute.map(line => line.replace(from, to));
-    expect(
-      entry(
-        routes(
-          route(
-            swap('component-lab-comment-pin"', 'component-lab-comment-pin-x"'),
-          ),
-        ),
-      ),
-    ).toBe(false);
-    expect(
-      entry(
-        routes(
-          route(
-            swap('components/lab/comment-pin"', 'components/lab/comment-pinx"'),
-          ),
-        ),
-      ),
-    ).toBe(false);
-  });
-
-  it("matches an example or showcase path only under the component's own folder", () => {
-    for (const prefix of ['examples', 'showcases']) {
-      const item = [
-        '+    {',
-        `+      "name": "${prefix === 'examples' ? 'example' : 'showcase'}-comment-pin-basic",`,
-        `+      "path": "${prefix}/comment-pinx/basic",`,
-        '+      "aliases": []',
-        '+    },',
-      ];
-      expect(entry(routes(route(item))), prefix).toBe(false);
-    }
-  });
-
-  it('refuses an alias outside the Lab components, and a Lab alias for another component', () => {
-    const withAlias = alias => [
-      '+    {',
-      '+      "name": "component-lab-comment-pin",',
-      '+      "path": "components/lab/comment-pin",',
-      '+      "aliases": [',
-      `+        "${alias}"`,
-      '+      ]',
-      '+    },',
-    ];
-    expect(entry(routes(route(withAlias('components/lab/comment-pin'))))).toBe(
-      true,
-    );
-    expect(entry(routes(route(withAlias('components/comment-pin'))))).toBe(
-      false,
-    );
-    expect(entry(routes(route(withAlias('components/lab/drawer'))))).toBe(
-      false,
-    );
-    // A new component has no old route to alias, so only a Lab path counts,
-    // even one under the component's own example prefix.
-    expect(
-      entry(routes(route(withAlias('examples/comment-pin/old-name')))),
-    ).toBe(false);
+    expect(result.labOnly).toBe(false);
+    expect(result.fullSuite).toBe(true);
   });
 
   // The CLI derives its official package list when it is packed, so a Lab
   // component no longer edits it. A branch cut while the list was committed
   // may still carry an edit to it.
-  const OLD_OFFICIAL_LIST =
-    'packages/cli/assets/discover/official-packages.json';
-  const oldListEdit = [
-    '+        {',
-    '+          "kind": "component",',
-    '+          "name": "CommentPin"',
-    '+        },',
-  ];
-  const component = [
-    'packages/lab/src/CommentPin/CommentPin.tsx',
-    'packages/lab/src/CommentPin/CommentPin.doc.mjs',
-  ];
-
-  it('counts no edit to the old official list as a Lab entry', () => {
-    expect(
-      entry({
-        change: {filename: OLD_OFFICIAL_LIST, status: 'M'},
-        patches: {
-          [OLD_OFFICIAL_LIST]: `@@ -15,2 +15,6 @@\n${oldListEdit.join('\n')}`,
-        },
-      }),
-    ).toBe(false);
-  });
-
-  it('keeps a new Lab component with its route Lab-only, with no CLI file', () => {
-    const changes = [
-      ...component.map(filename => ({filename, status: 'A'})),
-      {filename: ROUTES_LOCK, status: 'M'},
-    ];
-    expect(
-      classifyChanges(changes, {
-        patches: {[ROUTES_LOCK]: route(ownRoute)},
-      }).labOnly,
-    ).toBe(true);
-  });
-
   it('runs full CI for a branch that still edits the old official list', () => {
-    const changes = [
-      ...component.map(filename => ({filename, status: 'A'})),
-      {filename: ROUTES_LOCK, status: 'M'},
-      {filename: OLD_OFFICIAL_LIST, status: 'M'},
-    ];
+    const list = 'packages/cli/assets/discover/official-packages.json';
     expect(
-      classifyChanges(changes, {
-        patches: {
-          [ROUTES_LOCK]: route(ownRoute),
-          [OLD_OFFICIAL_LIST]: `@@ -15,2 +15,6 @@\n${oldListEdit.join('\n')}`,
-        },
+      classifyChanges([...component, {filename: list, status: 'M'}], {
+        patches: {[list]: '@@ -15 +15,2 @@\n+          "name": "CommentPin"'},
       }).labOnly,
     ).toBe(false);
   });
@@ -1058,49 +918,27 @@ describe('Lab entry files (spec:AST-030 FR26)', () => {
   it('runs full CI for a CLI change beside a new Lab component', () => {
     expect(
       classifyChanges([
-        ...component.map(filename => ({filename, status: 'A'})),
+        ...component,
         {filename: 'packages/cli/api/discover/_adapter.mjs', status: 'M'},
       ]).labOnly,
     ).toBe(false);
   });
 
-  it('derives the same route slug as the registry for every Lab folder', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
-    const {slugifyRegistryName} =
-      await import('../../apps/docsite/src/lib/shadcnRegistry.mjs');
-    const root = path.resolve(import.meta.dirname, '../..');
-    const folders = fs
-      .readdirSync(path.join(root, 'packages/lab/src'), {withFileTypes: true})
-      .filter(entry => entry.isDirectory() && /^[A-Z]/.test(entry.name))
-      .map(entry => entry.name);
-    expect(folders.length).toBeGreaterThan(0);
-    for (const name of [...folders, 'SVGIcon', 'ThreeDBar', 'CommentPin']) {
-      expect(labRouteSlug(name), name).toBe(slugifyRegistryName(name));
-    }
-    expect(labRouteSlug('SVGIcon')).toBe('svg-icon');
-  });
-});
-
-describe('Lab component folders (spec:AST-030 FR26)', () => {
   it('reads a carried component only from a component folder, not a shared one', () => {
-    const {ROUTES_LOCK} = require('./change-scope.cjs');
-    const routePatch = [
-      '@@ -556,6 +556,11 @@',
-      '+    {',
-      '+      "name": "component-lab-tests",',
-      '+      "path": "components/lab/tests",',
-      '+      "aliases": []',
-      '+    },',
-    ].join('\n');
-    const result = classifyChanges(
-      [
-        {filename: 'packages/lab/src/__tests__/helpers.ts', status: 'M'},
-        {filename: ROUTES_LOCK, status: 'M'},
-      ],
-      {patches: {[ROUTES_LOCK]: routePatch}},
-    );
-    expect(result.labOnly).toBe(false);
+    const story = 'apps/storybook/stories/Tests.stories.tsx';
+    const patches = {
+      [story]: "@@ -0,0 +1 @@\n+import {Tests} from '@astryxdesign/lab';",
+    };
+    const labOnly = folder =>
+      classifyChanges(
+        [
+          {filename: `packages/lab/src/${folder}/index.ts`, status: 'M'},
+          {filename: story, status: 'A'},
+        ],
+        {patches},
+      ).labOnly;
+    expect(labOnly('Tests')).toBe(true);
+    expect(labOnly('__tests__')).toBe(false);
   });
 });
 

@@ -3251,7 +3251,7 @@ jobs:
         # when the compare call fails does merge-base.sh search the history,
         # fetching the base branch up to five times 200 commits deeper. How far
         # a branch is behind never fails the job. The size records, the
-        # merge-base build, the component analysis, the Lab-only route lock and
+        # merge-base build, the component analysis and
         # the API comparison read it. When none finds it, the size and API
         # comparisons are skipped, the component analysis stops by name, and a
         # notice and the job summary say to re-run the job.
@@ -3464,21 +3464,6 @@ jobs:
       - name: 'Lab-only: typecheck Lab and its stories'
         if: steps.scope.outputs.spec_only != 'true' && steps.scope.outputs.lab_only == 'true'
         run: pnpm -F @astryxdesign/lab -F @astryxdesign/storybook typecheck
-
-      # A Lab-only change whose route lock differs from the merge base checks
-      # the lock against the registry the docsite builds from these packages
-      # (spec:AST-030 FR26). Without a merge base, it checks anyway.
-      - name: 'Lab-only: check the ShadCN route lock'
-        if: steps.scope.outputs.docsite_only != 'true' && steps.scope.outputs.spec_only != 'true' && steps.scope.outputs.tooling_only != 'true' && steps.scope.outputs.lab_only == 'true'
-        env:
-          DOCSITE_TARGET: canary
-          MERGE_BASE: ${{ steps.merge-base.outputs.sha }}
-        run: |
-          if [ -n "$MERGE_BASE" ] && git diff --quiet "$MERGE_BASE" HEAD -- internal/shadcn-registry/routes.lock.json 2>/dev/null; then
-            echo "The route lock matches the merge base."
-            exit 0
-          fi
-          node apps/docsite/scripts/generate-data.mjs
 
       - name: Verify package exports
         if: steps.scope.outputs.docsite_only != 'true' && steps.scope.outputs.spec_only != 'true' && steps.scope.outputs.tooling_only != 'true'

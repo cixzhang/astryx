@@ -107,36 +107,6 @@
       "aliases": []
     },
     {
-      "name": "component-charts-chart",
-      "path": "components/charts/chart",
-      "aliases": []
-    },
-    {
-      "name": "component-charts-chart-axis",
-      "path": "components/charts/chart-axis",
-      "aliases": []
-    },
-    {
-      "name": "component-charts-chart-grid",
-      "path": "components/charts/chart-grid",
-      "aliases": []
-    },
-    {
-      "name": "component-charts-chart-legend",
-      "path": "components/charts/chart-legend",
-      "aliases": []
-    },
-    {
-      "name": "component-charts-chart-swatch",
-      "path": "components/charts/chart-swatch",
-      "aliases": []
-    },
-    {
-      "name": "component-charts-chart-tooltip",
-      "path": "components/charts/chart-tooltip",
-      "aliases": []
-    },
-    {
       "name": "component-chat-composer",
       "path": "components/chat-composer",
       "aliases": []
@@ -512,348 +482,6 @@
     {
       "name": "component-kbd",
       "path": "components/kbd",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-audio-player",
-      "path": "components/lab/audio-player",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-area",
-      "path": "components/lab/chart-area",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-bar",
-      "path": "components/lab/chart-bar",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-candlestick",
-      "path": "components/lab/chart-candlestick",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-dot",
-      "path": "components/lab/chart-dot",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-dot-gl",
-      "path": "components/lab/chart-dot-gl",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-dot-gl-interactive",
-      "path": "components/lab/chart-dot-gl-interactive",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-error-bar",
-      "path": "components/lab/chart-error-bar",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-heatmap-gl",
-      "path": "components/lab/chart-heatmap-gl",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-line",
-      "path": "components/lab/chart-line",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chart-stream-gl",
-      "path": "components/lab/chart-stream-gl",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-emoji-picker",
-      "path": "components/lab/chat-emoji-picker",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-reaction-bar",
-      "path": "components/lab/chat-reaction-bar",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-reasoning",
-      "path": "components/lab/chat-reasoning",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-typing-indicator",
-      "path": "components/lab/chat-typing-indicator",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-unread-divider",
-      "path": "components/lab/chat-unread-divider",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-chat-virtualizer",
-      "path": "components/lab/chat-virtualizer",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-circle-check-indicator",
-      "path": "components/lab/circle-check-indicator",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-circular-progress",
-      "path": "components/lab/circular-progress",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-code-editor",
-      "path": "components/lab/code-editor",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-comment-composer",
-      "path": "components/lab/comment-composer",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-comment-thread",
-      "path": "components/lab/comment-thread",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-comments",
-      "path": "components/lab/comments",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-dialog-hero-header",
-      "path": "components/lab/dialog-hero-header",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-emoji-picker",
-      "path": "components/lab/emoji-picker",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-icon-next",
-      "path": "components/lab/icon-next",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-line-clamp",
-      "path": "components/lab/line-clamp",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-log-stream",
-      "path": "components/lab/log-stream",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-captions-button",
-      "path": "components/lab/media-captions-button",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-fullscreen-button",
-      "path": "components/lab/media-fullscreen-button",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-play-button",
-      "path": "components/lab/media-play-button",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-playback-rate",
-      "path": "components/lab/media-playback-rate",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-player",
-      "path": "components/lab/media-player",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-player-element",
-      "path": "components/lab/media-player-element",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-seek-button",
-      "path": "components/lab/media-seek-button",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-time",
-      "path": "components/lab/media-time",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-time-slider",
-      "path": "components/lab/media-time-slider",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-media-volume",
-      "path": "components/lab/media-volume",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-navigation-screen",
-      "path": "components/lab/navigation-screen",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-navigation-stack",
-      "path": "components/lab/navigation-stack",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-page-control",
-      "path": "components/lab/page-control",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-area",
-      "path": "components/lab/radial-area",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-axis",
-      "path": "components/lab/radial-axis",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-chart",
-      "path": "components/lab/radial-chart",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-grid",
-      "path": "components/lab/radial-grid",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-slice",
-      "path": "components/lab/radial-slice",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-radial-tooltip",
-      "path": "components/lab/radial-tooltip",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-rating",
-      "path": "components/lab/rating",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-ruby-annotation",
-      "path": "components/lab/ruby-annotation",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-sankey-chart",
-      "path": "components/lab/sankey-chart",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-sankey-grid",
-      "path": "components/lab/sankey-grid",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-sankey-label",
-      "path": "components/lab/sankey-label",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-sankey-link",
-      "path": "components/lab/sankey-link",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-sankey-node",
-      "path": "components/lab/sankey-node",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-schedule",
-      "path": "components/lab/schedule",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-stat",
-      "path": "components/lab/stat",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-tab-bar",
-      "path": "components/lab/tab-bar",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-tab-bar-item",
-      "path": "components/lab/tab-bar-item",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-tab-bar-more-list",
-      "path": "components/lab/tab-bar-more-list",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-axis",
-      "path": "components/lab/three-d-axis",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-bar",
-      "path": "components/lab/three-d-bar",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-chart",
-      "path": "components/lab/three-d-chart",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-grid",
-      "path": "components/lab/three-d-grid",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-scatter",
-      "path": "components/lab/three-d-scatter",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-scatter-gl",
-      "path": "components/lab/three-d-scatter-gl",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-three-d-surface",
-      "path": "components/lab/three-d-surface",
-      "aliases": []
-    },
-    {
-      "name": "component-lab-tour",
-      "path": "components/lab/tour",
-      "aliases": [
-        "components/lab/tour-step"
-      ]
-    },
-    {
-      "name": "component-lab-video-player",
-      "path": "components/lab/video-player",
       "aliases": []
     },
     {
@@ -1404,11 +1032,6 @@
       "aliases": []
     },
     {
-      "name": "component-vega-vega-chart",
-      "path": "components/vega/vega-chart",
-      "aliases": []
-    },
-    {
       "name": "component-visually-hidden",
       "path": "components/visually-hidden",
       "aliases": []
@@ -1466,11 +1089,6 @@
     {
       "name": "example-aspect-ratio-square-image",
       "path": "examples/aspect-ratio/square-image",
-      "aliases": []
-    },
-    {
-      "name": "example-audio-player-voice-memo",
-      "path": "examples/audio-player/voice-memo",
       "aliases": []
     },
     {
@@ -1751,11 +1369,6 @@
     {
       "name": "example-center-vertical-horizontal-center",
       "path": "examples/center/vertical-horizontal-center",
-      "aliases": []
-    },
-    {
-      "name": "example-chart-trend-comparison",
-      "path": "examples/chart/trend-comparison",
       "aliases": []
     },
     {
@@ -2193,21 +1806,6 @@
       "aliases": []
     },
     {
-      "name": "example-comment-thread-in-a-popover",
-      "path": "examples/comment-thread/in-a-popover",
-      "aliases": []
-    },
-    {
-      "name": "example-comments-inline-comments",
-      "path": "examples/comments/inline-comments",
-      "aliases": []
-    },
-    {
-      "name": "example-comments-inside-a-card",
-      "path": "examples/comments/inside-a-card",
-      "aliases": []
-    },
-    {
       "name": "example-complex-selector-deadline-picker",
       "path": "examples/complex-selector/deadline-picker",
       "aliases": []
@@ -2402,11 +2000,6 @@
     {
       "name": "example-dropdown-menu-submenu",
       "path": "examples/dropdown-menu/submenu",
-      "aliases": []
-    },
-    {
-      "name": "example-emoji-picker-in-a-popover",
-      "path": "examples/emoji-picker/in-a-popover",
       "aliases": []
     },
     {
@@ -2782,11 +2375,6 @@
     {
       "name": "example-markdown-rich-content",
       "path": "examples/markdown/rich-content",
-      "aliases": []
-    },
-    {
-      "name": "example-media-player-inline-voice-note",
-      "path": "examples/media-player/inline-voice-note",
       "aliases": []
     },
     {
@@ -4358,11 +3946,6 @@
       "aliases": []
     },
     {
-      "name": "example-video-player-muted-autoplay-loop",
-      "path": "examples/video-player/muted-autoplay-loop",
-      "aliases": []
-    },
-    {
       "name": "example-visually-hidden-live-region",
       "path": "examples/visually-hidden/live-region",
       "aliases": []
@@ -4400,61 +3983,6 @@
     {
       "name": "hook-create-swipe",
       "path": "hooks/create-swipe",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-create-event-from-iso",
-      "path": "hooks/lab/create-event-from-iso",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-chart-colors",
-      "path": "hooks/lab/use-chart-colors",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-chart-range",
-      "path": "hooks/lab/use-chart-range",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-media-playback-time",
-      "path": "hooks/lab/use-media-playback-time",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-media-player",
-      "path": "hooks/lab/use-media-player",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-navigation-stack",
-      "path": "hooks/lab/use-navigation-stack",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-radial",
-      "path": "hooks/lab/use-radial",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-sankey",
-      "path": "hooks/lab/use-sankey",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-schedule-pagination-plugin",
-      "path": "hooks/lab/use-schedule-pagination-plugin",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use-schedule-view-selector-plugin",
-      "path": "hooks/lab/use-schedule-view-selector-plugin",
-      "aliases": []
-    },
-    {
-      "name": "hook-lab-use3-d",
-      "path": "hooks/lab/use3-d",
       "aliases": []
     },
     {
@@ -5003,11 +4531,6 @@
       "aliases": []
     },
     {
-      "name": "showcase-audio-player-podcast-episode",
-      "path": "showcases/audio-player/podcast-episode",
-      "aliases": []
-    },
-    {
       "name": "showcase-avatar-group-overflow-default",
       "path": "showcases/avatar-group-overflow/default",
       "aliases": []
@@ -5095,11 +4618,6 @@
     {
       "name": "showcase-center-default",
       "path": "showcases/center/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-chart-default",
-      "path": "showcases/chart/default",
       "aliases": []
     },
     {
@@ -5258,23 +4776,8 @@
       "aliases": []
     },
     {
-      "name": "showcase-comment-composer-new-comment",
-      "path": "showcases/comment-composer/new-comment",
-      "aliases": []
-    },
-    {
       "name": "showcase-comment-pin-avatar-first-annotations",
       "path": "showcases/comment-pin/avatar-first-annotations",
-      "aliases": []
-    },
-    {
-      "name": "showcase-comment-thread-margin-comment",
-      "path": "showcases/comment-thread/margin-comment",
-      "aliases": []
-    },
-    {
-      "name": "showcase-comments-panel",
-      "path": "showcases/comments/panel",
       "aliases": []
     },
     {
@@ -5313,11 +4816,6 @@
       "aliases": []
     },
     {
-      "name": "showcase-dialog-hero-header-default",
-      "path": "showcases/dialog-hero-header/default",
-      "aliases": []
-    },
-    {
       "name": "showcase-dialog-default",
       "path": "showcases/dialog/default",
       "aliases": []
@@ -5350,11 +4848,6 @@
     {
       "name": "showcase-dropdown-menu-default",
       "path": "showcases/dropdown-menu/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-emoji-picker-inline-picker",
-      "path": "showcases/emoji-picker/inline-picker",
       "aliases": []
     },
     {
@@ -5415,11 +4908,6 @@
     {
       "name": "showcase-icon-button-default",
       "path": "showcases/icon-button/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-icon-next-default",
-      "path": "showcases/icon-next/default",
       "aliases": []
     },
     {
@@ -5500,11 +4988,6 @@
     {
       "name": "showcase-markdown-default",
       "path": "showcases/markdown/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-media-player-custom-layout",
-      "path": "showcases/media-player/custom-layout",
       "aliases": []
     },
     {
@@ -5610,11 +5093,6 @@
     {
       "name": "showcase-rich-text-editor-default",
       "path": "showcases/rich-text-editor/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-ruby-annotation-pinyin-and-furigana",
-      "path": "showcases/ruby-annotation/pinyin-and-furigana",
       "aliases": []
     },
     {
@@ -5753,11 +5231,6 @@
       "aliases": []
     },
     {
-      "name": "showcase-table-two-axis-archive",
-      "path": "showcases/table/two-axis-archive",
-      "aliases": []
-    },
-    {
       "name": "showcase-text-area-default",
       "path": "showcases/text-area/default",
       "aliases": []
@@ -5883,18 +5356,8 @@
       "aliases": []
     },
     {
-      "name": "showcase-use-table-prefetch-warm-order-details",
-      "path": "showcases/use-table-prefetch/warm-order-details",
-      "aliases": []
-    },
-    {
       "name": "showcase-v-stack-default",
       "path": "showcases/v-stack/default",
-      "aliases": []
-    },
-    {
-      "name": "showcase-video-player-default",
-      "path": "showcases/video-player/default",
       "aliases": []
     },
     {

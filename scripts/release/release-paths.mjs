@@ -17,6 +17,8 @@ const RELEASE_OUTPUT_PATTERNS = [
   /^packages\/cli\/assets\/codemods\/__tests__\/registry\.test\.mjs$/,
   /^packages\/cli\/assets\/codemods\/transforms\/(?:next|v\d+\.\d+\.\d+)\//,
   /^pnpm-lock\.yaml$/,
+  // Routes new since the last release (spec:AST-026 IR5).
+  /^internal\/shadcn-registry\/routes\.lock\.json$/,
 ];
 
 const CODEMOD_PROMOTION_APPLICABILITY_PATH =
@@ -75,10 +77,7 @@ function classifyReleaseDiff(entries) {
 }
 
 if (process.argv.includes('--classify')) {
-  const entries = fs
-    .readFileSync(0, 'utf8')
-    .split('\n')
-    .filter(Boolean);
+  const entries = fs.readFileSync(0, 'utf8').split('\n').filter(Boolean);
   console.log(classifyReleaseDiff(entries));
 }
 

@@ -11,6 +11,8 @@
  * Run: node scripts/generate-data.mjs
  *   (`--example-index-only` writes only docsite-example-index.json and the
  *   registries it reads)
+ * `--record-shadcn-routes` also writes new stable ShadCN routes to the route
+ * lock; a release does this (`pnpm version-packages`).
  *
  * Generates:
  *   - packageRegistry.ts   — metadata for every distributable package
@@ -98,6 +100,7 @@ import {
   registrySkipNotices,
   reportRegistrySkips,
 } from './generate-shadcn-registry.mjs';
+import {compareRouteLock, serializeRouteLock} from './shadcn-route-lock.mjs';
 import {createPublishedImportJudge} from './published-exports.mjs';
 import {
   blockRegistryIdentity,
@@ -2952,6 +2955,8 @@ ${assetLines.join('\n')}
   return {blogPostCount: posts.length, blogTypeCount: types.length};
 }
 
+const RECORD_ROUTES = process.argv.includes('--record-shadcn-routes');
+
 function checkShadcnRouteLock(contracts, {allowSubset = false} = {}) {
   const lockPath = path.join(
     REPO_ROOT,
@@ -2959,44 +2964,32 @@ function checkShadcnRouteLock(contracts, {allowSubset = false} = {}) {
     'shadcn-registry',
     'routes.lock.json',
   );
-  const lock = {version: 1, items: contracts};
-  const serialized = `${JSON.stringify(lock, null, 2)}\n`;
-
-  if (process.env.UPDATE_SHADCN_ROUTE_LOCK === '1') {
+  const relativePath = path.relative(REPO_ROOT, lockPath);
+  const {items: locked} = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  const {broken, unrecorded} = compareRouteLock(contracts, locked, {
+    allowSubset,
+  });
+  if (broken.length > 0) {
+    throw new Error(
+      `These stable ShadCN install routes no longer reach their item:\n` +
+        broken.map(route => `  - ${route}`).join('\n') +
+        `\nKeep each old path with doc.registry.aliases. To drop one on purpose, remove it from ${relativePath} in the same reviewed change.`,
+    );
+  }
+  if (RECORD_ROUTES) {
     if (allowSubset) {
       throw new Error(
         'Refusing to replace the complete ShadCN route lock from a production subset.',
       );
     }
-    fs.writeFileSync(lockPath, serialized, 'utf8');
-    console.log(`  updated ${path.relative(REPO_ROOT, lockPath)}`);
-    return;
-  }
-
-  if (!fs.existsSync(lockPath)) {
-    throw new Error(
-      `Missing ${path.relative(REPO_ROOT, lockPath)}. Run UPDATE_SHADCN_ROUTE_LOCK=1 node apps/docsite/scripts/generate-data.mjs and review the public route contract.`,
+    fs.writeFileSync(lockPath, serializeRouteLock(contracts), 'utf8');
+    console.log(
+      `  recorded ${unrecorded.length} new ShadCN routes in ${relativePath}`,
     );
-  }
-  const current = fs.readFileSync(lockPath, 'utf8');
-  if (allowSubset) {
-    const locked = new Map(
-      JSON.parse(current).items.map(contract => [contract.name, contract]),
-    );
-    for (const contract of contracts) {
-      if (
-        JSON.stringify(locked.get(contract.name)) !== JSON.stringify(contract)
-      ) {
-        throw new Error(
-          `Production ShadCN route ${contract.path} is absent from or differs from the reviewed route lock.`,
-        );
-      }
-    }
-    return;
-  }
-  if (current !== serialized) {
-    throw new Error(
-      `Generated ShadCN names or routes changed. Preserve old paths with doc.registry.aliases, or intentionally refresh the reviewed lock with UPDATE_SHADCN_ROUTE_LOCK=1 node apps/docsite/scripts/generate-data.mjs.`,
+  } else if (unrecorded.length > 0) {
+    console.log(
+      `  ${unrecorded.length} new ShadCN routes; the next release records them:\n` +
+        unrecorded.map(route => `    ${route}`).join('\n'),
     );
   }
 }

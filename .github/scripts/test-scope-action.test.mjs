@@ -776,12 +776,6 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
       '+      "path": "components/lab/comment-pin",',
       '+      "aliases": []',
       '+    },',
-      '@@ -1885,6 +1890,11 @@',
-      '+    {',
-      '+      "name": "example-comment-pin-host-owned-placement",',
-      '+      "path": "examples/comment-pin/host-owned-placement",',
-      '+      "aliases": []',
-      '+    },',
     ].join('\n'),
   };
   const labStory = {
@@ -807,9 +801,9 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     ].join('\n'),
   };
 
-  it('stays in the Lab-only lane with its routes and story, reading no CLI list from the base', async () => {
+  it('stays in the Lab-only lane with its story, reading no CLI list from the base', async () => {
     const {outputs, messages, graphqlCalls} = await decide({
-      files: [...component, routes, labStory],
+      files: [...component, labStory],
     });
     expect(outputs.lab_only).toBe('true');
     expect(outputs.full_suite).toBe('false');
@@ -822,7 +816,7 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
 
   it('runs full CI for a branch that still edits the old official list', async () => {
     const {outputs, messages} = await decide({
-      files: [...component, routes, labStory, oldListEdit],
+      files: [...component, labStory, oldListEdit],
     });
     expect(outputs.lab_only).toBe('false');
     expect(messages.warning.join('\n')).not.toContain('everything is in scope');
@@ -833,7 +827,6 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     const {outputs} = await decide({
       files: [
         ...component,
-        routes,
         labStory,
         {
           filename: 'apps/storybook/stories/Button.stories.tsx',
@@ -845,19 +838,15 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     expect(outputs.lab_only).toBe('false');
   });
 
-  it('runs full CI when a route names another component', async () => {
-    const otherRoute = {
-      ...routes,
-      patch: routes.patch.replaceAll('comment-pin', 'button'),
-    };
+  it('runs full CI for a route lock edit, which holds stable routes only', async () => {
     expect(
-      (await decide({files: [...component, otherRoute]})).outputs.lab_only,
+      (await decide({files: [...component, routes]})).outputs.lab_only,
     ).toBe('false');
   });
 
   it('runs full CI for a changed existing story, even one that imports Lab', async () => {
     const {outputs} = await decide({
-      files: [...component, routes, {...labStory, status: 'modified'}],
+      files: [...component, {...labStory, status: 'modified'}],
     });
     expect(outputs.lab_only).toBe('false');
   });
@@ -866,7 +855,6 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     const {outputs} = await decide({
       files: [
         ...component,
-        routes,
         {
           ...labStory,
           filename: 'apps/storybook/stories/Drawer.stories.tsx',
@@ -891,7 +879,7 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     expect(outputs.lab_only).toBe('false');
   });
 
-  it('keeps the full suite for a mixed change that carries Lab routes', async () => {
+  it('keeps the full suite for a mixed change that carries a route lock edit', async () => {
     const {outputs} = await decide({
       files: [
         ...component,
@@ -904,7 +892,7 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
   });
 
   it('runs full CI when GitHub leaves out a patch, or the story does not import Lab', async () => {
-    const {patch: _omitted, ...noPatch} = routes;
+    const {patch: _omitted, ...noPatch} = labStory;
     expect(
       (await decide({files: [...component, noPatch]})).outputs.lab_only,
     ).toBe('false');

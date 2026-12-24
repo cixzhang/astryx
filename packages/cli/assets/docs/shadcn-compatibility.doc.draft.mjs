@@ -47,7 +47,7 @@ export const docs = {
         },
         {
           type: 'prose',
-          text: 'A doc may set `registry.slug` when the derived slug is not the intended public name. After publication, keep prior relative paths in `registry.aliases`. Generation compares every name and path with a reviewed route lock, so an accidental rename fails instead of silently breaking old commands.',
+          text: 'A doc may set `registry.slug` when the derived slug is not the intended public name. After publication, keep prior relative paths in `registry.aliases`. Generation checks every stable path in the route lock, so an accidental rename fails instead of silently breaking old commands. A new component needs no lock edit: the next release records its routes. Routes that need a canary-only package, such as Lab, are not locked and may change.',
         },
       ],
     },

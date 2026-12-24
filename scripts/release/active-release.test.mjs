@@ -921,6 +921,18 @@ describe('active release branch authority', () => {
     );
   });
 
+  it('admits the ShadCN route lock a release records, and nothing beside it', () => {
+    const lock = 'M\tinternal/shadcn-registry/routes.lock.json';
+    expect(classifyReleaseDiff([lock])).toBe('version-bump');
+    expect(validateReleaseDiff([lock])).toEqual([]);
+    expect(
+      classifyReleaseDiff([
+        lock,
+        'M\tinternal/shadcn-registry/verify-full-catalog.mjs',
+      ]),
+    ).toBe('invalid');
+  });
+
   it('reports a missing AST-057 record instead of reading null bytes', () => {
     const root = fs.mkdtempSync(
       path.join(os.tmpdir(), 'astryx-codemod-applicability-'),
