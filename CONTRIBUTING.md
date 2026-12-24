@@ -179,6 +179,11 @@ astryx/
 
 Components use **colocated tests** — test files live alongside the component.
 
+When you open the pull request, use
+[`new-component.md`](.github/PULL_REQUEST_TEMPLATE/new-component.md). It asks for
+a demo, usage code, the shared modules the component builds on, and its
+accessibility and internationalization behavior.
+
 ### 1. Create the Component Directory
 
 ```bash
