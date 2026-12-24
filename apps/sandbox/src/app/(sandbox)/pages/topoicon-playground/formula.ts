@@ -228,7 +228,13 @@ export function compile(
     }
     return join(
       values,
-      runs => scope => run(...runs.map(value => value(scope))),
+      // Every function takes one to three values. A list for each call is slow.
+      ([a, b, c]) =>
+        count === 1
+          ? scope => run(a(scope))
+          : count === 2
+            ? scope => run(a(scope), b(scope))
+            : scope => run(a(scope), b(scope), c(scope)),
     );
   }
 
