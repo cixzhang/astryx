@@ -38,6 +38,9 @@ import {
   textSizeVars,
 } from '@astryxdesign/core/theme/tokens.stylex';
 import {Controls, DEFAULT_VIEW, PRESETS, type View} from './Controls';
+import {DownloadAll} from './download/DownloadAll';
+import {fileNames} from './download/fileNames';
+import {svgFile} from './download/svgFile';
 import {
   boxScale,
   buildIcon,
@@ -50,6 +53,7 @@ import {
 import {IconDrawing, LargeDrawing} from './IconDrawing';
 import {LIBRARY_LABEL, sameIcon, type ShownLibraryId} from './libraryInfo';
 import {centrelines, type NodeKind} from './skeleton';
+import {save} from './upload/save';
 
 const WIDE = '@media (min-width: 1100px)';
 const SAMPLE_SIZE = 16;
@@ -205,24 +209,6 @@ function describe(
     : `${LIBRARY_LABEL[libraryId]} icon on a 24 unit grid`;
 }
 
-function svgText(
-  library: IconLibrary,
-  icon: string,
-  settings: Settings,
-): string {
-  const {ink, accent, wash} = buildIcon(library, icon, settings);
-  const path = (d: string, extra: string): string =>
-    d && `<path fill="currentColor"${extra} fill-rule="evenodd" d="${d}"/>`;
-  const {size, isPixel} = settings;
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24"${isPixel ? ' shape-rendering="crispEdges"' : ''}>`,
-    path(wash, ' opacity=".3"'),
-    path(ink, ''),
-    path(accent, ' opacity=".5"'),
-    '</svg>',
-  ].join('');
-}
-
 // ----------------------------------------------------------------- samples
 
 function Samples({
@@ -372,6 +358,10 @@ export function Playground({
     [libraryId, setChosen],
   );
 
+  const svg = useMemo(
+    () => svgFile(library, icon, settings),
+    [library, icon, settings],
+  );
   const sizeText = `Actual size, ${view.size}px`;
   const title = 'TopoIcon playground';
   return (
@@ -414,7 +404,14 @@ export function Playground({
               {describe(library, libraryId, icon, shown, settings)}
             </Text>
             <HStack gap={2} wrap="wrap">
-              <CopyButton getText={() => svgText(library, icon, settings)} />
+              <CopyButton getText={() => svg ?? ''} />
+              <Button
+                label="Download SVG"
+                isDisabled={!svg}
+                onClick={() =>
+                  save(fileNames([icon], '.svg')[0], svg ?? '', 'image/svg+xml')
+                }
+              />
               <Button label="Reset" onClick={() => setView(DEFAULT_VIEW)} />
             </HStack>
           </VStack>
@@ -467,9 +464,18 @@ export function Playground({
               )}
             />
             <VStack gap={3}>
-              <Heading level={2}>
-                {`${library.names.length} icons at ${view.size}px`}
-              </Heading>
+              <HStack gap={3} align="center" wrap="wrap">
+                <Heading level={2}>
+                  {`${library.names.length} icons at ${view.size}px`}
+                </Heading>
+                <DownloadAll
+                  key={libraryId}
+                  library={library}
+                  libraryId={libraryId}
+                  settings={settings}
+                  license={license}
+                />
+              </HStack>
               <Grid columns={{minWidth: 60}} gap={1}>
                 {library.names.map(name => (
                   <IconCell

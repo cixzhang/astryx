@@ -206,6 +206,26 @@ it('shows uploaded icons, moves their sliders and goes back to a library', async
   expect(text()).toContain('2 icons at 32px');
 });
 
+it('downloads one icon and all icons with the look of the page', async () => {
+  await choose(FILES);
+  await settle(() => expect(text()).toContain('2 icons ready.'));
+  await press('button', 'ring');
+  await press('button', 'Pixel');
+  const one = await download('Download SVG');
+  expect(one.name).toBe('ring.svg');
+  const [, d] = largeIcon('ring').match(/ d="([^"]*)"/) ?? [];
+  expect(await one.file.text()).toContain(` d="${d}"`);
+
+  const all = await download('Download all as SVG');
+  expect(all.name).toBe('topoicon-uploaded-svg.zip');
+  const zipped = await all.file.text();
+  expect(zipped).toContain(await one.file.text());
+  expect(zipped).toContain('box.svg');
+  expect(zipped).not.toContain('LICENSE');
+  await settle(() => find('button', 'Download all as SVG'));
+  expect(requests.every(request => /^GET .*\.bin/.test(request))).toBe(true);
+});
+
 it('stops when the person cancels, and keeps the icons that are ready', async () => {
   const many = Array.from({length: 60}, (_, i) =>
     file(`ring ${i}.svg`, `<circle cx="12" cy="12" r="8" ${LINE}/>`),
