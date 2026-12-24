@@ -19,6 +19,7 @@ import {useTableRowsVirtualization} from './plugins/virtualization/useTableRowsV
 import {useTableRowExpansion} from './plugins/rowExpansion/useTableRowExpansion';
 import {useTableStickyColumns} from './plugins/stickyColumns/useTableStickyColumns';
 import {pixel} from './columnUtils';
+import type {TablePlugin} from './types';
 import {defineTheme} from '../theme/defineTheme';
 import {generateThemeCSS} from '../theme/generateThemeRules';
 
@@ -143,6 +144,40 @@ describe('table-row parity in a data-driven table', () => {
       'even',
       'odd',
     ]);
+  });
+
+  it("keeps Core's stripe on the even rows when a plugin adds a row of its own between them", () => {
+    const plugin: TablePlugin<Person> = {
+      transformBodyRow: (props, item) =>
+        item.id === 'bo'
+          ? {
+              ...props,
+              afterRow: (
+                <tr data-testid="extra">
+                  <td>Extra</td>
+                </tr>
+              ),
+            }
+          : props,
+    };
+    const {container, getByTestId} = render(
+      <Table
+        data={people}
+        columns={columns}
+        idKey="id"
+        isStriped
+        plugins={{plugin}}
+      />,
+    );
+    const extra = getByTestId('extra');
+    const rows = bodyRows(container).filter(tr => tr !== extra);
+    const striped = rows.map(
+      tr =>
+        getComputedStyle(tr).backgroundColor ===
+        'var(--color-background-muted)',
+    );
+    expect(striped).toEqual([false, true, false, true, false]);
+    expect(parities(rows)).toEqual(['odd', 'even', 'odd', 'even', 'odd']);
   });
 
   it("reaches a pinned column: a theme's row fill also writes the --table-row-overlay a pinned cell replays", () => {
