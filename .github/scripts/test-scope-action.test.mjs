@@ -879,11 +879,11 @@ describe('a new Lab component (spec:AST-030 FR26)', () => {
     expect(outputs.lab_only).toBe('false');
   });
 
-  it('keeps the full suite for a mixed change that carries a Lab story', async () => {
+  it('keeps the full suite for a mixed change that carries a route lock edit', async () => {
     const {outputs} = await decide({
       files: [
         ...component,
-        labStory,
+        routes,
         {filename: 'packages/core/src/Button/Button.tsx', status: 'modified'},
       ],
     });
