@@ -30,15 +30,15 @@ system_specs: []
 
 ## Contract at a glance
 
-| Area                    | Contract                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| Public contract         | `children`, root `BaseProps`, and a `ref`.                                                   |
-| Behavior                | Renders the table's header section as a native `thead` carrying the `table-header` target.   |
-| End-user impact         | Assistive technology reads the header section as part of the table's structure.              |
-| Builder impact          | None; the record describes shipped behavior.                                                 |
-| Compatibility/readiness | Released behavior recorded as current; no API, default, or output changes.                   |
-| Review checks           | Reject a non-`thead` element, a lost target, or caller props or `ref` that miss the element. |
-| Governing rules         | `architecture:public-component-api` INV5–INV8; `architecture:component-theming-surface`.     |
+| Area                    | Contract                                                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public contract         | `children`, root `BaseProps`, and a `ref`.                                                                                                     |
+| Behavior                | Renders the table's header section as a native `thead` carrying the `table-header` target.                                                     |
+| End-user impact         | Assistive technology reads the header section as part of the table's structure.                                                                |
+| Builder impact          | None; the record describes shipped behavior.                                                                                                   |
+| Compatibility/readiness | Inside a Table the `thead` holds the header divider (FR1), part of the breaking border change in `component:Table`; no API or default changes. |
+| Review checks           | Reject a non-`thead` element, a lost target, or caller props or `ref` that miss the element.                                                   |
+| Governing rules         | `architecture:public-component-api` INV5–INV8; `architecture:component-theming-surface`.                                                       |
 
 This table is a review projection; the body below is authoritative.
 
@@ -52,8 +52,9 @@ Consumer syntax and examples belong in `TableHeader.doc.mjs`.
 ## Compatibility and migration
 
 - Released default preserved: `yes`
-- Compatibility class: compatible. Inside a Table the `thead` holds the divider
-  its header cells drew; no public prop, default, DOM or target changes.
+- Compatibility class: part of the breaking border change in `component:Table`
+  (Compatibility and migration). Inside a Table the `thead` holds the divider its
+  header cells drew; no public prop, default, DOM or target changes.
 - Controlled/uncontrolled behavior: not applicable
 - Migration decision: none
 
