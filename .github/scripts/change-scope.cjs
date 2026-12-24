@@ -45,75 +45,15 @@ function isReactNativePath(filePath) {
   return REACT_NATIVE_ROOTS.some(root => filePath.startsWith(root));
 }
 
-// A new Lab component also adds its routes and its Storybook story. These two
-// files still count toward a Lab-only change when their diff names only Lab
-// components the change itself carries. The CLI's official package list is
-// not one of them: it is derived when the CLI is packed, never committed. The
-// diff is read as data (GitHub's patch text, never run); a missing patch, or
-// any line the checks do not recognize, keeps the change out of the Lab-only
-// lane.
-const ROUTES_LOCK = 'internal/shadcn-registry/routes.lock.json';
+// A new Lab component also adds its Storybook story. That file still counts
+// toward a Lab-only change when it belongs to a Lab component the change itself
+// carries. Its ShadCN routes need no edit: the route lock holds stable routes
+// only. The diff is read as data (GitHub's patch text, never run); a missing
+// patch, or a story that does not import Lab, keeps the change out of the
+// Lab-only lane.
 const LAB_STORY =
   /^apps\/storybook\/stories\/([A-Z][A-Za-z0-9]*)\.stories\.tsx$/;
 const LAB_COMPONENT_DIR = /^packages\/lab\/src\/([A-Z][A-Za-z0-9]*)\//;
-
-// The registry's route slug for a component name. It mirrors
-// slugifyRegistryName in apps/docsite/src/lib/shadcnRegistry.mjs (a test pins
-// the two equal): the trusted classifier loads no docsite module.
-function labRouteSlug(name) {
-  return String(name)
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
-}
-
-// The changed lines of a unified diff, without the file headers.
-function changedLines(patch) {
-  return patch
-    .split('\n')
-    .filter(line => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line))
-    .map(line => ({
-      sign: line[0],
-      text: line.slice(1).trim().replace(/,$/, ''),
-    }));
-}
-
-function routesLockNamesLabOnly(patch, slugs) {
-  const ownSlug = value =>
-    [...slugs].some(
-      slug =>
-        value === `components/lab/${slug}` ||
-        value.startsWith(`examples/${slug}/`) ||
-        value.startsWith(`showcases/${slug}/`),
-    );
-  const ownName = value =>
-    [...slugs].some(
-      slug =>
-        value === `component-lab-${slug}` ||
-        value.startsWith(`example-${slug}-`) ||
-        value.startsWith(`showcase-${slug}-`),
-    );
-  const lines = changedLines(patch);
-  return (
-    lines.length > 0 &&
-    lines.every(({text}) => {
-      if (['{', '}', ']', '"aliases": []', '"aliases": ['].includes(text))
-        return true;
-      const name = /^"name": "([^"]+)"$/.exec(text);
-      if (name) return ownName(name[1]);
-      const route = /^"path": "([^"]+)"$/.exec(text);
-      if (route) return ownSlug(route[1]);
-      const alias = /^"([^"]+)"$/.exec(text);
-      return (
-        alias != null &&
-        /^components\/lab\//.test(alias[1]) &&
-        ownSlug(alias[1])
-      );
-    })
-  );
-}
 
 function storyImportsLab(patch) {
   const added = patch
@@ -137,9 +77,6 @@ function isLabEntryChange(change, {names, patches}) {
     change.previous_filename != null
   )
     return false;
-  const slugs = new Set([...names].map(labRouteSlug));
-  if (change.filename === ROUTES_LOCK)
-    return routesLockNamesLabOnly(patch, slugs);
   const story = LAB_STORY.exec(change.filename);
   // Only a new story: its whole text is in the patch.
   return (
@@ -597,7 +534,6 @@ if (require.main === module) {
 module.exports = {
   LAB_ROOT,
   REACT_NATIVE_ROOTS,
-  ROUTES_LOCK,
   NODE_TOOLING_PATHS,
   SURFACES,
   classifyChanges,
@@ -609,6 +545,5 @@ module.exports = {
   isVitestGraphInfraPath,
   isLabEntryChange,
   isSpecRecordPath,
-  labRouteSlug,
   parseNameStatus,
 };

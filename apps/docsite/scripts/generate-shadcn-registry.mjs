@@ -933,6 +933,29 @@ export function generateShadcnRegistryForTarget({target, outDir, ...options}) {
   });
 }
 
+/**
+ * Whether an item exists only on the canary line: it installs a canary-only
+ * package, or it is an example of a component only such a package has.
+ */
+function isCanaryOnlyItem(item, {packages, allComponents}) {
+  const canaryPackages = new Set(
+    packages.filter(pkg => pkg.canaryOnly === true).map(pkg => pkg.name),
+  );
+  if (
+    item.dependencies.some(spec =>
+      canaryPackages.has(spec.slice(0, spec.lastIndexOf('@'))),
+    )
+  ) {
+    return true;
+  }
+  const owners = Object.entries(allComponents)
+    .filter(([, components]) =>
+      components.some(component => component.name === item.astryx.exampleFor),
+    )
+    .map(([packageName]) => packageName);
+  return owners.length > 0 && owners.every(name => canaryPackages.has(name));
+}
+
 export function generateShadcnRegistry({
   outDir,
   packages,
@@ -979,6 +1002,7 @@ export function generateShadcnRegistry({
         name: item.name,
         path: item.astryx.path,
         aliases: item.astryx.aliases,
+        canaryOnly: isCanaryOnlyItem(item, {packages, allComponents}),
       }))
       .sort((a, b) => a.path.localeCompare(b.path)),
   };

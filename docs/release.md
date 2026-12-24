@@ -34,7 +34,10 @@ before the replacement tag is created. A published version is never reused.
 3. On that branch, run `pnpm version-packages`. It admits the frozen Changesets
    against the declared tier, writes changelogs under that already-declared version,
    promotes staged codemods, refreshes exact internal pins, and deletes only the
-   frozen Changesets. It never chooses or bumps the version. Refresh and verify the
+   frozen Changesets. It then builds the packages and records the release's new
+   stable ShadCN routes in `internal/shadcn-registry/routes.lock.json`; if that last
+   step fails, fix the cause and rerun `pnpm registry:record-routes` alone. It never
+   chooses or bumps the version. Refresh and verify the
    lockfile before the Version Packages PR merges.
 4. Clear the public editorial gate on the generated PR before it merges, so a
    failed criterion is fixed on that PR rather than by moving the release head

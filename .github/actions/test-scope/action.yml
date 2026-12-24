@@ -334,7 +334,7 @@ runs:
             // GitHub's patch text for the Lab entry files, handed over as data:
             // the classifier reads it and never runs it. GitHub leaves out the
             // patch of a large diff; such a file then keeps full CI.
-            const LAB_ENTRY = /^(internal\/shadcn-registry\/routes\.lock\.json|apps\/storybook\/stories\/[A-Z][A-Za-z0-9]*\.stories\.tsx)$/;
+            const LAB_ENTRY = /^apps\/storybook\/stories\/[A-Z][A-Za-z0-9]*\.stories\.tsx$/;
             const patchesFile = path.join(root, 'lab-entry-patches.json');
             fs.writeFileSync(patchesFile, JSON.stringify(Object.fromEntries(
               files.filter(f => LAB_ENTRY.test(f.filename)).map(f => [f.filename, typeof f.patch === 'string' ? f.patch : null]),
