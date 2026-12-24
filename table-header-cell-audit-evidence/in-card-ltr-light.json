@@ -1,0 +1,167 @@
+{
+  "component": "TableHeaderCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--in-card",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "in-card-ltr-light.png",
+    "sha256": "2693e2fbab88754a7ce53ec64c8331d9776a84dad00da30eff3d6fbc3b7bf529"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "columnHeaders": 3,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 52,
+            "textEnd": 91.5625
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 172,
+            "textEnd": 201.421875
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 292,
+            "textEnd": 328.453125
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 52,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 172,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 292,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          }
+        ]
+      },
+      {
+        "columnHeaders": 3,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 553,
+            "textEnd": 592.5625
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 677,
+            "textEnd": 706.421875
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 8,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 797,
+            "textEnd": 833.453125
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 553,
+            "paddingStart": 8,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 677,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 797,
+            "paddingStart": 12,
+            "paddingEnd": 8
+          }
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

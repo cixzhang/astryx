@@ -1,0 +1,51 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--with-images",
+  "args": null,
+  "mode": "dark",
+  "direction": "ltr",
+  "viewport": {
+    "width": 900,
+    "height": 760
+  },
+  "sensors": {
+    "mode": "dark",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 900,
+      "height": 760
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "images": [
+          {
+            "alt": "A landscape photo",
+            "overflows": false
+          },
+          {
+            "alt": "A tall portrait photo",
+            "overflows": false
+          },
+          {
+            "alt": "Wide panoramic shot",
+            "overflows": false
+          }
+        ]
+      },
+      "file": "images-dark__rest.png",
+      "sha256": "414ccf505c7af53b83a46dc876149f0aac7a171c377d82ef9383466d0a566941"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

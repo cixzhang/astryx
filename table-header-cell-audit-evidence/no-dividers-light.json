@@ -1,0 +1,118 @@
+{
+  "component": "TableHeaderCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--no-dividers",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "no-dividers-light.png",
+    "sha256": "59237768adce2406245e9b1be7000b183ac79285623a3d4fca21cda920b50224"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "columnHeaders": 4,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 28,
+            "textEnd": 67.5625
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 275,
+            "textEnd": 311.453125
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 769,
+            "textEnd": 798.421875
+          },
+          {
+            "text": "Age",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 1016,
+            "textEnd": 1043.015625
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 28,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 275,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 769,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 1016,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          }
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

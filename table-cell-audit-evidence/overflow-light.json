@@ -1,0 +1,343 @@
+{
+  "component": "TableCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--overflow-behavior",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "overflow-light.png",
+    "sha256": "2d29ec3c23a83895567ae059bacaf3a1709a284876bfab62e6a2dc993fc30ee5"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "headerTextStart": [
+          28,
+          188
+        ],
+        "rows": [
+          [
+            {
+              "text": "Long unbroken string",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 1,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 81,
+                "bottom": 138
+              },
+              "trigger": null
+            },
+            {
+              "text": "a_very_long_string_like_",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 81,
+                "bottom": 138
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Normal prose",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 1,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 138,
+                "bottom": 215
+              },
+              "trigger": null
+            },
+            {
+              "text": "This is a longer sentenc",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 138,
+                "bottom": 215
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Short text",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 1,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 215,
+                "bottom": 251
+              },
+              "trigger": null
+            },
+            {
+              "text": "Fits fine.",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 215,
+                "bottom": 251
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      },
+      {
+        "headerTextStart": [
+          28,
+          188
+        ],
+        "rows": [
+          [
+            {
+              "text": "Long unbroken string",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 1,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 348,
+                "bottom": 385
+              },
+              "trigger": null
+            },
+            {
+              "text": "a_very_long_string_like_",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 348,
+                "bottom": 385
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Normal prose",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 1,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 385,
+                "bottom": 422
+              },
+              "trigger": null
+            },
+            {
+              "text": "This is a longer sentenc",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 385,
+                "bottom": 422
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Short text",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 1,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 176,
+                "top": 422,
+                "bottom": 458
+              },
+              "trigger": null
+            },
+            {
+              "text": "Fits fine.",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "nowrap",
+              "textOverflow": "ellipsis",
+              "verticalAlign": "middle",
+              "textStart": 188,
+              "box": {
+                "start": 176,
+                "end": 496,
+                "top": 422,
+                "bottom": 458
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

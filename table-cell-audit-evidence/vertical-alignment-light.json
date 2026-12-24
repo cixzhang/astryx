@@ -1,0 +1,720 @@
+{
+  "component": "TableCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--vertical-alignment",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "vertical-alignment-light.png",
+    "sha256": "cd77d33cceab6c2c954264791878beecfb2f0d830f448baa097f3f57f60825d3"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "headerTextStart": [
+          28,
+          168,
+          1042.578125
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 81,
+                "bottom": 138
+              },
+              "trigger": null
+            },
+            {
+              "text": "Full-stack engineer with",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 81,
+                "bottom": 138
+              },
+              "trigger": null
+            },
+            {
+              "text": "Staff Engineer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 978.21875,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 81,
+                "bottom": 138
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 138,
+                "bottom": 175
+              },
+              "trigger": null
+            },
+            {
+              "text": "Product designer focused",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 138,
+                "bottom": 175
+              },
+              "trigger": null
+            },
+            {
+              "text": "Senior Designer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 966.25,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 138,
+                "bottom": 175
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 175,
+                "bottom": 231
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineering manager lead",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 175,
+                "bottom": 231
+              },
+              "trigger": null
+            },
+            {
+              "text": "EM",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1050.9375,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 175,
+                "bottom": 231
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      },
+      {
+        "headerTextStart": [
+          28,
+          168,
+          1042.578125
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 328,
+                "bottom": 385
+              },
+              "trigger": null
+            },
+            {
+              "text": "Full-stack engineer with",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 328,
+                "bottom": 385
+              },
+              "trigger": null
+            },
+            {
+              "text": "Staff Engineer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 978.21875,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 328,
+                "bottom": 385
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 385,
+                "bottom": 422
+              },
+              "trigger": null
+            },
+            {
+              "text": "Product designer focused",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 385,
+                "bottom": 422
+              },
+              "trigger": null
+            },
+            {
+              "text": "Senior Designer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 966.25,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 385,
+                "bottom": 422
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 422,
+                "bottom": 478
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineering manager lead",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 422,
+                "bottom": 478
+              },
+              "trigger": null
+            },
+            {
+              "text": "EM",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "top",
+              "textStart": 1050.9375,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 422,
+                "bottom": 478
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      },
+      {
+        "headerTextStart": [
+          28,
+          168,
+          1042.578125
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 575,
+                "bottom": 632
+              },
+              "trigger": null
+            },
+            {
+              "text": "Full-stack engineer with",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 575,
+                "bottom": 632
+              },
+              "trigger": null
+            },
+            {
+              "text": "Staff Engineer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 978.21875,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 575,
+                "bottom": 632
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 632,
+                "bottom": 669
+              },
+              "trigger": null
+            },
+            {
+              "text": "Product designer focused",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 632,
+                "bottom": 669
+              },
+              "trigger": null
+            },
+            {
+              "text": "Senior Designer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 966.25,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 632,
+                "bottom": 669
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 156,
+                "top": 669,
+                "bottom": 725
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineering manager lead",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 168,
+              "box": {
+                "start": 156,
+                "end": 944,
+                "top": 669,
+                "bottom": 725
+              },
+              "trigger": null
+            },
+            {
+              "text": "EM",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "bottom",
+              "textStart": 1050.9375,
+              "box": {
+                "start": 944,
+                "end": 1084,
+                "top": 669,
+                "bottom": 725
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

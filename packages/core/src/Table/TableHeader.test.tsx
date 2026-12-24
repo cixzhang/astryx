@@ -4,7 +4,8 @@
  * @file TableHeader.test.tsx
  * @input TableHeader in a children-mode Table, with caller props and styling
  * @output Tests that the `thead` takes the `ref`, ARIA, data and event props
- *   and the styling inputs, and adds no role, inline style or class of its own
+ *   and the styling inputs, and adds no role or inline style, and no style of its
+ *   own but the divider below the header
  * @position Colocated unit tests for TableHeader
  */
 
@@ -40,13 +41,32 @@ function InTable(props: Omit<TableHeaderProps, 'children'>) {
 }
 
 describe('TableHeader', () => {
-  it('adds no role, inline style or class beyond its target', () => {
+  it('adds no role or inline style, and no style but the divider below the header', () => {
     render(<InTable />);
     const header = screen.getByTestId('header');
     expect(header.tagName).toBe('THEAD');
     expect(header).not.toHaveAttribute('role');
     expect(header).not.toHaveAttribute('style');
-    expect(Array.from(header.classList)).toEqual(['astryx-table-header']);
+    expect(header).toHaveClass('astryx-table-header');
+    const declared = Array.from(document.styleSheets)
+      .flatMap(sheet => Array.from(sheet.cssRules))
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          Array.from(header.classList).some(name =>
+            rule.selectorText.split(/[^\w-]+/).includes(name),
+          ) &&
+          header.matches(rule.selectorText),
+      )
+      .flatMap(rule => Array.from(rule.style));
+    expect([...new Set(declared)].sort()).toEqual([
+      'border-bottom-color',
+      'border-bottom-style',
+      'border-bottom-width',
+    ]);
+    expect(getComputedStyle(header).borderBottomWidth).toBe(
+      'var(--border-width)',
+    );
     expect(screen.getAllByRole('rowgroup')).toContain(header);
   });
 

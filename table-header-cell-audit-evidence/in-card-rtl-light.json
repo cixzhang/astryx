@@ -1,0 +1,167 @@
+{
+  "component": "TableHeaderCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--in-card",
+  "mode": "light",
+  "direction": "rtl",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "in-card-rtl-light.png",
+    "sha256": "f918a504e7fea9c1ed62c3e2f4bbd7e37aab9d4523bc7bf596cb1c8eccbf460d"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "columnHeaders": 3,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 1048,
+            "textEnd": 1008.4375
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 928,
+            "textEnd": 898.578125
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 808,
+            "textEnd": 771.546875
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 1048,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 928,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 808,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          }
+        ]
+      },
+      {
+        "columnHeaders": 3,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 547,
+            "textEnd": 507.4375
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 423,
+            "textEnd": 393.578125
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 8,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 303,
+            "textEnd": 266.546875
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 547,
+            "paddingStart": 8,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 423,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 303,
+            "paddingStart": 12,
+            "paddingEnd": 8
+          }
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

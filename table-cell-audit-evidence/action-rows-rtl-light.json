@@ -1,0 +1,429 @@
+{
+  "component": "TableCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-tablerowexpansion--not-all-rows-expandable",
+  "mode": "light",
+  "direction": "rtl",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "action-rows-rtl-light.png",
+    "sha256": "1f1f4ddbd80c57a2302527e262949dc3b263cd5dc08959e4ab3e2b04bcb90e72"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "headerTextStart": [
+          1101,
+          1032,
+          364,
+          234,
+          124
+        ],
+        "rows": [
+          [
+            {
+              "text": "",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 0,
+                "end": 0,
+                "bottom": 0,
+                "start": 0
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": null,
+              "box": {
+                "start": 1084,
+                "end": 1044,
+                "top": 53,
+                "bottom": 94
+              },
+              "trigger": {
+                "start": 1084,
+                "end": 1044,
+                "top": 53,
+                "bottom": 93
+              }
+            },
+            {
+              "text": "Ada Lovelace",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 0,
+                "end": 0,
+                "bottom": 0,
+                "start": 0
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1032,
+              "box": {
+                "start": 1044,
+                "end": 376,
+                "top": 53,
+                "bottom": 94
+              },
+              "trigger": {
+                "start": 1044,
+                "end": 376,
+                "top": 55,
+                "bottom": 91
+              }
+            },
+            {
+              "text": "Shipped",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 0,
+                "end": 0,
+                "bottom": 0,
+                "start": 0
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 364,
+              "box": {
+                "start": 376,
+                "end": 246,
+                "top": 53,
+                "bottom": 94
+              },
+              "trigger": {
+                "start": 376,
+                "end": 246,
+                "top": 55,
+                "bottom": 91
+              }
+            },
+            {
+              "text": "$248.00",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 0,
+                "end": 0,
+                "bottom": 0,
+                "start": 0
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 234,
+              "box": {
+                "start": 246,
+                "end": 136,
+                "top": 53,
+                "bottom": 94
+              },
+              "trigger": {
+                "start": 246,
+                "end": 136,
+                "top": 55,
+                "bottom": 91
+              }
+            },
+            {
+              "text": "2026-06-20",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 0,
+                "end": 12,
+                "bottom": 0,
+                "start": 0
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 124,
+              "box": {
+                "start": 136,
+                "end": 16,
+                "top": 53,
+                "bottom": 94
+              },
+              "trigger": {
+                "start": 136,
+                "end": 28,
+                "top": 55,
+                "bottom": 91
+              }
+            }
+          ],
+          [
+            {
+              "text": "",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": null,
+              "box": {
+                "start": 1084,
+                "end": 1044,
+                "top": 94,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "Alan Turing",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1032,
+              "box": {
+                "start": 1044,
+                "end": 376,
+                "top": 94,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "Processing",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 364,
+              "box": {
+                "start": 376,
+                "end": 246,
+                "top": 94,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "$52.00",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 234,
+              "box": {
+                "start": 246,
+                "end": 136,
+                "top": 94,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "2026-06-21",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 124,
+              "box": {
+                "start": 136,
+                "end": 16,
+                "top": 94,
+                "bottom": 131
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": null,
+              "box": {
+                "start": 1084,
+                "end": 1044,
+                "top": 131,
+                "bottom": 167
+              },
+              "trigger": null
+            },
+            {
+              "text": "Grace Hopper",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1032,
+              "box": {
+                "start": 1044,
+                "end": 376,
+                "top": 131,
+                "bottom": 167
+              },
+              "trigger": null
+            },
+            {
+              "text": "Delivered",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 364,
+              "box": {
+                "start": 376,
+                "end": 246,
+                "top": 131,
+                "bottom": 167
+              },
+              "trigger": null
+            },
+            {
+              "text": "$1,200.00",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 234,
+              "box": {
+                "start": 246,
+                "end": 136,
+                "top": 131,
+                "bottom": 167
+              },
+              "trigger": null
+            },
+            {
+              "text": "2026-06-18",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 124,
+              "box": {
+                "start": 136,
+                "end": 16,
+                "top": 131,
+                "bottom": 167
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

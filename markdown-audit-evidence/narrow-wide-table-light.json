@@ -1,0 +1,82 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--table-narrow-wide-content",
+  "args": "width:320",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 320,
+    "height": 720
+  },
+  "sensors": {
+    "mode": "light",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 320,
+      "height": 720
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "tables": [
+          {
+            "blockRole": null,
+            "blockName": null,
+            "blockTabIndex": null,
+            "blockOverflowX": "visible",
+            "regions": [
+              {
+                "role": "group",
+                "name": "Table",
+                "tabIndex": "0",
+                "scrolls": true
+              }
+            ],
+            "headers": [
+              {
+                "text": "Identifier",
+                "ellipsis": false
+              },
+              {
+                "text": "Endpoint",
+                "ellipsis": false
+              },
+              {
+                "text": "Status",
+                "ellipsis": false
+              },
+              {
+                "text": "Accessibility status and remediation owner",
+                "ellipsis": false
+              }
+            ]
+          }
+        ],
+        "overflow": {
+          "page": 0,
+          "scrollers": [
+            {
+              "role": "group",
+              "name": "Table",
+              "tabIndex": "0",
+              "insideTable": true
+            }
+          ]
+        }
+      },
+      "file": "narrow-wide-table-light__rest.png",
+      "sha256": "927376ab8cc190fac02660b9a00dc8e908123a913a86a8e16589303a14e0a988"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

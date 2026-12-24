@@ -1,0 +1,194 @@
+{
+  "component": "TableRow",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--default",
+  "args": "hasHover:!true",
+  "mode": "dark",
+  "pointer": "fine",
+  "pageErrors": [],
+  "frames": [
+    {
+      "name": "data-hover-dark__rest.png",
+      "sha256": "5b1a5ad94b86935b8569e5e07f8aedc8ff58efd4fc5bec0d7645caf73eb82a1c"
+    },
+    {
+      "name": "data-hover-dark__row-1.png",
+      "sha256": "a3cd732acb739478766de12de11def0c04955b50dce4aed799ed91a9ee79c15d"
+    },
+    {
+      "name": "data-hover-dark__row-2.png",
+      "sha256": "f862ccf811fd53444f1501ae8d1247e497af08457db7e3a90f90d39d8b546f88"
+    },
+    {
+      "name": "data-hover-dark__header.png",
+      "sha256": "5b1a5ad94b86935b8569e5e07f8aedc8ff58efd4fc5bec0d7645caf73eb82a1c"
+    }
+  ],
+  "observed": {
+    "atRest": {
+      "tokens": {
+        "stripe": "rgb(27, 27, 27)",
+        "hover": "rgba(255, 255, 255, 0.05)",
+        "none": "rgba(0, 0, 0, 0)"
+      },
+      "hoverCapable": true,
+      "rows": [
+        {
+          "header": true,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        },
+        {
+          "header": false,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        },
+        {
+          "header": false,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        },
+        {
+          "header": false,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        },
+        {
+          "header": false,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        },
+        {
+          "header": false,
+          "fill": "rgba(0, 0, 0, 0)",
+          "striped": null
+        }
+      ]
+    },
+    "pointed": {
+      "row-1": {
+        "tokens": {
+          "stripe": "rgb(27, 27, 27)",
+          "hover": "rgba(255, 255, 255, 0.05)",
+          "none": "rgba(0, 0, 0, 0)"
+        },
+        "hoverCapable": true,
+        "rows": [
+          {
+            "header": true,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(255, 255, 255, 0.05)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          }
+        ]
+      },
+      "row-2": {
+        "tokens": {
+          "stripe": "rgb(27, 27, 27)",
+          "hover": "rgba(255, 255, 255, 0.05)",
+          "none": "rgba(0, 0, 0, 0)"
+        },
+        "hoverCapable": true,
+        "rows": [
+          {
+            "header": true,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(255, 255, 255, 0.05)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          }
+        ]
+      },
+      "header": {
+        "tokens": {
+          "stripe": "rgb(27, 27, 27)",
+          "hover": "rgba(255, 255, 255, 0.05)",
+          "none": "rgba(0, 0, 0, 0)"
+        },
+        "hoverCapable": true,
+        "rows": [
+          {
+            "header": true,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          },
+          {
+            "header": false,
+            "fill": "rgba(0, 0, 0, 0)",
+            "striped": null
+          }
+        ]
+      }
+    }
+  },
+  "passed": true,
+  "failures": []
+}

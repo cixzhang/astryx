@@ -1,0 +1,71 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--table-focused",
+  "args": null,
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1180,
+    "height": 900
+  },
+  "sensors": {
+    "mode": "light",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 1180,
+      "height": 900
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "tables": [
+          {
+            "blockRole": null,
+            "blockName": null,
+            "blockTabIndex": null,
+            "blockOverflowX": "visible",
+            "regions": [
+              {
+                "role": "group",
+                "name": "Table",
+                "tabIndex": null,
+                "scrolls": false
+              }
+            ],
+            "headers": [
+              {
+                "text": "Feature",
+                "ellipsis": false
+              },
+              {
+                "text": "React",
+                "ellipsis": false
+              },
+              {
+                "text": "Vue",
+                "ellipsis": false
+              },
+              {
+                "text": "Svelte",
+                "ellipsis": false
+              }
+            ]
+          }
+        ]
+      },
+      "file": "table-light__rest.png",
+      "sha256": "f66782d84f97848c1c16a7ad8fa2c2875be201ec4eca0760d78e984fddebc687"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

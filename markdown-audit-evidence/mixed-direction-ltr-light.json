@@ -1,0 +1,149 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--mixed-direction",
+  "args": null,
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 900,
+    "height": 760
+  },
+  "sensors": {
+    "mode": "light",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 900,
+      "height": 760
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "blocks": [
+          {
+            "tag": "h2",
+            "text": "Release notes",
+            "dir": "ltr",
+            "direction": "ltr",
+            "edge": {
+              "fromLeft": 0,
+              "fromRight": 545
+            }
+          },
+          {
+            "tag": "p",
+            "text": "This paragraph reads fro",
+            "dir": "ltr",
+            "direction": "ltr",
+            "edge": {
+              "fromLeft": 0,
+              "fromRight": 424
+            }
+          },
+          {
+            "tag": "p",
+            "text": "הפסקה הזאת נקראת מימין ל",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 472,
+              "fromRight": 0
+            }
+          },
+          {
+            "tag": "blockquote",
+            "text": "ציטוט שנקרא מימין לשמאל.",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 0,
+              "fromRight": 18
+            }
+          },
+          {
+            "tag": "p",
+            "text": "ציטוט שנקרא מימין לשמאל.",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 500,
+              "fromRight": 0
+            }
+          },
+          {
+            "tag": "li",
+            "text": "An English item",
+            "dir": "ltr",
+            "direction": "ltr",
+            "edge": {
+              "fromLeft": 0,
+              "fromRight": 664
+            }
+          },
+          {
+            "tag": "li",
+            "text": "פריט בעברית",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 664,
+              "fromRight": 0
+            }
+          },
+          {
+            "tag": "th",
+            "text": "Name",
+            "dir": "ltr",
+            "direction": "ltr",
+            "edge": {
+              "fromLeft": 8,
+              "fromRight": 490
+            }
+          },
+          {
+            "tag": "th",
+            "text": "שם",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 299,
+              "fromRight": 8
+            }
+          },
+          {
+            "tag": "td",
+            "text": "Markdown",
+            "dir": "ltr",
+            "direction": "ltr",
+            "edge": {
+              "fromLeft": 8,
+              "fromRight": 460
+            }
+          },
+          {
+            "tag": "td",
+            "text": "מסמך",
+            "dir": "rtl",
+            "direction": "rtl",
+            "edge": {
+              "fromLeft": 284,
+              "fromRight": 8
+            }
+          }
+        ]
+      },
+      "file": "mixed-direction-ltr-light__rest.png",
+      "sha256": "09ca2b7009681dd132bae2f06907f2fd5826e7a4d3d123736dff85cf0aac96f5"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

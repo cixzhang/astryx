@@ -1,0 +1,300 @@
+{
+  "component": "TableHeaderCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--all-densities",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "densities-light.png",
+    "sha256": "e49e9536a5047b3dc4951b5acdfe9980ab81565b3effa8b2e7c9fe4d8b23c73e"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "columnHeaders": 4,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "compact",
+            "padding": {
+              "top": 4,
+              "end": 8,
+              "bottom": 4,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 24,
+            "textEnd": 63.5625
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "compact",
+            "padding": {
+              "top": 4,
+              "end": 8,
+              "bottom": 4,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 271,
+            "textEnd": 307.453125
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "compact",
+            "padding": {
+              "top": 4,
+              "end": 8,
+              "bottom": 4,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 765,
+            "textEnd": 794.421875
+          },
+          {
+            "text": "Age",
+            "target": true,
+            "density": "compact",
+            "padding": {
+              "top": 4,
+              "end": 8,
+              "bottom": 4,
+              "start": 8
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 1012,
+            "textEnd": 1039.015625
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 24,
+            "paddingStart": 8,
+            "paddingEnd": 8
+          },
+          {
+            "textStart": 271,
+            "paddingStart": 8,
+            "paddingEnd": 8
+          },
+          {
+            "textStart": 765,
+            "paddingStart": 8,
+            "paddingEnd": 8
+          },
+          {
+            "textStart": 1012,
+            "paddingStart": 8,
+            "paddingEnd": 8
+          }
+        ]
+      },
+      {
+        "columnHeaders": 4,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 28,
+            "textEnd": 67.5625
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 275,
+            "textEnd": 311.453125
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 769,
+            "textEnd": 798.421875
+          },
+          {
+            "text": "Age",
+            "target": true,
+            "density": "balanced",
+            "padding": {
+              "top": 8,
+              "end": 12,
+              "bottom": 8,
+              "start": 12
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 1016,
+            "textEnd": 1043.015625
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 28,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 275,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 769,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          },
+          {
+            "textStart": 1016,
+            "paddingStart": 12,
+            "paddingEnd": 12
+          }
+        ]
+      },
+      {
+        "columnHeaders": 4,
+        "headers": [
+          {
+            "text": "Name",
+            "target": true,
+            "density": "spacious",
+            "padding": {
+              "top": 12,
+              "end": 16,
+              "bottom": 12,
+              "start": 16
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 32,
+            "textEnd": 71.5625
+          },
+          {
+            "text": "Email",
+            "target": true,
+            "density": "spacious",
+            "padding": {
+              "top": 12,
+              "end": 16,
+              "bottom": 12,
+              "start": 16
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 279,
+            "textEnd": 315.453125
+          },
+          {
+            "text": "Role",
+            "target": true,
+            "density": "spacious",
+            "padding": {
+              "top": 12,
+              "end": 16,
+              "bottom": 12,
+              "start": 16
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 773,
+            "textEnd": 802.421875
+          },
+          {
+            "text": "Age",
+            "target": true,
+            "density": "spacious",
+            "padding": {
+              "top": 12,
+              "end": 16,
+              "bottom": 12,
+              "start": 16
+            },
+            "bottomBorder": 1,
+            "endBorder": 0,
+            "textAlign": "start",
+            "textStart": 1020,
+            "textEnd": 1047.015625
+          }
+        ],
+        "firstRow": [
+          {
+            "textStart": 32,
+            "paddingStart": 16,
+            "paddingEnd": 16
+          },
+          {
+            "textStart": 279,
+            "paddingStart": 16,
+            "paddingEnd": 16
+          },
+          {
+            "textStart": 773,
+            "paddingStart": 16,
+            "paddingEnd": 16
+          },
+          {
+            "textStart": 1020,
+            "paddingStart": 16,
+            "paddingEnd": 16
+          }
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

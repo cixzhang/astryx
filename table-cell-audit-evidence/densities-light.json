@@ -1,0 +1,939 @@
+{
+  "component": "TableCell",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-table--all-densities",
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "pageErrors": [],
+  "screenshot": {
+    "file": "densities-light.png",
+    "sha256": "e49e9536a5047b3dc4951b5acdfe9980ab81565b3effa8b2e7c9fe4d8b23c73e"
+  },
+  "observed": {
+    "mode": "light",
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false,
+    "tables": [
+      {
+        "headerTextStart": [
+          24,
+          271,
+          765,
+          1012
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 24,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 73,
+                "bottom": 102
+              },
+              "trigger": null
+            },
+            {
+              "text": "alice@example.com",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 271,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 73,
+                "bottom": 102
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineer",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 765,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 73,
+                "bottom": 102
+              },
+              "trigger": null
+            },
+            {
+              "text": "30",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1012,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 73,
+                "bottom": 102
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 24,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 102,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "bob@example.com",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 271,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 102,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "Designer",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 765,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 102,
+                "bottom": 131
+              },
+              "trigger": null
+            },
+            {
+              "text": "25",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1012,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 102,
+                "bottom": 131
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 24,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 131,
+                "bottom": 159
+              },
+              "trigger": null
+            },
+            {
+              "text": "charlie@example.com",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 271,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 131,
+                "bottom": 159
+              },
+              "trigger": null
+            },
+            {
+              "text": "PM",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 765,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 131,
+                "bottom": 159
+              },
+              "trigger": null
+            },
+            {
+              "text": "35",
+              "target": true,
+              "density": "compact",
+              "padding": {
+                "top": 4,
+                "end": 8,
+                "bottom": 4,
+                "start": 8
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1012,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 131,
+                "bottom": 159
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      },
+      {
+        "headerTextStart": [
+          28,
+          275,
+          769,
+          1016
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 256,
+                "bottom": 293
+              },
+              "trigger": null
+            },
+            {
+              "text": "alice@example.com",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 275,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 256,
+                "bottom": 293
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 769,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 256,
+                "bottom": 293
+              },
+              "trigger": null
+            },
+            {
+              "text": "30",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1016,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 256,
+                "bottom": 293
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 293,
+                "bottom": 330
+              },
+              "trigger": null
+            },
+            {
+              "text": "bob@example.com",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 275,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 293,
+                "bottom": 330
+              },
+              "trigger": null
+            },
+            {
+              "text": "Designer",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 769,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 293,
+                "bottom": 330
+              },
+              "trigger": null
+            },
+            {
+              "text": "25",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1016,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 293,
+                "bottom": 330
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 28,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 330,
+                "bottom": 366
+              },
+              "trigger": null
+            },
+            {
+              "text": "charlie@example.com",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 275,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 330,
+                "bottom": 366
+              },
+              "trigger": null
+            },
+            {
+              "text": "PM",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 769,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 330,
+                "bottom": 366
+              },
+              "trigger": null
+            },
+            {
+              "text": "35",
+              "target": true,
+              "density": "balanced",
+              "padding": {
+                "top": 8,
+                "end": 12,
+                "bottom": 8,
+                "start": 12
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1016,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 330,
+                "bottom": 366
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      },
+      {
+        "headerTextStart": [
+          32,
+          279,
+          773,
+          1020
+        ],
+        "rows": [
+          [
+            {
+              "text": "Alice Johnson",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 32,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 471,
+                "bottom": 516
+              },
+              "trigger": null
+            },
+            {
+              "text": "alice@example.com",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 279,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 471,
+                "bottom": 516
+              },
+              "trigger": null
+            },
+            {
+              "text": "Engineer",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 773,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 471,
+                "bottom": 516
+              },
+              "trigger": null
+            },
+            {
+              "text": "30",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1020,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 471,
+                "bottom": 516
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Bob Smith",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 32,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 516,
+                "bottom": 561
+              },
+              "trigger": null
+            },
+            {
+              "text": "bob@example.com",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 279,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 516,
+                "bottom": 561
+              },
+              "trigger": null
+            },
+            {
+              "text": "Designer",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 773,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 516,
+                "bottom": 561
+              },
+              "trigger": null
+            },
+            {
+              "text": "25",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 1,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1020,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 516,
+                "bottom": 561
+              },
+              "trigger": null
+            }
+          ],
+          [
+            {
+              "text": "Charlie Brown",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 32,
+              "box": {
+                "start": 16,
+                "end": 263,
+                "top": 561,
+                "bottom": 605
+              },
+              "trigger": null
+            },
+            {
+              "text": "charlie@example.com",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 279,
+              "box": {
+                "start": 263,
+                "end": 757,
+                "top": 561,
+                "bottom": 605
+              },
+              "trigger": null
+            },
+            {
+              "text": "PM",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 773,
+              "box": {
+                "start": 757,
+                "end": 1004,
+                "top": 561,
+                "bottom": 605
+              },
+              "trigger": null
+            },
+            {
+              "text": "35",
+              "target": true,
+              "density": "spacious",
+              "padding": {
+                "top": 12,
+                "end": 16,
+                "bottom": 12,
+                "start": 16
+              },
+              "bottomBorder": 0,
+              "endBorder": 0,
+              "whiteSpace": "normal",
+              "textOverflow": "clip",
+              "verticalAlign": "middle",
+              "textStart": 1020,
+              "box": {
+                "start": 1004,
+                "end": 1084,
+                "top": 561,
+                "bottom": 605
+              },
+              "trigger": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "failures": []
+}

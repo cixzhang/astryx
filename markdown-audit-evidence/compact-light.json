@@ -1,0 +1,65 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--compact",
+  "args": null,
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1180,
+    "height": 900
+  },
+  "sensors": {
+    "mode": "light",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 1180,
+      "height": 900
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "shape": {
+          "tag": "div",
+          "role": "document",
+          "density": "compact",
+          "blockDensities": [
+            "compact"
+          ],
+          "present": [
+            "astryx-markdown-heading",
+            "astryx-markdown-paragraph",
+            "astryx-markdown-list",
+            "astryx-markdown-codeblock",
+            "astryx-markdown-blockquote",
+            "astryx-markdown-table",
+            "astryx-markdown-hr"
+          ],
+          "headings": [
+            "h1:Markdown Demo",
+            "h2:Features",
+            "h3:Code Block",
+            "h3:Blockquote",
+            "h3:Table",
+            "h3:Task List"
+          ],
+          "paragraphMargin": 4,
+          "blockCount": 14
+        },
+        "defaultGap": 12
+      },
+      "file": "compact-light__rest.png",
+      "sha256": "bff29cf374359d8e3f28603ebfb59b5d74d07ae260e59e2e1c451f280e073687"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

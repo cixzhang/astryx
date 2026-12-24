@@ -1,0 +1,47 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--default",
+  "args": null,
+  "mode": "dark",
+  "direction": "rtl",
+  "viewport": {
+    "width": 1180,
+    "height": 900
+  },
+  "sensors": {
+    "mode": "dark",
+    "theme": "neutral",
+    "direction": "rtl",
+    "viewport": {
+      "width": 1180,
+      "height": 900
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "heading": {
+          "tag": "h1",
+          "text": "Markdown Demo",
+          "dir": "ltr",
+          "direction": "ltr",
+          "edge": {
+            "fromLeft": 0,
+            "fromRight": 483
+          }
+        }
+      },
+      "file": "document-rtl-dark__rest.png",
+      "sha256": "03401e6c77fc400b15ef09ca5087c6c46102d33655590d2cdb3ae8d3fea20e97"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

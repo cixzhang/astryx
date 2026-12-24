@@ -1,0 +1,164 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--default",
+  "args": null,
+  "mode": "light",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1180,
+    "height": 900
+  },
+  "sensors": {
+    "mode": "light",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 1180,
+      "height": 900
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "shape": {
+          "tag": "div",
+          "role": "document",
+          "density": "default",
+          "blockDensities": [
+            "default"
+          ],
+          "present": [
+            "astryx-markdown-heading",
+            "astryx-markdown-paragraph",
+            "astryx-markdown-list",
+            "astryx-markdown-codeblock",
+            "astryx-markdown-blockquote",
+            "astryx-markdown-table",
+            "astryx-markdown-hr"
+          ],
+          "headings": [
+            "h1:Markdown Demo",
+            "h2:Features",
+            "h3:Code Block",
+            "h3:Blockquote",
+            "h3:Table",
+            "h3:Task List"
+          ],
+          "paragraphMargin": 12,
+          "blockCount": 14
+        },
+        "contrast": [
+          {
+            "part": "paragraph",
+            "foreground": "rgb(0, 0, 0)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 21,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "heading",
+            "foreground": "rgb(0, 0, 0)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 21,
+            "threshold": 3,
+            "unreadable": []
+          },
+          {
+            "part": "link",
+            "foreground": "rgb(27, 27, 27)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 17.22,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "strikethrough",
+            "foreground": "rgb(71, 71, 71)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 9.29,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "inline code",
+            "foreground": "rgb(0, 0, 0)",
+            "backdrop": "rgb(241, 241, 241)",
+            "ratio": 18.59,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "blockquote text",
+            "foreground": "rgb(71, 71, 71)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 9.29,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "table header",
+            "foreground": "rgb(71, 71, 71)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 9.29,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "table cell",
+            "foreground": "rgb(0, 0, 0)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 21,
+            "threshold": 4.5,
+            "unreadable": []
+          },
+          {
+            "part": "list item",
+            "foreground": "rgb(0, 0, 0)",
+            "backdrop": "rgb(255, 255, 255)",
+            "ratio": 21,
+            "threshold": 4.5,
+            "unreadable": []
+          }
+        ]
+      },
+      "file": "document-light__rest.png",
+      "sha256": "fdf6ceabf067aaec90c6ed55c46e70847a94e7687b147e455b41e35c7e9716a6"
+    },
+    {
+      "state": "link-hover",
+      "observed": {
+        "hovered": {
+          "href": "https://example.com",
+          "color": "rgb(27, 27, 27)",
+          "decoration": "underline",
+          "cursor": "pointer"
+        }
+      },
+      "file": "document-light__link-hover.png",
+      "sha256": "fdf6ceabf067aaec90c6ed55c46e70847a94e7687b147e455b41e35c7e9716a6"
+    },
+    {
+      "state": "link-focus-visible",
+      "observed": {
+        "focus": {
+          "name": "Links",
+          "focusVisible": true,
+          "outline": "auto 1px",
+          "boxShadow": "none"
+        }
+      },
+      "file": "document-light__link-focus-visible.png",
+      "sha256": "ff3b8aeb951f777d8de792431cac32ee98e68574a1d16aac44efb85427490912"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

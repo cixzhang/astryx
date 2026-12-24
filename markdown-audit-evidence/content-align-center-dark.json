@@ -1,0 +1,60 @@
+{
+  "component": "Markdown",
+  "build": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "checkout": "2a955799b4aee07c0ce8b50eb8e3278f8cba35b8",
+  "story": "core-markdown--content-align-center",
+  "args": null,
+  "mode": "dark",
+  "direction": "ltr",
+  "viewport": {
+    "width": 1180,
+    "height": 900
+  },
+  "sensors": {
+    "mode": "dark",
+    "theme": "neutral",
+    "direction": "ltr",
+    "viewport": {
+      "width": 1180,
+      "height": 900
+    },
+    "dpr": 2,
+    "fonts": "loaded",
+    "storybookError": false
+  },
+  "pageErrors": [],
+  "frames": [
+    {
+      "state": "rest",
+      "observed": {
+        "layout": {
+          "root": 866,
+          "paragraph": {
+            "width": 580,
+            "start": 143,
+            "end": 143
+          },
+          "list": {
+            "width": 580,
+            "start": 143,
+            "end": 143
+          },
+          "code": {
+            "width": 866,
+            "start": 0,
+            "end": 0
+          },
+          "table": {
+            "width": 866,
+            "start": 0,
+            "end": 0
+          }
+        }
+      },
+      "file": "content-align-center-dark__rest.png",
+      "sha256": "91e0dfffdfba60775ee8c0047c832c467ae193ac812fc67a555f6b1e0051b9a5"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}
