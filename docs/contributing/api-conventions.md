@@ -84,6 +84,10 @@ is explicit. Its local semantic contract covers:
 Link a different canonical owner for any public surface the component spec does
 not own.
 
+Public hooks, functions, classes, and constants work the same way
+([INV36](../architecture/public-component-api.md)): their record lists each input
+with a basis, and each returned member.
+
 ## Name one concept at a time
 
 | Surface                      | Convention                              | Example                       |
