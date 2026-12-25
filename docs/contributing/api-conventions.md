@@ -388,7 +388,8 @@ Every public-facing API pull request has this minimum readable summary:
 - **Classification:** name `preserves`, `settled`, `violates`, `novel-human`, or
   `out-of-scope` as defined by the knowledge contract.
 - **Representative syntax:** include it only when public syntax changes; the
-  component `.doc.mjs` remains the complete syntax/reference authority.
+  component record's `Props` table decides the props, and the component
+  `.doc.mjs` explains them.
 
 Before requesting review:
 

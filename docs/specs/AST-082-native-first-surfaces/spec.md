@@ -829,6 +829,20 @@ changes its default and adds no prop.
 
 Rejected: props defined in each package and reconciled later.
 
+### DEC-18 — The core record states the floor a new platform meets
+
+**Reference:** `spec:AST-082/DEC-18`
+**Decider:** `cixzhang`, `2026-12-25`
+
+A component's core record says which outcomes hold on every platform, which
+mechanisms are the web's own, and what each prop needs from a device or from app
+code (FR20, FR21). Someone adding a component to a platform then knows what to
+deliver and which props apply, from the same record that reviews use. Rules neither
+claim cites are listed, so an undecided rule is visible.
+
+Rejected: a separate cross-platform document per component, because two records
+would own one component's rules.
+
 ## Open questions
 
 - **OQ1 — What thresholds make a candidate supported?** (`human-design`)

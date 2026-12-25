@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-template_version: 4
+template_version: 5
 kind: module
 id: module:<ParentComponent>/<PublicName>
 authority: draft

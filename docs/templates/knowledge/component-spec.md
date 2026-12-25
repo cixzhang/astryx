@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-template_version: 7
+template_version: 8
 kind: component
 id: component:<Name>
 authority: draft
