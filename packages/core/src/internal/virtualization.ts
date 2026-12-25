@@ -33,3 +33,9 @@ export {
   type ListWindowResult,
   type UseListWindowOptions,
 } from '../virtualization/useListWindow';
+export {createRowOffsets, type RowOffsets} from '../virtualization/rowOffsets';
+export {
+  useMeasuredListWindow,
+  type ListWindowAnchor,
+  type UseMeasuredListWindowOptions,
+} from '../virtualization/useMeasuredListWindow';

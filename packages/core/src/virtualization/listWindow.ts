@@ -130,6 +130,7 @@ export function createListWindowSegments(
   start: number,
   end: number,
   focusIndex?: number,
+  extra?: {start: number; end: number},
 ): ListWindowSegment[] {
   const offsetOf =
     typeof pitch === 'number' ? (index: number) => index * pitch : pitch;
@@ -145,8 +146,11 @@ export function createListWindowSegments(
     (focusIndex < start || focusIndex >= end)
   ) {
     intervals.push({start: focusIndex, end: focusIndex + 1});
-    intervals.sort((a, b) => a.start - b.start);
   }
+  if (extra != null) {
+    intervals.push(extra);
+  }
+  intervals.sort((a, b) => a.start - b.start);
   const merged: {start: number; end: number}[] = [];
   for (const interval of intervals) {
     const previous = merged[merged.length - 1];

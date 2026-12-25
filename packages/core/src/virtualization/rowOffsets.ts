@@ -8,7 +8,8 @@
  */
 export interface RowOffsets {
   readonly count: number;
-  estimate: number;
+  /** The height of an unmeasured row, for each row type. */
+  readonly estimates: number[];
   size: (index: number) => number | undefined;
   set: (index: number, size: number) => void;
   /** The start of a row; `count` gives the total extent. */
@@ -18,35 +19,57 @@ export interface RowOffsets {
   mean: () => number | undefined;
 }
 
-/** Two Fenwick trees, so a new estimate moves every unmeasured row at once. */
-export function createRowOffsets(count: number, estimate: number): RowOffsets {
+/**
+ * Fenwick trees over measured heights and over unmeasured rows of each type,
+ * so a new estimate moves every unmeasured row of its type at once.
+ */
+export function createRowOffsets(
+  count: number,
+  estimates: number[],
+  typeOf?: (index: number) => number,
+): RowOffsets {
   const sums = new Float64Array(count + 1);
-  const counts = new Int32Array(count + 1);
+  const unmeasured = estimates.map(() => new Int32Array(count + 1));
   const sizes = new Map<number, number>();
   const topStep = count > 0 ? 1 << (31 - Math.clz32(count)) : 0;
   let total = 0;
-  const model: RowOffsets = {
+  for (let node = 1; node <= count; node++) {
+    unmeasured[typeOf?.(node - 1) ?? 0][node]++;
+    const parent = node + (node & -node);
+    if (parent <= count) {
+      for (const tree of unmeasured) {
+        tree[parent] += tree[node];
+      }
+    }
+  }
+  const spanOf = (node: number): number => {
+    let span = sums[node];
+    for (let type = 0; type < estimates.length; type++) {
+      span += unmeasured[type][node] * estimates[type];
+    }
+    return span;
+  };
+  return {
     count,
-    estimate,
+    estimates,
     size: index => sizes.get(index),
     set(index, size) {
       const previous = sizes.get(index);
       const delta = size - (previous ?? 0);
+      const tree = unmeasured[typeOf?.(index) ?? 0];
       sizes.set(index, size);
       total += delta;
       for (let node = index + 1; node <= count; node += node & -node) {
         sums[node] += delta;
-        counts[node] += previous === undefined ? 1 : 0;
+        tree[node] -= previous === undefined ? 1 : 0;
       }
     },
     offset(index) {
       let sum = 0;
-      let measured = 0;
       for (let node = index; node > 0; node -= node & -node) {
-        sum += sums[node];
-        measured += counts[node];
+        sum += spanOf(node);
       }
-      return sum + (index - measured) * model.estimate;
+      return sum;
     },
     indexAt(offset) {
       let index = 0;
@@ -54,7 +77,7 @@ export function createRowOffsets(count: number, estimate: number): RowOffsets {
       for (let step = topStep; step > 0; step >>= 1) {
         const next = index + step;
         if (next <= count) {
-          const span = sums[next] + (step - counts[next]) * model.estimate;
+          const span = spanOf(next);
           if (span <= rest) {
             index = next;
             rest -= span;
@@ -65,5 +88,4 @@ export function createRowOffsets(count: number, estimate: number): RowOffsets {
     },
     mean: () => (sizes.size === 0 ? undefined : total / sizes.size),
   };
-  return model;
 }

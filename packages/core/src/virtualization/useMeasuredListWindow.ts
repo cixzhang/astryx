@@ -41,15 +41,34 @@ const EMPTY: ListWindowGeometry = Object.freeze({
 const getEmpty = () => EMPTY;
 const subscribeToNothing = () => () => {};
 
+/** What holds its place: the end of the list, or one item. */
+export type ListWindowAnchor =
+  | {type: 'end'; distance: number}
+  | {type: 'item'; key: ListWindowKey; offset: number};
+
 export interface UseMeasuredListWindowOptions {
   keys: ReadonlyArray<ListWindowKey>;
   rowHeight: number;
   viewportHeight: number;
   canWindow: boolean;
-  geometry: ListWindowGeometrySource & {refreshContent?: () => void};
+  geometry: ListWindowGeometrySource & {
+    refreshContent?: () => void;
+    /** Refreshes once for all boxes one layout resized. */
+    queueRefresh?: () => void;
+  };
   viewport: RefObject<HTMLElement | null>;
   body: RefObject<HTMLElement | null>;
   readRowHeights: (body: HTMLElement) => [index: number, height: number][];
+  /** The lowest estimate the measured mean can set; defaults to `rowHeight`. */
+  minimumEstimate?: number;
+  /** Pixels mounted past each edge, in place of a row count. */
+  overscan?: {before: number; after: number};
+  /** The anchor to hold from now on; a new object declares it again. */
+  anchor?: ListWindowAnchor;
+  /** How near the end a scroll must land to hold the end from then on. */
+  endThreshold?: number;
+  /** Rows to keep mounted outside the window. */
+  keepRange?: {start: number; end: number};
 }
 
 interface Tracking {
@@ -60,7 +79,14 @@ interface Tracking {
   snapshot: ListWindowGeometry;
   /** A scroll position still to land, and the scrollTop it replaces. */
   pending: {from: number; to: number} | undefined;
+  declared: ListWindowAnchor | undefined;
+  /** The declared anchor, until a scroll of the reader releases it. */
+  held: ListWindowAnchor | undefined;
+  /** Scroll content after the list, such as a docked composer's space. */
+  trailing: number;
 }
+
+const END: ListWindowAnchor = Object.freeze({type: 'end', distance: 0});
 
 function findAnchor(
   keys: ReadonlyArray<ListWindowKey>,
@@ -91,6 +117,11 @@ export function useMeasuredListWindow({
   viewport,
   body,
   readRowHeights,
+  minimumEstimate = rowHeight,
+  overscan,
+  anchor: declared,
+  endThreshold,
+  keepRange,
 }: UseMeasuredListWindowOptions) {
   const subscribe = useCallback(
     (onChange: () => void) => {
@@ -101,7 +132,7 @@ export function useMeasuredListWindow({
         body.current == null
           ? null
           : observeResizeAfterLayout(body.current, () =>
-              geometry.refreshContent?.(),
+              (geometry.queueRefresh ?? geometry.refreshContent)?.(),
             );
       return () => {
         stop();
@@ -131,15 +162,65 @@ export function useMeasuredListWindow({
 
   const [stored, setTracking] = useState<Tracking>(() => ({
     keys,
-    model: createRowOffsets(keys.length, rowHeight),
+    model: createRowOffsets(keys.length, [rowHeight]),
     version: 0,
     snapshot,
     pending: undefined,
+    declared,
+    held: declared,
+    trailing: 0,
+  }));
+  /** The position the last write landed on, and how far the reader left it. */
+  const [placed] = useState<{top: number | undefined; away: number}>(() => ({
+    top: undefined,
+    away: 0,
   }));
   let tracking = stored;
+  if (tracking.declared !== declared) {
+    placed.away = 0;
+    tracking = {...tracking, declared, held: declared, pending: undefined};
+    setTracking(tracking);
+  }
+  if (
+    endThreshold !== undefined &&
+    tracking.snapshot !== snapshot &&
+    snapshot.isMeasured
+  ) {
+    const {scrollTop: top, scrollHeight = 0} = snapshot;
+    const isOwnWrite =
+      placed.top === undefined || Math.abs(top - placed.top) <= 1;
+    const toEnd = scrollHeight - snapshot.viewportHeight - top;
+    let {held} = tracking;
+    if (!isOwnWrite) {
+      if (held?.type === 'end') {
+        if (toEnd >= 1) {
+          placed.away = Math.max(0, placed.away + (placed.top ?? top) - top);
+        }
+        held = placed.away > endThreshold ? undefined : held;
+      } else {
+        held = toEnd <= endThreshold ? END : undefined;
+      }
+      if (held !== tracking.held) {
+        placed.away = 0;
+      }
+    }
+    tracking = {
+      ...tracking,
+      snapshot,
+      held,
+      trailing: Math.max(
+        0,
+        scrollHeight -
+          snapshot.startOffset -
+          tracking.model.offset(tracking.keys.length),
+      ),
+      pending: tracking.pending?.from === top ? tracking.pending : undefined,
+    };
+    setTracking(tracking);
+  }
   if (canWindow && tracking.keys !== keys) {
     const previous = tracking;
-    const model = createRowOffsets(keys.length, previous.model.estimate);
+    const model = createRowOffsets(keys.length, [...previous.model.estimates]);
     previous.keys.forEach((key, oldIndex) => {
       const size = previous.model.size(oldIndex);
       const index = size === undefined ? undefined : indices.get(key);
@@ -160,6 +241,7 @@ export function useMeasuredListWindow({
         (anchor === undefined ? 0 : model.offset(anchor.index) + within);
     }
     tracking = {
+      ...previous,
       keys,
       model,
       version: previous.version + 1,
@@ -175,21 +257,56 @@ export function useMeasuredListWindow({
     tracking = {...tracking, snapshot, pending: undefined};
     setTracking(tracking);
   }
-  const {model, version, pending} = tracking;
+  const {model, version} = tracking;
+  const held =
+    tracking.held?.type === 'item' && !indices.has(tracking.held.key)
+      ? END
+      : tracking.held;
+  const pending = held === undefined ? tracking.pending : undefined;
   const count = keys.length;
   const isMeasured =
-    snapshot.isMeasured && isPositiveFinite(snapshot.viewportHeight);
-  const scrollTop = pending?.to ?? snapshot.scrollTop;
+    snapshot.isMeasured &&
+    (overscan !== undefined || isPositiveFinite(snapshot.viewportHeight));
+  const limit =
+    snapshot.startOffset +
+    model.offset(count) +
+    tracking.trailing -
+    snapshot.viewportHeight;
+  const scrollTop =
+    held === undefined
+      ? (pending?.to ?? snapshot.scrollTop)
+      : Math.max(
+          0,
+          held.type === 'end'
+            ? limit - held.distance
+            : Math.min(
+                limit,
+                snapshot.startOffset +
+                  model.offset(indices.get(held.key) ?? 0) -
+                  held.offset,
+              ),
+        );
   let start = 0;
   let end = count;
   if (canWindow && isMeasured) {
     const top = Math.max(0, scrollTop - snapshot.startOffset);
     const bottom = top + snapshot.viewportHeight;
-    start = Math.max(0, model.indexAt(top) - OVERSCAN);
-    end = Math.min(count, model.indexAt(bottom) + 1 + OVERSCAN);
+    if (overscan === undefined) {
+      start = Math.max(0, model.indexAt(top) - OVERSCAN);
+      end = Math.min(count, model.indexAt(bottom) + 1 + OVERSCAN);
+    } else {
+      start = model.indexAt(Math.max(0, top - overscan.before));
+      end = Math.min(count, model.indexAt(bottom + overscan.after) + 1);
+    }
+  } else if (canWindow && held !== undefined) {
+    end = 0;
   } else if (canWindow) {
     end = Math.min(count, Math.ceil(viewportHeight / rowHeight) + OVERSCAN);
   }
+  // The kept rows stay within one window's worth, the last ones first.
+  const keepStart =
+    keepRange && Math.max(keepRange.start, keepRange.end - (end - start || 1));
+  const keepEnd = keepRange?.end;
   const segments = useMemo<ListWindowSegment[]>(
     () =>
       createListWindowSegments(
@@ -198,9 +315,12 @@ export function useMeasuredListWindow({
         start,
         end,
         focusIndex,
+        keepStart !== undefined && keepEnd !== undefined
+          ? {start: keepStart, end: keepEnd}
+          : undefined,
       ),
     // eslint-disable-next-line @eslint-react/exhaustive-deps -- version tracks in-place model changes
-    [count, model, version, start, end, focusIndex],
+    [count, model, version, start, end, focusIndex, keepStart, keepEnd],
   );
 
   // Syncs the scroll position and the size model with the committed rows,
@@ -208,11 +328,30 @@ export function useMeasuredListWindow({
   useIsomorphicLayoutEffect(() => {
     const area = viewport.current;
     const section = body.current;
-    if (!canWindow || !isMeasured || area == null || section == null) {
+    if (!canWindow || area == null || section == null) {
       return;
+    }
+    if (!isMeasured) {
+      if (declared !== undefined) {
+        // The declared anchor shows on the first paint, before the store
+        // subscribes.
+        geometry.refreshContent?.();
+        if (geometry.getSnapshot().isMeasured) {
+          setTracking(current => ({...current, version: current.version + 1}));
+        }
+      }
+      return;
+    }
+    if (held !== undefined) {
+      if (Math.abs(area.scrollTop - scrollTop) > 0.5) {
+        area.scrollTop = scrollTop;
+        placed.away = 0;
+      }
+      placed.top = area.scrollTop;
     }
     if (pending !== undefined && Math.abs(area.scrollTop - pending.to) > 0.5) {
       area.scrollTop = pending.to;
+      placed.top = area.scrollTop;
     }
     const top = scrollTop - snapshot.startOffset;
     const first = model.indexAt(Math.max(0, top));
@@ -248,28 +387,37 @@ export function useMeasuredListWindow({
     // Most known rows changed together, as after a text-size or column width
     // change, so heights kept for unmounted rows are stale too.
     const isStale = known.length > 2 && known.length * 2 > rows.length;
-    const next = isStale ? createRowOffsets(count, model.estimate) : model;
+    const next = isStale
+      ? createRowOffsets(count, [...model.estimates])
+      : model;
     for (const [index, height] of isStale ? rows : changed) {
       next.set(index, height);
     }
-    const mean = Math.max(rowHeight, next.mean() ?? rowHeight);
-    if (Math.abs(mean - next.estimate) > next.estimate * 0.1) {
-      next.estimate = mean;
+    const mean = Math.max(minimumEstimate, next.mean() ?? rowHeight);
+    if (Math.abs(mean - next.estimates[0]) > next.estimates[0] * 0.1) {
+      next.estimates[0] = mean;
     }
     const to = isAtEnd
       ? snapshot.startOffset + next.offset(count) - snapshot.viewportHeight
       : scrollTop + next.offset(anchor) - before;
     setTracking({
+      ...tracking,
       keys,
       model: next,
       version: version + 1,
       snapshot,
       pending:
-        Math.abs(to - scrollTop) > 0.5
+        held === undefined && Math.abs(to - scrollTop) > 0.5
           ? {from: snapshot.scrollTop, to}
           : pending,
     });
   });
 
-  return {segments, isWindowed: canWindow, onItemFocus, onItemBlur};
+  return {
+    segments,
+    isWindowed: canWindow,
+    totalHeight: model.offset(count),
+    onItemFocus,
+    onItemBlur,
+  };
 }

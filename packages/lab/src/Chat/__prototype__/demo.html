@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>List windowing bake-off</title>
+<meta name="claude:search" content="A comparison of ways to draw long tables and chats without mounting every row. Two live lists run side by side with the same content, with buttons to scroll, jump, stream and add rows. Tables below give measured size, speed, visible jumps and focus behaviour for each option, with sources and gaps." />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap" />
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f5);--soft:light-dark(#4a5560,#a9b8c0);--panel:light-dark(#e3ecf0,#1b2930);--line:light-dark(#b9c8d0,#34464f);--red:light-dark(#c9100a,#ff7a70);--slate:light-dark(#2e6f8e,#7fc0de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main *{box-sizing:border-box}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(16px,calc((100vw - 1240px)/2))}
+.tint{background:var(--panel)}
+h1,h2{font-family:'Source Serif 4',Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px);max-width:24ch}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:17px;font-weight:600;margin:26px 0 4px}
+.band p,.band li{max-width:70ch}
+.band p{margin:12px 0}
+.band ul{margin:10px 0;padding-inline-start:22px;list-style:disc}
+.band li{margin:6px 0}
+a{color:var(--slate)}
+code{font-size:.92em;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;margin-top:14px}
+.scroll table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.scroll th,.scroll td{padding:9px 12px;text-align:end;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll thead th{font-weight:600;color:var(--soft);line-height:1.3;vertical-align:bottom;min-width:84px}
+.scroll .name{text-align:start;font-weight:600;min-width:170px;position:sticky;inset-inline-start:0;background:var(--bg)}
+.tint .scroll .name{background:var(--panel)}
+.ours .name{color:var(--slate)}
+.bad{color:var(--red);font-weight:600}
+.small{font-size:14px;color:var(--soft)}
+#demo{margin-top:22px;min-height:700px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;margin-bottom:16px}
+.controls fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.controls legend{font-size:14px;color:var(--soft);padding:0 0 4px}
+.controls button,.pane select{font:600 15px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+.controls button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.controls .main{background:light-dark(#c9100a,#b81710);border-color:transparent;color:#fff}
+.controls button:disabled{opacity:.5;cursor:default}
+.controls button:focus-visible,.pane select:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pane{min-width:0}
+.pane select{width:100%;font-size:16px}
+.pane .live{display:flex;flex-wrap:wrap;gap:2px 20px;margin:10px 0;font-size:14px;color:var(--soft)}
+.live b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.sideways{overflow-x:auto;background:var(--bg);border:1px solid var(--line)}
+.view{height:560px;position:relative;font-size:14px;line-height:1.5}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:640px){.panes{grid-template-columns:minmax(0,1fr)}.view{height:380px}.scroll .name{min-width:0;width:36vw}}
+</style>
+</head>
+<body>
+<main>
+<section class="band tint">
+<h1>Share the row-size model with chat, and leave chat its own scrolling</h1>
+<p>At 100,000 messages, swapping only that part of ChatVirtualizer cuts a scroll step from 109 ms to 5 ms, and all 50 of its tests pass unchanged. Moving chat fully onto the shared engine is as fast, but 9 tests fail, mostly for touch and phone rotation. For Table, the measured approach holds up.</p>
+<div id="demo"></div>
+</section>
+
+<section class="band">
+<h2>Should chat move to the shared engine?</h2>
+<div class="scroll"><table id="move"></table></div>
+<h3>What the full version fails</h3>
+<ul>
+<li>One test: it still writes the scroll position while a finger is scrolling. ChatVirtualizer holds those writes back because phones can cancel the flick.</li>
+<li>Six rotation tests: when the view changes size, the engine can't tell the browser's own scroll from the reader's, so it loses the place or stops following the end. Two of these cover Safari's late scroll writes.</li>
+<li>Two tests that assume how today's code works: one counts layout passes in a way the engine doesn't trigger, and one depends on a fixed scroll height in the simulated DOM. In a real browser, focus is kept. The limit on layout passes isn't proven for this version.</li>
+</ul>
+<p>It also ignores <code>getItemType</code>, and it uses only the first row's value when the size estimate is a function. The engine would need all of this before chat could move: a touch hold, viewport-change handling and estimates per row type. It is 2.8 kB today against a 4.9 kB limit, so there is some room.</p>
+<h3>Why chat has its own code today</h3>
+<p>Mostly timing, then need. ChatVirtualizer landed on 9 November 2026 and the shared engine one day later, from different authors. The shared engine assumed one fixed row height, with no way to follow the end of a list. The windowing spec already lists chat as a gap to close, and chat has since gained page-scroll and rotation fixes that the engine lacks.</p>
+</section>
+
+<section class="band tint">
+<h2>Table: accurate, small and keeps focus</h2>
+<p>TanStack Virtual, and virtua with a larger buffer, are the most accurate at 0 px. Ours stays under 1 px and is the only small option here that also keeps keyboard focus when the focused row scrolls away.</p>
+<div class="scroll"><table id="table"></table></div>
+<p class="small">Mixed-height rows in a 900 × 560 view. Times are the median of 3 runs, with the range in brackets. A scroll step is one 240 px wheel event; the time is all main-thread work until the next frame. Jumps are the worst visible move that the wheel step doesn't explain, over 2,000 rows. TableInfinity is an exception to the shared content: its rows must be at least as tall as their widest control.</p>
+</section>
+
+<section class="band">
+<h2>Chat: ours holds its place, but slows down at 100,000 messages</h2>
+<div class="scroll"><table id="chat"></table></div>
+<p class="small">Streaming adds a few words to the last message on each frame. The gap while following is the farthest the newest message got from the bottom edge, over 10 repeats at 2,000 messages. "Reader can leave" counts how often a small scroll up during a reply was respected, out of 10.</p>
+<h3>Where ours loses</h3>
+<ul>
+<li><b>Streaming at 100,000 messages.</b> Each update costs 65 ms with the shared size model and 64 ms with the full engine, against 2 to 3 ms for virtua and react-virtuoso. Our code rebuilds its list of keys whenever the data changes. At 2,000 messages it costs about 3 ms.</li>
+<li><b>First show at 100,000 rows.</b> The measured Table takes 109 ms, against 28 ms for virtua, because it builds a key for every row.</li>
+<li><b>Accuracy.</b> TanStack Virtual shows 0 px where ours shows up to 1 px.</li>
+</ul>
+<p>One quirk predates this work: after a jump to a message, if an app sets the scroll position itself and updates the list at the same moment, all three chat versions put the old position back. Real wheel scrolls were kept in every run, even with updates every 3 ms.</p>
+<h3>Other scenarios</h3>
+<div class="scroll"><table id="more"></table></div>
+</section>
+
+<section class="band tint">
+<h2>Earlier numbers, measured again</h2>
+<div class="scroll"><table id="again"></table></div>
+<p class="small">These timings count all main-thread work for a 240 px step, so most come out higher than the earlier ones. The earlier method wasn't reproduced, so compare options within one column.</p>
+</section>
+
+<section class="band">
+<h2>What to know before relying on this</h2>
+<h3>Not tested</h3>
+<ul>
+<li>Safari and Firefox, and any real phone. Touch was emulated in Chromium, where a flick travels as far with the measured engine as in a native list (1,740 to 1,746 px against 1,744 px).</li>
+<li>Lists taller than about 33.5 million pixels, the known browser limit. The tallest list here was 18.1 million.</li>
+<li>The page-scroll browser test for ChatVirtualizer, which needs a Storybook build. Page scrolling was checked with the comparison page instead.</li>
+<li><code>content-visibility</code> on real table rows. The <a href="https://lists.w3.org/Archives/Public/public-css-archive/2022Aug/0906.html">CSS working group notes</a> say size containment has no effect on them.</li>
+<li>VirtuosoMessageList, react-virtuoso's chat component. It is a <a href="https://www.npmjs.com/package/@virtuoso.dev/message-list">commercial product</a>, so the free component was used.</li>
+</ul>
+<h3>Versions and settings</h3>
+<ul>
+<li>virtua 0.56.1: default 200 px buffer, and again with 800 px. Chat is wired as in its <a href="https://github.com/inokawa/virtua">own chat story</a>.</li>
+<li>TanStack Virtual 3.15.4: 6 rows of overscan and direct DOM updates. Chat follows its <a href="https://github.com/TanStack/virtual/blob/main/docs/chat.md">chat guide</a>.</li>
+<li>react-virtuoso 4.18.27: 200 px extra, plus <code>followOutput</code> and <code>autoscrollToBottom</code> for chat. <a href="https://github.com/petyosi/react-virtuoso">Source</a>.</li>
+<li>react-window 2.5.7: <code>useDynamicRowHeight</code> and default overscan. It has no chat support, so following the end is our own code.</li>
+<li>content-visibility: every row is mounted with <code>content-visibility: auto</code> and a remembered size.</li>
+<li>ChatVirtualizer: its default 1,600 px above and 600 px below, so it mounts more rows than the libraries.</li>
+<li>Starting estimates are 56 px for table rows and 120 px for messages in every option. Production build, Chromium 159, 4 cores. Sizes are minified and gzipped, without React, StyleX or shared Astryx helpers.</li>
+</ul>
+</section>
+</main>
+<script>
+{
+const bad = text => ({text, bad: true});
+const fill = (id, head, rows, ours = 0) => {
+  const table = document.getElementById(id);
+  const line = (cells, tag) => {
+    const tr = document.createElement('tr');
+    cells.forEach((cell, i) => {
+      const el = document.createElement(i === 0 ? 'th' : tag);
+      el.textContent = cell.text ?? cell;
+      if (i === 0) el.className = 'name';
+      if (i === 0 || tag === 'th') el.scope = tag === 'th' ? 'col' : 'row';
+      if (cell.bad) el.className = 'bad';
+      tr.append(el);
+    });
+    return tr;
+  };
+  table.createTHead().append(line(head, 'th'));
+  const body = table.createTBody();
+  rows.forEach((row, i) => {
+    const tr = line(row, 'td');
+    if (i < ours) tr.className = 'ours';
+    body.append(tr);
+  });
+};
+fill('move', ['', 'Today', 'Shared size model', 'Full shared engine'], [
+  ['Existing tests passing', '50 of 50', '50 of 50', bad('41 of 50')],
+  ['Scroll step, 100,000 messages', bad('109 ms'), '5.0 ms', '5.6 ms'],
+  ['Streamed update, 100,000 messages', bad('98 ms'), bad('65 ms'), bad('64 ms')],
+  ['Scroll step, 2,000 messages', '6.3 ms', '5.4 ms', '5.5 ms'],
+  ['Worst jump, 450 px wheel steps up', '0.8 px', '0.8 px', '0.3 px'],
+  ['Lines of code, without comments', '1,116', '1,149', '346'],
+  ['Chat-only code, gzipped', '5.1 kB', '5.3 kB', '2.4 kB'],
+  ['Shared code it uses, gzipped', 'none', '0.5 kB', '2.8 kB'],
+]);
+fill('table', ['Option', 'Size, gzipped', 'Rows mounted at open', 'First show, 2,000', 'First show, 100,000', 'Scroll step, 2,000', 'Scroll step, 100,000', 'Worst jump up, 120 px steps', 'Worst jump up, 450 px steps', 'Keeps focus', 'Page scroll', 'Real table elements'], [
+  ['Table, measured prototype', '2.2 kB', '12', '21 ms (20–21)', '109 ms (106–179)', '8.0 ms (7.8–8.6)', '8.8 ms (8.0–9.1)', '0.5 px', '0.8 px', 'Yes', bad('Not windowed'), 'Yes'],
+  ['Table on main', '2.1 kB', bad('2,000'), bad('588 ms (511–705)'), bad('No result in 110 s'), '13.8 ms (13.8–14.7)', 'Not measured', '0 px', '0 px', 'Yes', bad('Not windowed'), 'Yes'],
+  ['TableInfinity', '10.5 kB', '13', '22 ms (21–24)', '19 ms (10–21)', '6.2 ms (5.8–6.7)', '6.3 ms (5.9–7.0)', bad('65 px'), bad('112 px'), bad('No'), bad('No'), 'Yes'],
+  ['virtua', '4.1 kB', '11', '24 ms (22–28)', '28 ms (25–29)', '6.3 ms (5.5–6.7)', '6.8 ms (6.8–8.5)', '0 px', bad('123 px, stays off'), bad('No'), 'Yes, 21 px jump', 'Needs custom parts'],
+  ['virtua, 800 px buffer', '4.1 kB', '19', '26 ms (26–31)', '20 ms (15–34)', '6.9 ms (6.9–7.3)', '7.8 ms (7.2–8.9)', '0 px', '0 px', bad('No'), 'Yes, 0 px', 'Needs custom parts'],
+  ['TanStack Virtual', '13.4 kB', '14', '18 ms (18–19)', '73 ms (71–101)', '5.8 ms (5.6–5.8)', '18.4 ms (13.0–20.1)', '0 px', '0 px', bad('No'), 'Yes, 0 px', 'Yes, tested'],
+  ['react-virtuoso', '21.6 kB', '11', '42 ms (38–44)', '27 ms (21–45)', '7.1 ms (6.8–7.9)', '7.1 ms (7.0–8.5)', bad('111 px, one frame'), bad('159 px, one frame'), bad('No'), 'Yes, 159 px jump', 'Yes, tested'],
+  ['react-window', '7.1 kB', '11', '36 ms (36–37)', '31 ms (24–37)', '7.2 ms (7.0–7.6)', '16.5 ms (15.3–16.8)', bad('54 px, drifts'), bad('183 px, drifts'), bad('No'), 'Yes, 144 px jump', bad('No')],
+  ['content-visibility', '0 kB', bad('2,000'), bad('2,127 ms (2,103–2,348)'), 'Not tested', bad('23.6 ms (22.2–25.9)'), 'Not tested', '0 px', '0 px', 'Yes', 'Yes, 0 px', 'Not tested'],
+], 3);
+fill('chat', ['Option', 'Size, gzipped', 'First show, 2,000', 'First show, 100,000', 'Scroll step, 2,000', 'Scroll step, 100,000', 'Streamed update, 100,000', 'Gap while following', 'Reader can leave', 'Worst jump up, 450 px steps', 'Keeps focus'], [
+  ['ChatVirtualizer on main', '5.1 kB', '19 ms (19–20)', bad('267 ms (200–376)'), '6.3 ms (5.9–6.5)', bad('109 ms (108–132)'), bad('98 ms (92–99)'), '0.1 px', '10 of 10', '0.8 px', 'Yes'],
+  ['Chat, shared size model', '5.8 kB', '19 ms (18–19)', '80 ms (69–84)', '5.4 ms (5.2–5.7)', '5.0 ms (4.9–5.3)', bad('65 ms (60–69)'), '0.1 px', '10 of 10', '0.8 px', 'Yes'],
+  ['Chat, full shared engine', '5.2 kB', '19 ms (19–20)', '97 ms (97–108)', '5.5 ms (5.3–5.7)', '5.6 ms (5.0–5.6)', bad('64 ms (51–67)'), '0.3 px', '10 of 10', '0.3 px', 'Yes'],
+  ['virtua', '4.1 kB', '36 ms (36–36)', '35 ms (27–36)', '4.3 ms (4.0–4.5)', '4.1 ms (3.9–4.2)', '2.2 ms (2.1–2.8)', '0 px, once 21 px', bad('0 of 10'), bad('153 px, stays off'), bad('No')],
+  ['virtua, 800 px buffer', '4.1 kB', '36 ms (36–36)', '26 ms (20–36)', '4.0 ms (4.0–4.2)', '4.2 ms (4.0–4.3)', '2.5 ms (2.3–3.0)', 'Not tested', 'Not tested', '0.5 px', bad('No')],
+  ['TanStack Virtual', '13.4 kB', '36 ms (36–36)', '141 ms (125–186)', '4.4 ms (4.1–4.5)', '16.3 ms (14.6–19.0)', '16.3 ms (15.1–20.4)', '0 px', '10 of 10', '0 px', bad('No')],
+  ['react-virtuoso, free version', '21.6 kB', '85 ms (85–86)', '77 ms (71–85)', '4.1 ms (4.1–4.1)', '4.2 ms (4.2–5.2)', '2.9 ms (2.6–3.7)', bad('21 to 42 px'), bad('0 of 10'), bad('352 px'), bad('No')],
+  ['react-window', '7.1 kB', '68 ms (68–69)', '67 ms (60–68)', '5.1 ms (5.1–5.3)', '12.7 ms (12.0–13.4)', bad('20.3 ms (19.0–23.0)'), bad('21 px'), '10 of 10', bad('224 px'), bad('No')],
+  ['content-visibility', '0 kB', bad('2,283 ms (1,860–2,386)'), 'Not tested', bad('21.9 ms (20.3–26.5)'), 'Not tested', 'Not tested', '0 px', '10 of 10', '0 px', 'Yes'],
+], 3);
+fill('more', ['Scenario', 'ChatVirtualizer on main', 'Shared size model', 'Full shared engine', 'virtua', 'TanStack Virtual', 'react-virtuoso', 'react-window', 'content-visibility'], [
+  ['Opens at the newest message', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'],
+  ['Streaming while reading older messages', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', bad('Moves 21 px'), 'Holds'],
+  ['Older messages added, reading mid-list', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', bad('Place lost'), 'Holds'],
+  ['Older messages added, at the very top', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', bad('147 px for a moment'), bad('Place lost'), bad('Place lost')],
+  ['Late images while reading', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds'],
+  ['View gets narrower while reading', 'Holds', 'Holds', 'Holds', 'Holds', 'Holds', bad('189 px'), bad('147 px'), 'Holds'],
+  ['View gets shorter while following', 'Holds', 'Holds', 'Holds', 'Holds', bad('Left 240 px behind'), 'Holds', bad('Left 240 px behind'), 'Holds'],
+  ['Jump to a message', 'Exact', 'Exact', 'Exact', 'Exact', 'Exact', '121 px off, then exact', 'Exact', 'Exact'],
+  ['Memory with 100,000 messages, data included', '54 MB', '53 MB', '55 MB', '52 MB', '52 MB', '51 MB', '58 MB', 'Not tested'],
+]);
+fill('again', ['', 'Reported earlier', 'Measured here'], [
+  ['Measured Table, 2,000 rows: mounted', '17', '12 at open'],
+  ['Measured Table, 2,000 rows: first show', '26 ms', '21 ms'],
+  ['Measured Table: worst jump', '1.2 px', '0.8 px'],
+  ['Measured Table engine: size', '2.17 kB', '2.20 kB'],
+  ['Measured Table, 100,000 rows: scroll step', '4.4 ms', '8.8 ms'],
+  ['ChatVirtualizer: rows mounted', '34', '13 at open, 19 mid-list'],
+  ['ChatVirtualizer: size', '5.12 kB', '5.13 kB'],
+  ['ChatVirtualizer, 100,000 messages: scroll step', '43 ms', '109 ms'],
+  ['virtua: rows mounted', '12', '11 at open, 12 mid-list'],
+  ['virtua: size', '4.14 kB', '4.13 kB'],
+  ['virtua, 100,000 rows: scroll step', '2.2 ms', '6.8 ms'],
+  ['virtua: jump on large steps up', '144 px', '123 px in a table, 153 px in chat'],
+]);
+}
+</script>
+<script type="module" src="./demo.tsx"></script>
+</body>
+</html>
