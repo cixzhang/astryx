@@ -74,7 +74,8 @@ before writing a row. Use one basis:
 convention: <claim or API conventions section>
 precedent: <component>.<prop>, with every difference
 new pattern: <DEC that names the closest props found and why each does not fit>
-Needs: none, or needs from the list in spec:AST-082 FR21; never a platform's name.
+Needs: none, or needs from the list in spec:AST-082 FR21. Web-only and base props
+go in Web platform.
 When only some props are listed, end with: Not listed: `<prop>`, `<prop>`.
 -->
 
@@ -106,6 +107,18 @@ intentional decision. A `current` contract contains no unresolved rows.
 | --- | ------------------------ | ----------------------------------------------------------------------------- | -------------------------------------- |
 | FR1 | `<The component MUST …>` | `<existing DEC, documented promise, standard, current behavior, or proposal>` | `<settled, verify, or human decision>` |
 
+### Structure
+
+<!--
+One row per anatomy part, in reading order (architecture:public-component-api
+INV35). Layout says what the part sizes, spaces, or places, never a style value.
+The class that styles each part is in Theming anatomy.
+-->
+
+| Part             | Inside                       | Present when                     | Layout it controls                            |
+| ---------------- | ---------------------------- | -------------------------------- | --------------------------------------------- |
+| `<anatomy part>` | `<containing part, or none>` | `<always, or the prop or state>` | `<what it sizes, spaces, or places, or none>` |
+
 ### Platforms
 
 <!-- For a component offered or proposed on more than one platform (spec:AST-082 FR20); otherwise omit. PF1 states outcomes, never keys, elements, attributes, or platform APIs. Neither claim adds a rule. -->
@@ -113,6 +126,18 @@ intentional decision. A `current` contract contains no unresolved rows.
 - **PF1 — Every platform.** Each delivers, in its own way:
   - `<outcome a person or app gets>` (`<FR/AR reference>`).
 - **PF2 — The web's own way.** `<The parts of the cited rules another platform need not copy.>`
+
+### Web platform
+
+<!--
+Props only the web can honor, and its base props (spec:AST-082 FR21). Link the
+record that defines a base prop set; do not list the set. Another platform's
+section goes in its own record.
+-->
+
+| Props                                                                | Part they reach  | Basis or exception                        |
+| -------------------------------------------------------------------- | ---------------- | ----------------------------------------- |
+| `<base props, ref, a styling set, or a web-only prop with its type>` | `<anatomy part>` | `<convention, precedent, or new pattern>` |
 
 ### Allowed variation
 

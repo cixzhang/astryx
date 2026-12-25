@@ -48,9 +48,10 @@ result as the prop's `Basis` in the spec's `Props` table
 | `precedent: <component>.<prop>` | a shipped prop does the same job                             | every difference in type, default, or meaning                          |
 | `new pattern: <DEC>`            | neither fits                                                 | in the decision: the closest props you found and why each does not fit |
 
-In `Needs`, say what the prop needs from a device or platform, such as `hover` or
-`css`, or `none`. The list is in
-[AST-082 FR21](../specs/AST-082-native-first-surfaces/spec.md).
+In `Needs`, name what the prop needs from a device, such as `hover`, or `none`. The
+list is in [AST-082 FR21](../specs/AST-082-native-first-surfaces/spec.md). A prop
+only the web can honor, and the web's base props, go in the spec's `Web platform`
+section with the part they reach.
 
 Then change the exported types and the `.doc.mjs` to match the row.
 

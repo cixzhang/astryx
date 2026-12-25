@@ -68,6 +68,7 @@ deciding_specs:
       "INV24",
       "INV25",
       "INV34",
+      "INV35",
       "DEC-14"
     ]
   }
@@ -443,8 +444,9 @@ guidance owns the process used to propose and test APIs.
 
 - **INV34 — A component's record decides its props.** A component record has a
   `Props` table under `Public concepts`. Each row gives a prop's name, type,
-  default, what the caller decides with it, what it needs from a device or
-  platform (`spec:AST-082` FR21), and one basis. The exported types and the consumer docs follow the table.
+  default, what the caller decides with it, what it needs
+  (`spec:AST-082` FR21), and one basis. A prop only one platform can honor has its
+  row, with a basis, in that platform's section instead. The exported types and the consumer docs follow the table.
   - `convention: <claim or API conventions section>` names the rule that already
     decides the prop's name and type.
   - `precedent: <component>.<prop>` names a shipped prop that does the same job,
@@ -459,6 +461,20 @@ guidance owns the process used to propose and test APIs.
   - Review rejects a row with no basis, a precedent that does not exist or does a
     different job, a difference the row leaves out, and an added prop that calls
     itself a new pattern when an existing prop does the job.
+
+- **INV35 — A component's record describes its structure, behavior, and visuals.**
+  All three use the part names of the component's anatomy.
+  - **Structure:** a `Structure` table gives, for each part, the part it sits in,
+    when it is present, and what layout it controls. A part that controls none says
+    so.
+  - **Behavior:** the requirements and the accessibility contract state it.
+  - **Visuals:** the record states no style values. `Theming anatomy` connects each
+    part to the class that styles it, as
+    `architecture:component-theming-surface` defines, and `Structure` says which
+    parts own layout.
+  - A change that adds, moves, or removes a part, or moves layout from one part to
+    another, updates the table in the same pull request. A record with no table
+    gains one when such a change edits it.
 
 This record applies to stable public packages, and INV23 and INV33 also apply
 to Lab source. INV8's handle-ref rule (DEC-10) applies in every package, Lab, Charts
@@ -793,7 +809,8 @@ judged on its own.
 | INV25                   | Public-API review routing against the pull request's API delta                                                                                          | A row that no current record decides does not reach human review; a row a current record decides is held for a human; an undeclared row alone draws a request for changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | INV29                   | Public-API review of the generated declaration inventory (INV24); a lint rule is a known gap                                                            | Outside Table's `scrollContainer`, INV29's one exception, which none of these signals covers: a public prop, hook option, or returned ref that holds a React ref and does not end in `Ref`, other than a bare `ref` that INV29 allows; a `…Ref` member whose type is not a ref; an element input that takes a bare element or a getter, alone or in a union with a ref; a ref input typed other than `RefObject<T \| null>` or `Ref<T>`; a returned ref for the caller to attach that is neither a callback ref nor `RefObject<T \| null>`; a new input for a role that an existing input already names, under a different name or wording |
 | INV30                   | The review bot's API delta notes and its findings on the pull request                                                                                   | A delta row with no search for existing members of the same role; a mismatch with an existing member, INV2, INV29, DEC-1, or the API conventions that review does not raise; a mismatch marked optional                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| INV34                   | Review of the record's `Props` table beside the API delta (INV24), the exported types, and each named precedent                                         | an added prop; a changed default; a precedent with a different type; a new pattern; a record that lists some props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | A prop changes with no row, a row has no basis, a named precedent does not exist or does a different job, or a new pattern's decision names no search |
+| INV34                   | Review of the record's `Props` table beside the API delta (INV24), the exported types, and each named precedent                                         | an added prop; a changed default; a precedent with a different type; a new pattern; a record that lists some props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | A prop changes with no row, a row has no basis, a named precedent does not exist or does a different job, or a new pattern's decision names no search            |
+| INV35                   | Review of the record's `Structure` table beside the anatomy, the theming map, and the rendered parts                                                    | an optional part; a part that floats; a part that moves; layout that moves between parts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | A part changes with no row, a row names a part the anatomy lacks or another container than the one rendered, or the record states a style value as a visual rule |
 | INV32                   | Public-API review of each style or branch keyed on pointer, hover, platform or a width query in component source; the touch-presentation resolver tests | A style that changes a static visual under one condition; an interaction reachable under one input and not another with no input reason recorded                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Consumer-doc projection | `docPropReferences.test.ts` and `docPropLiterals.test.ts`                                                                                               | Docs name a nonexistent prop or omit public literal choices                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
