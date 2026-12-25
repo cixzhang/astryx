@@ -490,8 +490,8 @@ depends only on runtimes it can maintain.
   INV34) holds the core contract's props (FR3). Each row names what the prop
   needs from a device or from app code, never a platform's name.
   - A need is `hover`, `touch`, `pointing` (any input with a position),
-    `keyboard`, `text entry`, or `returning callback` (app code that hands a value
-    back while the component draws). `none` means the prop applies everywhere.
+    `keyboard`, `text entry`, or `returning callback` (app code
+    whose result the component uses, such as words or a promise). `none` means the prop applies everywhere.
     Several needs are joined with `and`, or with `or` when one is enough. A new
     need is added to this list, not made up in a component's record.
   - A platform that has the needs, on any device it runs on, offers the prop or

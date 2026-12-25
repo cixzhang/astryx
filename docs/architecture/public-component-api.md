@@ -447,20 +447,28 @@ guidance owns the process used to propose and test APIs.
   default, what the caller decides with it, what it needs
   (`spec:AST-082` FR21), and one basis. A prop only one platform can honor has its
   row, with a basis, in that platform's section instead. The exported types and the consumer docs follow the table.
-  - `convention: <claim or API conventions section>` names the rule that already
-    decides the prop's name and type.
+  - `convention: <rule>` names the family rule, claim, or API conventions section
+    that decides the prop's name and type.
   - `precedent: <component>.<prop>` names a shipped prop that does the same job,
     and states each difference from it in type, default, or meaning.
-  - `new pattern: <DEC>` links the decision that admits it. That decision names
-    the closest existing props INV30's search found, why each does not fit, and
-    the case `spec:AST-002` FR5 asks for. A shipped prop with no such decision
-    links an open question instead; an added prop does not.
+  - `new pattern: <DEC>` links the decision that admits an added prop. That
+    decision names the closest existing props INV30's search found, why each does
+    not fit, and the case `spec:AST-002` FR5 asks for.
+  - `no precedent: <closest prop, or none>` records a shipped prop as it is, with
+    no decision. An added prop cannot use it.
+  - Every prop follows the API rules that govern it, whatever its basis, the
+    narrowest first: the rules of the component's families, then INV2 and
+    [API conventions](../contributing/api-conventions.md). A `no precedent` or
+    `new pattern` row names the rule its name and type follow. A shipped prop that
+    breaks a rule says so in its row, as `Gap: <rule and how>`. An added prop
+    breaks none.
   - A change that adds or changes a prop adds or updates its row in the same pull
     request. Where a record lists only some props, a `Not listed:` line names the
     rest, and the consumer docs stay the reference for those.
   - Review rejects a row with no basis, a precedent that does not exist or does a
-    different job, a difference the row leaves out, and an added prop that calls
-    itself a new pattern when an existing prop does the job.
+    different job, a difference or a broken rule the row leaves out, and an added
+    prop that breaks a family rule or a convention, or that calls itself a new
+    pattern when an existing prop does the job.
 
 - **INV35 — A component's record describes its structure, behavior, and visuals.**
   All three use the part names of the component's anatomy.

@@ -42,11 +42,16 @@ Before you add or change a prop, look for one that already does the job. Write t
 result as the prop's `Basis` in the spec's `Props` table
 ([INV34](../architecture/public-component-api.md)):
 
-| Basis                           | Use it when                                                  | Also write                                                             |
-| ------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `convention: <rule>`            | a rule here or in a current record decides the name and type | nothing more                                                           |
-| `precedent: <component>.<prop>` | a shipped prop does the same job                             | every difference in type, default, or meaning                          |
-| `new pattern: <DEC>`            | neither fits                                                 | in the decision: the closest props you found and why each does not fit |
+| Basis                           | Use it when                                                  | Also write                                                                                        |
+| ------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `convention: <rule>`            | a rule here or in a current record decides the name and type | nothing more                                                                                      |
+| `precedent: <component>.<prop>` | a shipped prop does the same job                             | every difference in type, default, or meaning                                                     |
+| `new pattern: <DEC>`            | neither fits an added prop                                   | the convention it follows; in the decision, the closest props you found and why each does not fit |
+| `no precedent: <closest>`       | a shipped prop matches nothing else                          | the convention it follows; it is recorded as it is                                                |
+
+Whatever the basis, the prop follows the rules of the component's families first,
+then this guide. A shipped prop that breaks one says so in its row, as
+`Gap: <rule and how>`. An added prop breaks none.
 
 In `Needs`, name what the prop needs from a device, such as `hover`, or `none`. The
 list is in [AST-082 FR21](../specs/AST-082-native-first-surfaces/spec.md). A prop

@@ -71,17 +71,23 @@ Consumer migration instructions belong in consumer docs and release notes.
 The record decides the props; exported types and <Name>.doc.mjs follow
 (architecture:public-component-api INV34). Search existing props by role and type
 before writing a row. Use one basis:
-convention: <claim or API conventions section>
+convention: <family rule, claim, or API conventions section>
 precedent: <component>.<prop>, with every difference
-new pattern: <DEC that names the closest props found and why each does not fit>
+new pattern: <DEC>, for an added prop; the DEC names the closest props found and
+why each does not fit
+no precedent: <closest prop, or none>, for a shipped prop, recorded as it is
+Whatever the basis, the prop follows the API rules of this component's families,
+then docs/contributing/api-conventions.md. The last two bases name the rule they
+follow. A shipped prop that breaks a rule adds: Gap: <rule and how>. An added prop
+breaks none.
 Needs: none, or needs from the list in spec:AST-082 FR21. Web-only and base props
 go in Web platform.
 When only some props are listed, end with: Not listed: `<prop>`, `<prop>`.
 -->
 
-| Prop     | Type     | Default                        | The caller decides                                  | Needs              | Basis                                     |
-| -------- | -------- | ------------------------------ | --------------------------------------------------- | ------------------ | ----------------------------------------- |
-| `<prop>` | `<type>` | `<default, none, or required>` | `<what the caller knows that the component cannot>` | `<none, or needs>` | `<convention, precedent, or new pattern>` |
+| Prop     | Type     | Default                        | The caller decides                                  | Needs              | Basis                                                                 |
+| -------- | -------- | ------------------------------ | --------------------------------------------------- | ------------------ | --------------------------------------------------------------------- |
+| `<prop>` | `<type>` | `<default, none, or required>` | `<what the caller knows that the component cannot>` | `<none, or needs>` | `<convention, precedent, new pattern, or no precedent; then any Gap>` |
 
 ### Concepts
 

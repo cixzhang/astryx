@@ -117,29 +117,30 @@ Consumer migration instructions belong in consumer docs and release notes.
 
 ### Props
 
-| Prop                    | Type                                                          | Default        | The caller decides                      | Needs              | Basis                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------- | -------------- | --------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `label`                 | `string`                                                      | required       | The control's name                      | none               | precedent: `TextInput.label`                                                                                                |
-| `value`                 | `number`, or `[number, number]` for a range                   | required       | The current value; a pair makes a range | none               | precedent: `NumberInput.value`, but never `null`. The range is a pair, where `DateRangeInput.value` is `{start, end}` (OQ2) |
-| `onChange`              | `(value) => void`, with the type of `value`                   | none           | How to answer each proposed value       | none               | convention: API conventions, `on<Verb>`                                                                                     |
-| `onChangeEnd`           | `(value) => void`, with the type of `value`                   | none           | What to do once an interaction ends     | none               | new pattern: OQ2; DEC-3 decides its value                                                                                   |
-| `min`                   | `number`                                                      | `0`            | The lowest value                        | none               | precedent: `NumberInput.min`, but always set                                                                                |
-| `max`                   | `number`                                                      | `100`          | The highest value                       | none               | precedent: `ProgressBar.max`, same default                                                                                  |
-| `step`                  | `number`                                                      | `1`            | The size of one step                    | none               | precedent: `NumberInput.step`, same default, but never `null`                                                               |
-| `minStepsBetweenThumbs` | `number`                                                      | `0`            | How far apart a range's thumbs stay     | none               | new pattern: OQ2                                                                                                            |
-| `orientation`           | `'horizontal' \| 'vertical'`                                  | `'horizontal'` | The track's axis                        | none               | precedent: `Divider.orientation`, same values and default                                                                   |
-| `valueDisplay`          | `'tooltip' \| 'text' \| 'none'`                               | `'tooltip'`    | Where the current value shows           | none               | new pattern: OQ2                                                                                                            |
-| `formatValue`           | `(value: number) => string`                                   | none           | The words for a value                   | returning callback | precedent: `NumberInput.formatValue`                                                                                        |
-| `marks`                 | `Array<{value: number; label?: string}>`                      | none           | Which points on the track are marked    | none               | precedent: `ProgressBar.marks`, but a label is optional here                                                                |
-| `isDisabled`            | `boolean`                                                     | `false`        | Whether the value can change            | none               | convention: API conventions, `is<Name>`                                                                                     |
-| `disabledMessage`       | `string`                                                      | none           | Why it is disabled                      | none               | convention: `family:input-fields` FR4                                                                                       |
-| `isRequired`            | `boolean`                                                     | `false`        | Whether a value is required             | none               | precedent: `TextInput.isRequired`                                                                                           |
-| `isOptional`            | `boolean`                                                     | `false`        | Whether to mark the field optional      | none               | precedent: `TextInput.isOptional`                                                                                           |
-| `isLabelHidden`         | `boolean`                                                     | `false`        | Whether the label shows                 | none               | precedent: `TextInput.isLabelHidden`                                                                                        |
-| `description`           | `string`                                                      | none           | Help text for the field                 | none               | precedent: `TextInput.description`                                                                                          |
-| `labelTooltip`          | `string`                                                      | none           | More about the label                    | none               | precedent: `TextInput.labelTooltip`                                                                                         |
-| `status`                | `{type: 'warning' \| 'error' \| 'success', message?: string}` | none           | The validation result                   | none               | convention: `family:input-fields` FR8                                                                                       |
-| `width`                 | `SizeValue`                                                   | none           | The field's inline size                 | none               | convention: `family:input-fields` FR1                                                                                       |
+<!-- prettier-ignore -->
+| Prop | Type | Default | The caller decides | Needs | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `label` | `string` | required | The control's name | none | precedent: `TextInput.label` |
+| `value` | `number`, or `[number, number]` for a range | required | The current value; a pair makes a range | none | precedent: `NumberInput.value`, but never `null`. Gap: INV2, a range is a pair where `DateRangeInput.value` is `{start, end}`; `spec:AST-082` FR4, a type that is a number or a pair is not portable |
+| `onChange` | `(value) => void`, with the type of `value` | none | How to answer each proposed value | none | convention: API conventions, `on<Verb>` |
+| `onChangeEnd` | `(value) => void`, with the type of `value` | none | What to do once an interaction ends | none | no precedent: none; DEC-3 decides the value it carries. Follows `on<Verb><Scope>`. Gap: that form has no word for a moment such as `End`, which `onColumnResizeEnd` also uses |
+| `min` | `number` | `0` | The lowest value | none | precedent: `NumberInput.min`, but always set |
+| `max` | `number` | `100` | The highest value | none | precedent: `ProgressBar.max`, same default |
+| `step` | `number` | `1` | The size of one step | none | precedent: `NumberInput.step`, same default, but never `null` |
+| `minStepsBetweenThumbs` | `number` | `0` | How far apart a range's thumbs stay | none | no precedent: none. Follows INV3 |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | The track's axis | none | precedent: `Divider.orientation`, same values and default |
+| `valueDisplay` | `'tooltip' \| 'text' \| 'none'` | `'tooltip'` | Where the current value shows | none | no precedent: `ProgressBar.hasValueLabel` is a boolean. Follows INV3, one closed set of string values |
+| `formatValue` | `(value: number) => string` | none | The words for a value | returning callback | precedent: `NumberInput.formatValue` |
+| `marks` | `Array<{value: number; label?: string}>` | none | Which points on the track are marked | none | precedent: `ProgressBar.marks`, but a label is optional here |
+| `isDisabled` | `boolean` | `false` | Whether the value can change | none | convention: API conventions, `is<Name>` |
+| `disabledMessage` | `string` | none | Why it is disabled | none | precedent: `TextInput.disabledMessage` |
+| `isRequired` | `boolean` | `false` | Whether a value is required | none | precedent: `TextInput.isRequired` |
+| `isOptional` | `boolean` | `false` | Whether to mark the field optional | none | precedent: `TextInput.isOptional` |
+| `isLabelHidden` | `boolean` | `false` | Whether the label shows | none | precedent: `TextInput.isLabelHidden` |
+| `description` | `string` | none | Help text for the field | none | precedent: `TextInput.description` |
+| `labelTooltip` | `string` | none | More about the label | none | precedent: `TextInput.labelTooltip` |
+| `status` | `{type: 'warning' \| 'error' \| 'success', message?: string}` | none | The validation result | none | precedent: `TextInput.status`, same type |
+| `width` | `SizeValue` | none | The field's inline size | none | precedent: `TextInput.width` |
 
 ### Concepts
 
@@ -170,20 +171,21 @@ either component's remaining target shape.
 
 ### Structure
 
-| Part                | Inside                               | Present when                                             | Layout it controls                                                                                                          |
-| ------------------- | ------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Label               | Field                                | always; `isLabelHidden` hides it from sight only         | none; Field places it above the slider                                                                                      |
-| Description         | Field                                | `description` is set                                     | none; Field places it between the label and the slider                                                                      |
-| Slider              | Field                                | always                                                   | the row: places the control beside the value display, and keeps room below for the mark labels of a horizontal slider (FR1) |
-| Interactive control | Slider                               | always                                                   | the size of the track area: it fills the row when horizontal (FR8) and has its own length when vertical                     |
-| Track               | Interactive control                  | always                                                   | none; it spans the control along `orientation`                                                                              |
-| Filled range        | Interactive control                  | always                                                   | none; it ends at the center of each thumb                                                                                   |
-| Tick mark           | Interactive control                  | `marks` is set                                           | none; it is placed at its value                                                                                             |
-| Mark label          | Interactive control                  | its mark has a label                                     | none; it is placed at its mark, and the Slider row keeps its room                                                           |
-| Thumb               | Interactive control                  | always; two for a range                                  | none; its value places it, and it stays inside the control at both ends                                                     |
-| Value display       | Slider                               | `valueDisplay` is `text`                                 | its own width, held at the longest value so the control does not move (FR3)                                                 |
-| Value tooltip       | the page's top layer, beside a thumb | `valueDisplay` is `tooltip` and no disabled reason shows | none; Tooltip places it                                                                                                     |
-| Status message      | Field                                | `status` has a message                                   | none; Field places it below the slider                                                                                      |
+<!-- prettier-ignore -->
+| Part | Inside | Present when | Layout it controls |
+| --- | --- | --- | --- |
+| Label | Field | always; `isLabelHidden` hides it from sight only | none; Field places it above the slider |
+| Description | Field | `description` is set | none; Field places it between the label and the slider |
+| Slider | Field | always | the row: places the control beside the value display, and keeps room below for the mark labels of a horizontal slider (FR1) |
+| Interactive control | Slider | always | the size of the track area: it fills the row when horizontal (FR8) and has its own length when vertical |
+| Track | Interactive control | always | none; it spans the control along `orientation` |
+| Filled range | Interactive control | always | none; it ends at the center of each thumb |
+| Tick mark | Interactive control | `marks` is set | none; it is placed at its value |
+| Mark label | Interactive control | its mark has a label | none; it is placed at its mark, and the Slider row keeps its room |
+| Thumb | Interactive control | always; two for a range | none; its value places it, and it stays inside the control at both ends |
+| Value display | Slider | `valueDisplay` is `text` | its own width, held at the longest value so the control does not move (FR3) |
+| Value tooltip | the page's top layer, beside a thumb | `valueDisplay` is `tooltip` and no disabled reason shows | none; Tooltip places it |
+| Status message | Field | `status` has a message | none; Field places it below the slider |
 
 ### Platforms
 
@@ -197,12 +199,13 @@ either component's remaining target shape.
 
 ### Web platform
 
-| Props                                                     | Part they reach                         | Basis or exception                                                                                                                                                                                                                     |
-| --------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base props and `ref`                                      | Thumb; Interactive control for a range  | convention: `family:input-fields` FR10. Pointer press, move, release, and cancel handlers reach the Interactive control in both cases, because a press on the track starts there. FR10 gap: a range puts a caller's `id` on no element |
-| `containerXstyle`, `containerClassName`, `containerStyle` | the Field box                           | convention: `family:input-fields` FR10                                                                                                                                                                                                 |
-| `controlXstyle`, `controlClassName`, `controlStyle`       | Interactive control                     | convention: `family:input-fields` FR10                                                                                                                                                                                                 |
-| `htmlName` (`string`)                                     | a hidden input per value, inside Slider | convention: API conventions, `html` prefix. A disabled slider submits nothing                                                                                                                                                          |
+<!-- prettier-ignore -->
+| Props | Part they reach | Basis or exception |
+| --- | --- | --- |
+| Base props and `ref` | Thumb; Interactive control for a range | convention: `family:input-fields` FR10. Pointer press, move, release, and cancel handlers reach the Interactive control in both cases, because a press on the track starts there. FR10 gap: a range puts a caller's `id` on no element |
+| `containerXstyle`, `containerClassName`, `containerStyle` | the Field box | convention: `family:input-fields` FR10 |
+| `controlXstyle`, `controlClassName`, `controlStyle` | Interactive control | convention: `family:input-fields` FR10 |
+| `htmlName` (`string`) | a hidden input per value, inside Slider | convention: API conventions, `html` prefix. A disabled slider submits nothing |
 
 ### Allowed variation
 
@@ -415,12 +418,6 @@ lift and drop play springs, `springs.sliderLift` and `springs.sliderDrop`
 
 This question records the audit need only. It does not presume that either
 component should add, remove, or rename a target.
-
-- **OQ2 — Should Slider keep four shapes no other component shares: a range
-  `value` as a pair, where DateRangeInput uses `{start, end}`; `onChangeEnd`;
-  `valueDisplay`; and `minStepsBetweenThumbs`?** (`human-api`) No decision records
-  why each differs from existing props. The mixed type of `value` has no portable
-  form (`spec:AST-082` FR4), though a range needs nothing a phone lacks.
 
 ## Content boundary
 
