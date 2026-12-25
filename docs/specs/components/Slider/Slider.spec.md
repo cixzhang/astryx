@@ -115,11 +115,40 @@ Consumer migration instructions belong in consumer docs and release notes.
 
 ## Public concepts
 
+### Props
+
+| Prop                                                      | Type                                                          | Default        | The caller decides                      | Needs              | Basis                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------- | -------------- | --------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `label`                                                   | `string`                                                      | required       | The control's name                      | none               | precedent: `TextInput.label`                                                                                                |
+| `value`                                                   | `number`, or `[number, number]` for a range                   | required       | The current value; a pair makes a range | none               | precedent: `NumberInput.value`, but never `null`. The range is a pair, where `DateRangeInput.value` is `{start, end}` (OQ2) |
+| `onChange`                                                | `(value) => void`, with the type of `value`                   | none           | How to answer each proposed value       | none               | convention: API conventions, `on<Verb>`                                                                                     |
+| `onChangeEnd`                                             | `(value) => void`, with the type of `value`                   | none           | What to do once an interaction ends     | none               | new pattern: OQ2; DEC-3 decides its value                                                                                   |
+| `min`                                                     | `number`                                                      | `0`            | The lowest value                        | none               | precedent: `NumberInput.min`, but always set                                                                                |
+| `max`                                                     | `number`                                                      | `100`          | The highest value                       | none               | precedent: `ProgressBar.max`, same default                                                                                  |
+| `step`                                                    | `number`                                                      | `1`            | The size of one step                    | none               | precedent: `NumberInput.step`, same default, but never `null`                                                               |
+| `minStepsBetweenThumbs`                                   | `number`                                                      | `0`            | How far apart a range's thumbs stay     | none               | new pattern: OQ2                                                                                                            |
+| `orientation`                                             | `'horizontal' \| 'vertical'`                                  | `'horizontal'` | The track's axis                        | none               | precedent: `Divider.orientation`, same values and default                                                                   |
+| `valueDisplay`                                            | `'tooltip' \| 'text' \| 'none'`                               | `'tooltip'`    | Where the current value shows           | none               | new pattern: OQ2                                                                                                            |
+| `formatValue`                                             | `(value: number) => string`                                   | none           | The words for a value                   | returning callback | precedent: `NumberInput.formatValue`                                                                                        |
+| `marks`                                                   | `Array<{value: number; label?: string}>`                      | none           | Which points on the track are marked    | none               | precedent: `ProgressBar.marks`, but a label is optional here                                                                |
+| `isDisabled`                                              | `boolean`                                                     | `false`        | Whether the value can change            | none               | convention: API conventions, `is<Name>`                                                                                     |
+| `disabledMessage`                                         | `string`                                                      | none           | Why it is disabled                      | none               | convention: `family:input-fields` FR4                                                                                       |
+| `isRequired`                                              | `boolean`                                                     | `false`        | Whether a value is required             | none               | precedent: `TextInput.isRequired`                                                                                           |
+| `isOptional`                                              | `boolean`                                                     | `false`        | Whether to mark the field optional      | none               | precedent: `TextInput.isOptional`                                                                                           |
+| `isLabelHidden`                                           | `boolean`                                                     | `false`        | Whether the label shows                 | none               | precedent: `TextInput.isLabelHidden`                                                                                        |
+| `description`                                             | `string`                                                      | none           | Help text for the field                 | none               | precedent: `TextInput.description`                                                                                          |
+| `labelTooltip`                                            | `string`                                                      | none           | More about the label                    | none               | precedent: `TextInput.labelTooltip`                                                                                         |
+| `status`                                                  | `{type: 'warning' \| 'error' \| 'success', message?: string}` | none           | The validation result                   | none               | convention: `family:input-fields` FR8                                                                                       |
+| `htmlName`                                                | `string`                                                      | none           | The form field's name                   | html form          | convention: API conventions, `html` prefix                                                                                  |
+| `width`                                                   | `SizeValue`                                                   | none           | The field's inline size                 | css                | convention: `family:input-fields` FR1                                                                                       |
+| `containerXstyle`, `containerClassName`, `containerStyle` | `StyleXStyles`, `string`, `CSSProperties`                     | none           | Styles for the whole field              | css                | convention: `family:input-fields` FR10                                                                                      |
+| `controlXstyle`, `controlClassName`, `controlStyle`       | `StyleXStyles`, `string`, `CSSProperties`                     | none           | Styles for the control                  | css                | convention: `family:input-fields` FR10                                                                                      |
+
+### Concepts
+
 The record adds one public theming target, names the keyboard model (AR1),
 states which value `onChangeEnd` carries and when (FR5), and states how a
-pointer drags a thumb (FR7), without adding or changing a component prop or
-value domain. Consumer props,
-modes, states, and usage remain documented in `Slider.doc.mjs`.
+pointer drags a thumb (FR7). Usage and examples are in `Slider.doc.mjs`.
 
 ## Behavioral and layout contract
 
@@ -364,7 +393,13 @@ lift and drop play springs, `springs.sliderLift` and `springs.sliderDrop`
 This question records the audit need only. It does not presume that either
 component should add, remove, or rename a target.
 
+- **OQ2 — Should Slider keep four shapes no other component shares: a range
+  `value` as a pair, where DateRangeInput uses `{start, end}`; `onChangeEnd`;
+  `valueDisplay`; and `minStepsBetweenThumbs`?** (`human-api`) No decision records
+  why each differs from existing props. The mixed type of `value` has no portable
+  form (`spec:AST-082` FR4), though a range needs nothing a phone lacks.
+
 ## Content boundary
 
-This file does not duplicate consumer prop tables, examples, implementation
+This file does not duplicate consumer usage, examples, implementation
 steps, audit outcomes, or shared-component contracts. It links to their owners.

@@ -65,8 +65,27 @@ Consumer migration instructions belong in consumer docs and release notes.
 
 ## Public concepts
 
+### Props
+
 <!--
-Concepts, not a prop table. Consumer syntax/defaults remain in <Name>.doc.mjs.
+The record decides the props; exported types and <Name>.doc.mjs follow
+(architecture:public-component-api INV34). Search existing props by role and type
+before writing a row. Use one basis:
+convention: <claim or API conventions section>
+precedent: <component>.<prop>, with every difference
+new pattern: <DEC that names the closest props found and why each does not fit>
+Needs: none, or needs from the list in spec:AST-082 FR21; never a platform's name.
+When only some props are listed, end with: Not listed: `<prop>`, `<prop>`.
+-->
+
+| Prop     | Type     | Default                        | The caller decides                                  | Needs              | Basis                                     |
+| -------- | -------- | ------------------------------ | --------------------------------------------------- | ------------------ | ----------------------------------------- |
+| `<prop>` | `<type>` | `<default, none, or required>` | `<what the caller knows that the component cannot>` | `<none, or needs>` | `<convention, precedent, or new pattern>` |
+
+### Concepts
+
+<!--
+Concepts that span props or have rules of their own. Props are listed above.
 Record only component-local semantic concepts, additions, and exceptions; inherit
 current family rules. When a public hook, plugin, utility, or subsystem has an
 independent contract, list its `module:<Name>/<PublicName>` record in `modules`
@@ -209,5 +228,5 @@ Rejected: `<include only when the alternative is consequential and likely to rec
 
 ## Content boundary
 
-This file does not duplicate consumer prop tables/examples, current audit
+This file does not duplicate consumer usage or examples, current audit
 results, implementation steps, or family/system rules. It links to their owners.

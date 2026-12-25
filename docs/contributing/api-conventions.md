@@ -25,8 +25,9 @@ new decisions and record final rulings.
    [AST-002: public API admission and operation shape](../specs/AST-002/spec.md).
 
 The `owners` field names who can settle a missing decision. Component source and
-its public `index.ts` own the shipped API. The component's `.doc.mjs` owns exact
-consumer syntax and reference material. The component spec owns local semantic
+its public `index.ts` own the shipped API. The component spec decides the
+props: name, type, default, and why each has that shape. The component's
+`.doc.mjs` explains them to consumers. The component spec also owns local semantic
 API meaning and guarantees, including public hooks or utilities it explicitly
 co-owns.
 
@@ -35,15 +36,31 @@ and [API Arbitration](https://github.com/meta/astryx/wiki/API-Arbitration).
 Do not copy detailed decisions from those pages into a proposal. Link the current
 owner instead.
 
-## Separate semantic contract from syntax reference
+## Decide props in the spec, then document them
+
+Before you add or change a prop, look for one that already does the job. Write the
+result as the prop's `Basis` in the spec's `Props` table
+([INV34](../architecture/public-component-api.md)):
+
+| Basis                           | Use it when                                                  | Also write                                                             |
+| ------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `convention: <rule>`            | a rule here or in a current record decides the name and type | nothing more                                                           |
+| `precedent: <component>.<prop>` | a shipped prop does the same job                             | every difference in type, default, or meaning                          |
+| `new pattern: <DEC>`            | neither fits                                                 | in the decision: the closest props you found and why each does not fit |
+
+In `Needs`, say what the prop needs from a device or platform, such as `hover` or
+`css`, or `none`. The list is in
+[AST-082 FR21](../specs/AST-082-native-first-surfaces/spec.md).
+
+Then change the exported types and the `.doc.mjs` to match the row.
 
 Every public-facing API addition or semantic change updates its canonical owning
 component, family, architecture, or system record. Update the component spec only
 when it owns the changed component-local semantics or explicitly co-owns the
 public hook or utility. The owning record describes what callers mean, observe,
-and may rely on; `.doc.mjs` remains the authority for signatures, prop/reference
-tables, and consumer usage. Do not turn the semantic contract into a second
-syntax catalog.
+and may rely on, and its `Props` table decides each prop. `.doc.mjs` explains
+those props and owns consumer usage. A component whose spec does not list a prop
+keeps `.doc.mjs` as that prop's reference.
 
 A component spec inherits every applicable rule from its current family
 contracts. Record only component-local concepts, additions, and explicit

@@ -67,6 +67,7 @@ deciding_specs:
       "INV16",
       "INV24",
       "INV25",
+      "INV34",
       "DEC-14"
     ]
   }
@@ -92,8 +93,9 @@ The installable package is the public contract. It includes:
 - documented defaults; and
 - behavior consumers can observe.
 
-Consumer `.doc.mjs` files explain that contract. They do not create props or
-policy that the exported code does not have.
+A component's record decides its props (INV34). Consumer `.doc.mjs` files explain
+them. They do not create props or policy that the record and the exported code do
+not have.
 
 Once this record is `current`, every current component contract lists
 `architecture:public-component-api` in its `architecture` links. Draft component
@@ -439,6 +441,25 @@ guidance owns the process used to propose and test APIs.
   tables; or it extends through a plugin system instead of per-need props, as
   RichTextEditor and Table do.
 
+- **INV34 — A component's record decides its props.** A component record has a
+  `Props` table under `Public concepts`. Each row gives a prop's name, type,
+  default, what the caller decides with it, what it needs from a device or
+  platform (`spec:AST-082` FR21), and one basis. The exported types and the consumer docs follow the table.
+  - `convention: <claim or API conventions section>` names the rule that already
+    decides the prop's name and type.
+  - `precedent: <component>.<prop>` names a shipped prop that does the same job,
+    and states each difference from it in type, default, or meaning.
+  - `new pattern: <DEC>` links the decision that admits it. That decision names
+    the closest existing props INV30's search found, why each does not fit, and
+    the case `spec:AST-002` FR5 asks for. A shipped prop with no such decision
+    links an open question instead; an added prop does not.
+  - A change that adds or changes a prop adds or updates its row in the same pull
+    request. Where a record lists only some props, a `Not listed:` line names the
+    rest, and the consumer docs stay the reference for those.
+  - Review rejects a row with no basis, a precedent that does not exist or does a
+    different job, a difference the row leaves out, and an added prop that calls
+    itself a new pattern when an existing prop does the job.
+
 This record applies to stable public packages, and INV23 and INV33 also apply
 to Lab source. INV8's handle-ref rule (DEC-10) applies in every package, Lab, Charts
 and Vega included. Lab components are not stable public promises until
@@ -772,6 +793,7 @@ judged on its own.
 | INV25                   | Public-API review routing against the pull request's API delta                                                                                          | A row that no current record decides does not reach human review; a row a current record decides is held for a human; an undeclared row alone draws a request for changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | INV29                   | Public-API review of the generated declaration inventory (INV24); a lint rule is a known gap                                                            | Outside Table's `scrollContainer`, INV29's one exception, which none of these signals covers: a public prop, hook option, or returned ref that holds a React ref and does not end in `Ref`, other than a bare `ref` that INV29 allows; a `…Ref` member whose type is not a ref; an element input that takes a bare element or a getter, alone or in a union with a ref; a ref input typed other than `RefObject<T \| null>` or `Ref<T>`; a returned ref for the caller to attach that is neither a callback ref nor `RefObject<T \| null>`; a new input for a role that an existing input already names, under a different name or wording |
 | INV30                   | The review bot's API delta notes and its findings on the pull request                                                                                   | A delta row with no search for existing members of the same role; a mismatch with an existing member, INV2, INV29, DEC-1, or the API conventions that review does not raise; a mismatch marked optional                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| INV34                   | Review of the record's `Props` table beside the API delta (INV24), the exported types, and each named precedent                                         | an added prop; a changed default; a precedent with a different type; a new pattern; a record that lists some props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | A prop changes with no row, a row has no basis, a named precedent does not exist or does a different job, or a new pattern's decision names no search |
 | INV32                   | Public-API review of each style or branch keyed on pointer, hover, platform or a width query in component source; the touch-presentation resolver tests | A style that changes a static visual under one condition; an interaction reachable under one input and not another with no input reason recorded                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Consumer-doc projection | `docPropReferences.test.ts` and `docPropLiterals.test.ts`                                                                                               | Docs name a nonexistent prop or omit public literal choices                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
