@@ -25,16 +25,29 @@ const STARTING: UploadProgress = {
   leftOut: 0,
 };
 
+/** An upload without an icon does not take away the icons of the one before. */
+export interface ShownProgress extends UploadProgress {
+  /** Whether `library` and `fixedCorners` are of an earlier upload. */
+  hasEarlierIcons: boolean;
+}
+
+interface ReadyIcons {
+  run: AbortController;
+  library: UploadProgress['library'];
+  fixedCorners: string[];
+}
+
 export interface Upload {
   /** Null before the first upload. */
-  progress: UploadProgress | null;
+  progress: ShownProgress | null;
   start: (files: PickedFile[] | Promise<PickedFile[]>) => void;
   cancel: () => void;
 }
 
 export function useUpload(): Upload {
-  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const [progress, setProgress] = useState<ShownProgress | null>(null);
   const current = useRef<AbortController | null>(null);
+  const ready = useRef<ReadyIcons | null>(null);
 
   // Stops the workers when the person leaves the page.
   useEffect(() => () => current.current?.abort(), []);
@@ -44,21 +57,44 @@ export function useUpload(): Upload {
     const run = new AbortController();
     current.current = run;
     const isCurrent = (): boolean => current.current === run;
-    setProgress(STARTING);
+    const show = (next: UploadProgress): void => {
+      const {library, fixedCorners} = next;
+      if (library && (isCurrent() || ready.current?.run === run)) {
+        ready.current = {run, library, fixedCorners};
+      }
+      const icons = ready.current;
+      if (isCurrent()) {
+        setProgress({
+          ...next,
+          library: icons?.library ?? null,
+          fixedCorners: icons?.fixedCorners ?? [],
+          hasEarlierIcons: icons !== null && icons.run !== run,
+        });
+      } else if (icons?.run === run) {
+        // Another upload stopped this one, and has no icon yet.
+        setProgress(
+          shown =>
+            shown && {
+              ...shown,
+              library: icons.library,
+              fixedCorners: icons.fixedCorners,
+            },
+        );
+      }
+    };
+    show(STARTING);
     try {
       const [{convertFiles}, picked] = await Promise.all([
         import('./convertFiles'),
         files,
       ]);
       await convertFiles(picked, run.signal, next => {
-        if (isCurrent()) {
-          // Many new icons may be slow to draw. A slider does not wait for them.
-          startTransition(() => setProgress(next));
-        }
+        // Many new icons may be slow to draw. A slider does not wait for them.
+        startTransition(() => show(next));
       });
     } catch {
       if (isCurrent()) {
-        setProgress({...STARTING, status: 'failed'});
+        show({...STARTING, status: 'failed'});
       }
     }
   }, []);
