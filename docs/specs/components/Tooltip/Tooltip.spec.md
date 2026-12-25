@@ -215,10 +215,10 @@ Consumer migration instructions belong in consumer docs and release notes.
 - **PF1 — Every platform.** Each delivers, in its own way:
   - assistive technology gets the words as the trigger's description, without opening anything (AR1);
   - where the device has hover or keyboard focus, each opens it (FR3, FR4);
-  - under the default `touchTrigger`, a tap on a trigger with an action of its own performs only that action, and a tap on any other trigger opens the tooltip (FR5);
+  - under the default `touchTrigger`, a tap on a trigger with an action of its own performs only that action (FR5);
   - a person can dismiss an open tooltip without activating what is beneath it (FR6), and can move a hovering pointer onto it (AR2);
   - `isOpen` decides whether it shows, and `onOpenChange` reports the change (FR7, FR8).
-- **PF2 — The web's own way.** The `tooltip` role and `aria-describedby` (AR1, AR5), `:focus-visible` (FR4), Escape as the way to dismiss (FR6), and `useTooltip`'s returned props (FR12, FR14).
+- **PF2 — The web's own way.** Opening on a tap under the default `touchTrigger` when the trigger has no action of its own (FR5), the `tooltip` role and `aria-describedby` (AR1, AR5), `:focus-visible` (FR4), Escape as the way to dismiss (FR6), and `useTooltip`'s returned props (FR12, FR14).
 
 ### Allowed variation
 
