@@ -127,6 +127,11 @@ const styles = stylex.create({
     lineHeight: 0,
   }),
   fixedRow: (height: number) => ({height}),
+  ownAnchor: {overflowAnchor: 'none'},
+  clip: (height: number) => ({
+    maxBlockSize: `max(${height}px, 1lh)`,
+    overflow: 'clip',
+  }),
   table: {
     width: '100%',
     borderCollapse: 'collapse',
@@ -254,6 +259,7 @@ interface TableBodyCellProps<T extends Record<string, unknown>> {
   hasLogicalPosition: boolean;
   /** While columns window, a cell carries its full-table column position. */
   hasColumnPosition: boolean;
+  clipHeight?: number;
 }
 
 /** One body cell. Equal props skip the cell's plugin transforms and render. */
@@ -268,6 +274,7 @@ function TableBodyCell<T extends Record<string, unknown>>({
   CellComponent,
   hasLogicalPosition,
   hasColumnPosition,
+  clipHeight,
 }: TableBodyCellProps<T>): ReactElement {
   const initialCellHtmlProps: Record<string, unknown> = hasColumnPosition
     ? {'aria-colindex': columnIndex + 1}
@@ -336,7 +343,13 @@ function TableBodyCell<T extends Record<string, unknown>>({
       {...cellRenderProps.htmlProps}
       contextMenuActions={cellRenderProps.contextMenuActions}
       xstyle={cellRenderProps.xstyle}>
-      {content}
+      {clipHeight == null ? (
+        content
+      ) : (
+        <div data-proto-clip="" {...stylex.props(styles.clip(clipHeight))}>
+          {content}
+        </div>
+      )}
     </CellComponent>
   );
 }
@@ -368,6 +381,7 @@ interface TableRowProps<T extends Record<string, unknown>> {
   };
   renderContext: TableRenderContext;
   rowHeight?: number;
+  clipHeight?: number;
   /** Mounted columns and spacers, only while columns window. */
   columnLayout?: TableColumnLayout;
   onRowFocus?: (key: string | number, focusTarget?: HTMLElement) => void;
@@ -392,6 +406,7 @@ function TableRowInner<T extends Record<string, unknown>>({
   contextIdentity,
   renderContext,
   rowHeight,
+  clipHeight,
   columnLayout,
   onRowFocus,
   onRowBlur,
@@ -426,6 +441,7 @@ function TableRowInner<T extends Record<string, unknown>>({
       CellComponent={CellComponent}
       hasLogicalPosition={rowHeight != null}
       hasColumnPosition={columnLayout != null}
+      clipHeight={clipHeight}
     />
   );
   const cells =
@@ -741,6 +757,7 @@ function BaseTableInner<T extends Record<string, unknown>>({
     [virtualization],
   );
   const config = getTableVirtualizationConfig(rowsCapability);
+  const rowMode = getTableRowsWindowing(rowsCapability)?.rowMode;
   // Conditions both axes need before any cell renders.
   const sharedFallbackReason = useMemo(() => {
     if (mode !== 'data') {
@@ -752,17 +769,24 @@ function BaseTableInner<T extends Record<string, unknown>>({
     if (!isTableScrollWrapperOwned(ScrollWrapper)) {
       return 'windowing requires the Table-owned scroll wrapper';
     }
-    if (admission.rowModel !== 'flat') {
+    if (admission.rowModel !== 'flat' && rowMode !== 'measured') {
       return "structural body modifiers must declare rowModel: 'flat' to admit windowing";
     }
     if (!identity.every(row => row.identityStatus === 'valid')) {
       return 'explicit unique valid row identity is required';
     }
-    if (textOverflowProp === 'wrap') {
+    if (textOverflowProp === 'wrap' && rowMode !== 'measured') {
       return 'explicit wrapped content is not fixed-height';
     }
     return undefined;
-  }, [mode, ScrollWrapper, admission.rowModel, identity, textOverflowProp]);
+  }, [
+    mode,
+    ScrollWrapper,
+    admission.rowModel,
+    identity,
+    textOverflowProp,
+    rowMode,
+  ]);
   // Admission reads the resolved columns: widened row-number columns are new
   // objects that the admission registry does not know.
   const customCellColumn = resolvedColumns.find(
@@ -776,7 +800,7 @@ function BaseTableInner<T extends Record<string, unknown>>({
       : (sharedFallbackReason ??
         (rowIndexStart != null || rowCount != null
           ? 'legacy row offsets or counts conflict with windowed metadata'
-          : customCellColumn != null
+          : customCellColumn != null && rowMode == null
             ? describeCustomCellFallback(customCellColumn)
             : !Number.isFinite(config.rowHeight) ||
                 config.rowHeight <= 0 ||
@@ -1240,7 +1264,13 @@ function BaseTableInner<T extends Record<string, unknown>>({
                 </RowComponent>
               </TableHeader>
             )}
-            <TableBody ref={runtime.setBody}>
+            <TableBody
+              ref={runtime.setBody}
+              xstyle={
+                windowPlan.isWindowed && rowMode === 'measured'
+                  ? styles.ownAnchor
+                  : undefined
+              }>
               {hasData
                 ? windowPlan.segments.flatMap<ReactNode>(segment => {
                     if (segment.type === 'gap') {
@@ -1286,6 +1316,11 @@ function BaseTableInner<T extends Record<string, unknown>>({
                             rowHeight={
                               windowPlan.isWindowed
                                 ? config?.rowHeight
+                                : undefined
+                            }
+                            clipHeight={
+                              windowPlan.isWindowed && rowMode === 'clip'
+                                ? (config?.rowHeight ?? 0) - 17
                                 : undefined
                             }
                             columnLayout={columnLayout}

@@ -157,6 +157,7 @@ export function createTableRuntime() {
   }
   const geometry = {
     subscribe,
+    refreshContent: () => refresh(true),
     /** Also publishes inline scrolling, through the same subscription. */
     subscribeInline(fn: () => void) {
       inlineListenerCount++;
