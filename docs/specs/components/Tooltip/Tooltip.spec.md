@@ -255,6 +255,8 @@ string or number child sits in an inline span, and any other child keeps its own
   - `isOpen` decides whether it shows, and `onOpenChange` reports the change (FR7, FR8).
 - **PF2 — The web's own way.** A tap as the touch input that opens it by default (FR5), the `tooltip` role and `aria-describedby` (AR1, AR5), `:focus-visible` (FR4), Escape as the way to dismiss (FR6), and `useTooltip`'s returned props (FR12, FR14).
 
+Unsorted: FR1, FR2, FR9, FR10, FR11, FR13, FR15, FR16, ORD1, AR3, AR4, AR6.
+
 ### Web platform
 
 <!-- prettier-ignore -->

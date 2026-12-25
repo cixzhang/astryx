@@ -193,9 +193,13 @@ either component's remaining target shape.
   - assistive technology gets the name, the range, the current value or its formatted words, and the disabled state (AR1);
   - a person can move the value by one `step` in either direction without dragging (AR1);
   - a press on a thumb changes nothing, and a drag moves the value by its travel (FR7);
+  - a tap on the track sets the value there (FR7);
+  - a horizontal slider runs from the reading direction's start, so it mirrors right to left (AR1, DEC-2);
   - a stepped value lands on a step and stays within the bounds (ORD1);
   - `onChangeEnd` reports each finished interaction once, with the value the owner rendered (FR5).
-- **PF2 — The web's own way.** The `slider` role and ARIA attributes, Tab stops, and the arrow, Page, Home, and End keys (AR1); pointer cancellation cases (FR5, FR7); and how the control sizes to its container (FR8).
+- **PF2 — The web's own way.** The `slider` role and ARIA attributes, Tab stops, and the arrow, Page, Home, and End keys (AR1); pointer cancellation cases (FR5, FR7); the coast after a release, the thumb's lift, the end haptic, and the touch target's size, where another platform follows its own slider (FR7); the theming targets (FR2); and how the control sizes to its container (FR8).
+
+Unsorted: FR1, FR3, FR4, FR6, ORD2.
 
 ### Web platform
 

@@ -133,6 +133,8 @@ The class that styles each part is in Theming anatomy.
   - `<outcome a person or app gets>` (`<FR/AR reference>`).
 - **PF2 — The web's own way.** `<The parts of the cited rules another platform need not copy.>`
 
+Unsorted: `<every FR, AR, and ORD neither claim cites, or none>`.
+
 ### Web platform
 
 <!--

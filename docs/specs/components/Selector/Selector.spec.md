@@ -234,6 +234,8 @@ Trigger (FR11).
   - with search, what is shown and what can be chosen come from the same filter (AR3).
 - **PF2 — The web's own way.** The `combobox` and `listbox` roles and ARIA attributes (AR1, AR4), keyboard navigation (AR3), Popover or BottomSheet as the surface (FR4), and list placement (FR2).
 
+Unsorted: FR3, FR7, FR8, FR9, FR10, FR11, ORD1, ORD2, AR2, AR5, AR6, AR7.
+
 ### Web platform
 
 <!-- prettier-ignore -->

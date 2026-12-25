@@ -483,8 +483,10 @@ depends only on runtimes it can maintain.
     own component record, or in its documentation while it has no record.
   - A change to a rule `PF1` cites names, in its pull request, the platforms
     that offer the component and whether each still delivers the outcome.
-  - A rule neither claim names is unsorted. A platform that differs from it
-    raises a question for the owner, not a violation.
+  - Every FR, AR, and ORD of the record is cited in `PF1` or `PF2`, or listed on
+    an `Unsorted:` line after them. A platform that differs from an unsorted rule
+    raises a question for the owner, not a violation. The answer moves the rule to
+    `PF1` or `PF2`.
 - **FR21 — Core props name what they need; a platform's own props sit in its
   section.** A core record's `Props` table (`architecture:public-component-api`
   INV34) holds the core contract's props (FR3). Each row names what the prop
