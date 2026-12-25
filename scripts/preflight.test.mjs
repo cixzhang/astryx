@@ -53,7 +53,6 @@ describe('planChecks', () => {
       'vitest ui',
       'vitest node',
       'knowledge',
-      'contracts',
       'changesets',
     ]);
     expect(argvs(byId(checks, 'build'))).toEqual(['pnpm build']);
@@ -78,7 +77,6 @@ describe('planChecks', () => {
     for (const id of ['vitest ui', 'vitest node'])
       expect(argvs(byId(checks, id))[0]).toContain('--spec-readers');
     expect(byId(checks, 'knowledge').skip).toBeUndefined();
-    expect(byId(checks, 'contracts').skip).toBeUndefined();
     expect(byId(checks, 'changesets').skip).toBeUndefined();
   });
 
@@ -196,7 +194,6 @@ describe('planChecks --quick', () => {
       'cli structure',
       'changed tests',
       'knowledge',
-      'contracts',
       'changesets',
     ]);
     const typecheck = argvs(byId(checks, 'typecheck'))[0];

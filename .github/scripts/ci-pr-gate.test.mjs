@@ -143,7 +143,6 @@ describe('pull-request CI gate (spec:AST-030 FR17)', () => {
       'cli-smoke-test.yml',
       'codemod-verify.yml',
       'crowdin-download.yml',
-      'device-sim.yml',
       'internal-registry.yml',
       'lint.yml',
       'perf-nightly.yml',
