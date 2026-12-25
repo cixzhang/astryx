@@ -33,7 +33,7 @@ import {
 import type {UploadProgress} from './convertFiles';
 import {DownloadPanel} from './DownloadPanel';
 import {filesOfDrop, filesOfInput} from './pickFiles';
-import type {ShownProgress, Upload} from './useUpload';
+import type {Upload} from './useUpload';
 
 const MOST_NOTES = 50;
 /**
@@ -60,17 +60,7 @@ const styles = stylex.create({
 const count = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
-function summary(progress: ShownProgress): string {
-  const {library, hasEarlierIcons} = progress;
-  const result = resultOf(
-    hasEarlierIcons ? {...progress, library: null} : progress,
-  );
-  return library && hasEarlierIcons
-    ? `${result} The page keeps your earlier ${count(library.names.length, 'icon')}.`
-    : result;
-}
-
-function resultOf(progress: UploadProgress): string {
+function summary(progress: UploadProgress): string {
   const {status, library, otherFiles, leftOut} = progress;
   const ready = count(library?.names.length ?? 0, 'icon');
   if (status === 'failed') {
