@@ -45,13 +45,22 @@ function meetSmoothly(a: Segment, b: Segment): boolean {
   return !!from && !!to && Math.abs(turnBetween(from, to)) < SMOOTH;
 }
 
-/** Drops leftovers: the next piece starts where the last kept piece ends. */
+/**
+ * Drops leftovers: the next piece starts where the last kept piece ends. Many
+ * short pieces in a row can be a round corner, so only a short way is dropped.
+ */
 function withoutLeftovers(segments: readonly Segment[]): Segment[] {
-  const kept = segments.filter(
-    s =>
-      distance(s.p0, s.end) >= LEAST_LENGTH ||
-      (isCurve(s) && distance(s.p0, pointAt(s, 0.5)) >= LEAST_LENGTH),
-  );
+  const kept: Segment[] = [];
+  let at = segments[0]?.p0;
+  for (const s of segments) {
+    if (
+      distance(at, s.end) >= LEAST_LENGTH ||
+      (isCurve(s) && distance(s.p0, pointAt(s, 0.5)) >= LEAST_LENGTH)
+    ) {
+      kept.push(s);
+      at = s.end;
+    }
+  }
   return kept.map((s, i) => ({
     ...s,
     p0: kept[(i || kept.length) - 1].end,

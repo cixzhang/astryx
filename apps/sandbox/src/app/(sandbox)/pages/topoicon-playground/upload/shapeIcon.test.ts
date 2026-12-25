@@ -285,6 +285,56 @@ it('shows an icon whose strokes the graph cannot read', () => {
   }
 });
 
+describe('a joined outline has the ink of its shapes', () => {
+  const SIZE = 768;
+  const inkIn = (paths: Array<string | null>): Uint8Array =>
+    rasterize(
+      paths.map(d => ({d: d ?? '', rule: 'evenodd'})),
+      SIZE,
+    );
+  /** Cells that differ, and that are not at an edge. */
+  const differenceOf = (a: Uint8Array, b: Uint8Array): number => {
+    const steps = [-2 * SIZE, -2, 2, 2 * SIZE];
+    return a.filter(
+      (v, i) => v !== b[i] && steps.every(step => b[i + step] !== v),
+    ).length;
+  };
+
+  it('when Skia joins them wrongly at the first enlargement', () => {
+    const wheel =
+      'M15 13.9A3.5 3.5 0 0 1 11.9 15.5M19.6 16.8A9 9 0 0 1 11.7 21M15 13.9L19.6 16.8' +
+      'M11.9 15.5A3.5 3.5 0 0 1 8.9 13.6M11.7 21A9 9 0 0 1 4.1 16.2M11.9 15.5L11.7 21' +
+      'M8.9 13.6A3.5 3.5 0 0 1 9 10.1M4.1 16.2A9 9 0 0 1 4.4 7.2M8.9 13.6L4.1 16.2' +
+      'M9 10.1A3.5 3.5 0 0 1 12.1 8.5M4.4 7.2A9 9 0 0 1 12.3 3M9 10.1L4.4 7.2' +
+      'M12.1 8.5A3.5 3.5 0 0 1 15.1 10.4M12.3 3A9 9 0 0 1 19.9 7.8M12.1 8.5L12.3 3' +
+      'M15.1 10.4A3.5 3.5 0 0 1 15 13.9M19.9 7.8A9 9 0 0 1 19.6 16.8M15.1 10.4L19.9 7.8';
+    const outline = (d: string) =>
+      outlineOf(
+        kit,
+        readSvg(
+          svg(`<path d="${d}" ${LINE} stroke-linecap="round"
+            stroke-linejoin="round"/>`),
+        ),
+      );
+    const alone = wheel.split(/(?=M)/).map(outline);
+    expect(differenceOf(inkIn(alone), inkIn([outline(wheel)]))).toBe(0);
+  });
+
+  it('when a round corner is smaller than the pieces of a curve', () => {
+    const d = 'M4 4H19.9A.1 .1 0 0 1 20 4.1V20H4Z';
+    const [square, round] = ['M4 4H20V20H4Z', d].map(
+      body => outlineOf(kit, readSvg(svg(`<path d="${body}"/>`))) ?? '',
+    );
+    // The round corner is under two cells smaller.
+    expect(differenceOf(inkIn([square]), inkIn([round]))).toBeLessThan(9);
+  });
+
+  it('when a fill is not closed', () => {
+    const open = svg('<path d="M4 4H20V20H4M8 8H12V12H8Z"/>');
+    expect(outlineOf(kit, readSvg(open))).toMatch(/^M/);
+  });
+});
+
 describe('what Skia returns', () => {
   const square: SvgDrawing = readSvg(svg('<path d="M4 4H20V20H4Z"/>'));
   /** A kit whose outlines all have this path data. */
