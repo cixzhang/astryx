@@ -65,6 +65,8 @@ export interface TableRowsWindowing {
    * removing the capability is a Table remount boundary.
    */
   useWindow: <T>(options: UseTableWindowOptions<T>) => TableWindowResult;
+  /** Prototype: how rows that do not fit `rowHeight` are handled. */
+  rowMode?: 'custom' | 'clip' | 'measured';
 }
 
 /** The row windowing a rows capability carries, or undefined. */

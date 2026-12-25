@@ -126,11 +126,13 @@ export function calculateListWindow(
 /** Mounted rows and gaps for a range, plus one retained row outside it. */
 export function createListWindowSegments(
   rowCount: number,
-  rowHeight: number,
+  pitch: number | ((index: number) => number),
   start: number,
   end: number,
   focusIndex?: number,
 ): ListWindowSegment[] {
+  const offsetOf =
+    typeof pitch === 'number' ? (index: number) => index * pitch : pitch;
   if (rowCount === 0) {
     return [];
   }
@@ -162,7 +164,7 @@ export function createListWindowSegments(
         type: 'gap',
         start: cursor,
         end: interval.start,
-        height: (interval.start - cursor) * rowHeight,
+        height: offsetOf(interval.start) - offsetOf(cursor),
       });
     }
     segments.push({type: 'rows', ...interval});
@@ -173,7 +175,7 @@ export function createListWindowSegments(
       type: 'gap',
       start: cursor,
       end: rowCount,
-      height: (rowCount - cursor) * rowHeight,
+      height: offsetOf(rowCount) - offsetOf(cursor),
     });
   }
   return segments;
