@@ -36,6 +36,7 @@ import {
   textSizeVars,
 } from '@astryxdesign/core/theme/tokens.stylex';
 import {CopyButton} from './CopyButton';
+import {usePreparedMorph} from './usePreparedMorph';
 import {Controls, DEFAULT_VIEW, PRESETS, type View} from './Controls';
 import {
   boxScale,
@@ -45,6 +46,7 @@ import {
   sharpestSetting,
   hasField,
   type Freeform,
+  strokeWidthOf,
   type IconLibrary,
   type Settings,
 } from './engine';
@@ -53,8 +55,8 @@ import {MorphControls, type MorphView} from './MorphControls';
 import {
   FALLBACK_ICON,
   LIBRARY_LABEL,
-  translateName,
-  type LibraryId,
+  sameIcon,
+  type ShownLibraryId,
 } from './libraryInfo';
 
 const WIDE = '@media (min-width: 1100px)';
@@ -171,7 +173,7 @@ function countLabel(count: number, word: string): string {
 /** One line about what happens to the chosen icon. */
 function describe(
   library: IconLibrary,
-  libraryId: LibraryId,
+  libraryId: ShownLibraryId,
   icon: string,
   view: View,
   settings: Settings,
@@ -187,10 +189,15 @@ function describe(
       return 'No drawn filled version';
     }
     const source = base === 'filled' ? 'Drawn fill' : 'Filled by morph';
-    return `${source}, morph match ${Math.round(match.overlap * 100)}%`;
+    return match.overlap === undefined
+      ? source
+      : `${source}, morph match ${Math.round(match.overlap * 100)}%`;
   }
   if (view.hasCentrelines) {
-    const {nodes} = centrelines(library, icon);
+    const {d, nodes} = centrelines(library, icon);
+    if (!d && !nodes.length) {
+      return 'No strokes found';
+    }
     const count = (test: (degree: number) => boolean): number =>
       nodes.filter(node => test(node.degree)).length;
     const parts = [
@@ -281,7 +288,7 @@ function Samples({
   );
 }
 
-const IconCell = memo(function IconCell({
+function IconCellContent({
   library,
   name,
   settings,
@@ -312,7 +319,18 @@ const IconCell = memo(function IconCell({
       }
     />
   );
-});
+}
+
+/** A library that grows keeps its model, so the icons that it has are not drawn again. */
+const IconCell = memo(
+  IconCellContent,
+  (a, b) =>
+    a.library.model === b.library.model &&
+    a.name === b.name &&
+    a.settings === b.settings &&
+    a.isChosen === b.isChosen &&
+    a.onChoose === b.onChoose,
+);
 
 // -------------------------------------------------------------------- body
 
@@ -320,21 +338,26 @@ export function Playground({
   libraryId,
   library,
   license,
+  hasUploaded,
+  uploadPanel,
   onLibraryChange,
 }: {
-  libraryId: LibraryId;
+  libraryId: ShownLibraryId;
   library: IconLibrary;
   /** The licence text of the icons. */
   license: string;
-  onLibraryChange: (id: LibraryId) => void;
+  hasUploaded: boolean;
+  uploadPanel: ReactNode;
+  onLibraryChange: (id: ShownLibraryId) => void;
 }) {
   const [view, setView] = useState(DEFAULT_VIEW);
   // The chosen icon, under the name that its library gives it.
-  const [chosen, setChosen] = useState({name: FALLBACK_ICON, from: libraryId});
-  const nameHere = (name: string, from: LibraryId): string => {
-    const translated = translateName(name, from, libraryId);
-    return library.names.includes(translated) ? translated : FALLBACK_ICON;
-  };
+  const [chosen, setChosen] = useState<{
+    name: string;
+    from: ShownLibraryId;
+  }>({name: FALLBACK_ICON, from: libraryId});
+  const nameHere = (name: string, from: ShownLibraryId): string =>
+    sameIcon(name, from, libraryId, library.names);
   const icon = nameHere(chosen.name, chosen.from);
   const hasDrawnDuotone = library.names.some(name =>
     hasStyle(library, name, 'duotone'),
@@ -354,7 +377,9 @@ export function Playground({
   const settings = useSettings(shown, shown.size, freeform);
   const sampleSettings = useSettings(shown, SAMPLE_SIZE, freeform);
   // The large icon follows a slider at once. The many small ones catch up.
-  const gridSettings = useDeferredValue(settings);
+  const plain = useSettings(shown, shown.size, null);
+  const small = usePreparedMorph(library, plain, freeform);
+  const gridSettings = useDeferredValue(small.settings);
   const laterSamples = useDeferredValue(sampleSettings);
   const change = useCallback(
     (part: Partial<View>) => setView(current => ({...current, ...part})),
@@ -451,6 +476,9 @@ export function Playground({
           <Controls
             hasDrawnDuotone={hasDrawnDuotone}
             libraryId={libraryId}
+            hasUploaded={hasUploaded}
+            uploadPanel={uploadPanel}
+            drawnWidth={strokeWidthOf(library, icon)}
             view={shown}
             onChange={change}
             onLibraryChange={onLibraryChange}
@@ -472,9 +500,14 @@ export function Playground({
               )}
             />
             <VStack gap={3}>
-              <Heading level={2}>
-                {`${library.names.length} icons at ${view.size}px`}
-              </Heading>
+              <HStack gap={3} align="center" wrap="wrap">
+                <Heading level={2}>
+                  {`${library.names.length} icons at ${view.size}px`}
+                </Heading>
+                <Text type="supporting" color="secondary" role="status">
+                  {small.isWorking ? 'Working on the icons…' : ''}
+                </Text>
+              </HStack>
               <Grid columns={{minWidth: 60}} gap={1}>
                 {library.names.map(name => (
                   <IconCell

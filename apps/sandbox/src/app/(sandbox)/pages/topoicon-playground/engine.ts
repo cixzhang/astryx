@@ -120,8 +120,8 @@ export const AS_DRAWN: Settings = {
 export interface FillMatch {
   /** The holes that close, one bit per contour. */
   mask: number;
-  /** Overlap with the drawn filled icon, 0 to 1. */
-  overlap: number;
+  /** Overlap with the drawn filled icon, 0 to 1. Without a drawing there is none. */
+  overlap?: number;
 }
 
 /** What is slow to compute per icon. generate-shapes.mjs writes it to data/. */
@@ -143,7 +143,7 @@ export interface BuiltIcon {
   rule: ExactPath['rule'];
 }
 
-interface Part {
+export interface Part {
   outer: string;
   holes: string[];
 }
@@ -159,6 +159,8 @@ interface Shape {
 
 export interface IconLibrary {
   strokeWidth: number;
+  /** The icons that are not drawn with `strokeWidth`. */
+  strokeWidths?: Readonly<Record<string, number>>;
   names: readonly string[];
   shapes: LibraryShapes;
   model: Model;
@@ -207,6 +209,10 @@ export function hasStyle(
   style: IconStyle,
 ): boolean {
   return library.model.icons[name]?.variants[style] != null;
+}
+
+export function strokeWidthOf(library: IconLibrary, name: string): number {
+  return library.strokeWidths?.[name] ?? library.strokeWidth;
 }
 
 // ----------------------------------------------------------------- geometry
@@ -265,7 +271,7 @@ function partsInOrder(d: string, holeCounts: readonly number[]): Part[] {
 }
 
 /** Splits path data into parts by nesting. A part inside a filled hole becomes a hole. */
-function partsByNesting(d: string): Part[] {
+export function partsByNesting(d: string): Part[] {
   const items = contoursOf(d).map(contour => {
     const loop = polygon(contour);
     return {contour, loop, area: boxArea(loop)};
@@ -392,7 +398,7 @@ function areasOf(library: IconLibrary, name: string): ColorAreas | null {
     const {paths, holeCounts} = shapeOf(library, name, 'outline');
     areas = colorAreas(
       partsInOrder(paths[0].d, holeCounts).map(part => polygonsOf(part)),
-      library.strokeWidth,
+      strokeWidthOf(library, name),
     );
     library.areas.set(name, areas);
   }
@@ -493,7 +499,8 @@ function layOut(
   settings: Settings,
   delta: number,
 ): Layout {
-  const {strokeWidth, shapes} = library;
+  const {shapes} = library;
+  const strokeWidth = strokeWidthOf(library, name);
   const {style} = settings;
   const base = baseOf(library, name, settings);
   const shape = shapeOf(library, name, base);
@@ -529,7 +536,7 @@ export function buildIcon(
   settings: Settings,
   step = GRID_STEP,
 ): BuiltIcon {
-  const {strokeWidth} = library;
+  const strokeWidth = strokeWidthOf(library, name);
   const {isPixel, grid, freeform} = settings;
   const delta = strokeDelta(strokeWidth, settings);
   const field = freeform && fieldOf(library, name);
@@ -588,7 +595,15 @@ function outlineSkeleton(library: IconLibrary, name: string): Skeleton {
   let skeleton = library.skeletons.get(name);
   if (!skeleton) {
     const paths = drawingPaths(library, name, 'outline');
-    skeleton = skeletonOf(paths, library.params);
+    try {
+      skeleton = skeletonOf(paths, {
+        ...library.params,
+        strokeWidth: library.strokeWidths?.[name] ?? 0,
+      });
+    } catch {
+      // The graph does not fit a few uploaded solids.
+      skeleton = {lines: [], nodes: [], isClean: false};
+    }
     library.skeletons.set(name, skeleton);
   }
   return skeleton;
@@ -612,6 +627,7 @@ export function hasField(library: IconLibrary, name: string): boolean {
 /** Where the centrelines go when the box of a sharp icon is kept. */
 function placementOf(
   library: IconLibrary,
+  name: string,
   shape: Shape,
   settings: Settings,
 ): Placement {
@@ -622,7 +638,7 @@ function placementOf(
     boundsOf(paths.flatMap(p => contoursOf(p.d)).flatMap(c => polygon(c)));
   const box = boxOf(shape.paths);
   const grown = boxOf(rounded(library, shape, settings, false));
-  const {strokeWidth} = library;
+  const strokeWidth = strokeWidthOf(library, name);
   // Lab keeps the stroke width, so only the box less one stroke scales.
   const scale = Math.min(
     1,
@@ -670,7 +686,7 @@ function tracedIcon(
   if (!traced) {
     const layout = layOut(library, name, settings, delta);
     const shape = shapeOf(library, name, base);
-    const placement = placementOf(library, shape, settings);
+    const placement = placementOf(library, name, shape, settings);
     const contours = [layout.parts, layout.wash]
       .flat()
       .flatMap(part => [part.outer, ...part.holes]);
@@ -697,7 +713,7 @@ function outlineTraces(
   {field, delta, step}: FreeformInput,
 ): TracedPart[] {
   const shape = shapeOf(library, name, 'outline');
-  const placement = placementOf(library, shape, settings);
+  const placement = placementOf(library, name, shape, settings);
   const paths = rounded(library, shape, settings, settings.keepsBox);
   const trace = (contour: string): Trace =>
     traceContour(field, polygon(contour), step, placement);
@@ -715,7 +731,7 @@ function applyFreeform(
 ): (Layout & {clear: ClearLines}) | null {
   const {formulas, amount} = input.freeform;
   const evaluators: Evaluators = evaluatorsOf(formulas);
-  const half = library.strokeWidth / 2 + input.delta;
+  const half = strokeWidthOf(library, name) / 2 + input.delta;
   const traced = tracedIcon(library, name, settings, input);
   const {layout, traces} = traced;
   const traceOf = (contour: string): Trace => {
