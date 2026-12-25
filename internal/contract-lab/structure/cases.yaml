@@ -1,0 +1,268 @@
+# Each case lists parts in reading order and what needs an element around them.
+# No case states a structure. `core` is the shape Core renders, which
+# structure.contractLab.test.tsx reads from the live components.
+Tooltip on text:
+  core: '[word]'
+  parts: {word: {}}
+  needs:
+    - {id: focusable, by: behavior, box: [word]}
+    - {id: described, by: semantic, box: [word]}
+
+Tooltip on a button:
+  core: '[trigger]'
+  parts: {trigger: {element: true}}
+  needs:
+    - {id: find trigger, by: behavior, box: [trigger], boxless: true}
+
+Button with an icon:
+  core: '[[[icon] [label]] announcer]'
+  parts: {icon: {element: true}, label: {}, announcer: {element: true}}
+  needs:
+    - {
+        id: button,
+        by: semantic,
+        box: [icon, label, announcer],
+        tag: button,
+        css: {display: inline-flex},
+      }
+    - {
+        id: press and hover paint,
+        by: visual,
+        box: [icon, label, announcer],
+        layers: 2,
+      }
+    - {
+        id: touch band,
+        by: behavior,
+        anyOf: [[icon, label, announcer], [icon, label]],
+        layers: 1,
+      }
+    - {id: hide while loading, by: behavior, box: [icon, label]}
+    - {id: icon size, by: visual, box: [icon]}
+    - {id: cut long label, by: visual, box: [label], clips: true}
+
+Banner:
+  core: '[[icon [[title] [description]]]]'
+  parts: {icon: {element: true, carries: true}, title: {}, description: {}}
+  needs:
+    - {
+        id: frame,
+        by: visual,
+        box: [icon, title, description],
+        css: {direction: column},
+      }
+    - {
+        id: header,
+        by: visual,
+        box: [icon, title, description],
+        css: {direction: row},
+      }
+    - {id: icon color, by: visual, box: [icon]}
+    - {id: message, by: semantic, box: [title, description]}
+    - {id: title, by: visual, box: [title], css: {weight: bold}}
+    - {id: description, by: visual, box: [description], css: {weight: normal}}
+
+Text input:
+  core: '[[[[label]] [[description]]] [[control]]]'
+  parts: {label: {}, description: {}, control: {element: true, carries: true}}
+  needs:
+    - {
+        id: field,
+        by: visual,
+        box: [label, description, control],
+        css: {direction: column},
+      }
+    - {
+        id: heading,
+        by: visual,
+        box: [label, description],
+        css: {direction: column},
+      }
+    - {id: label, by: semantic, box: [label], tag: label}
+    - {id: description, by: semantic, box: [description]}
+    - {
+        id: input box,
+        by: visual,
+        box: [control],
+        layers: 1,
+        css: {display: flex},
+      }
+
+Icon that cannot be styled:
+  parts: {icon: {element: true}}
+  needs: [{id: icon color, by: visual, box: [icon]}]
+
+Icon that can be styled:
+  parts: {icon: {element: true, carries: true}}
+  needs: [{id: icon color, by: visual, box: [icon]}]
+
+Switch:
+  core: '[[[control [thumb]] [[[[label]] [[description]]]]]]'
+  parts:
+    {
+      control: {element: true, carries: true},
+      thumb: {element: true, carries: true},
+      label: {},
+      description: {},
+    }
+  needs:
+    - {
+        id: field,
+        owner: Switch,
+        by: visual,
+        box: [control, thumb, label, description],
+        css: {direction: column},
+      }
+    - {
+        id: row,
+        owner: Switch,
+        by: visual,
+        box: [control, thumb, label, description],
+        css: {direction: row},
+      }
+    - {
+        id: stack control on track,
+        owner: Switch,
+        by: behavior,
+        box: [control, thumb],
+      }
+    - {id: track, owner: Switch, by: visual, box: [thumb], layers: 2}
+    - {
+        id: center text,
+        owner: Switch,
+        by: visual,
+        box: [label, description],
+        css: {direction: column},
+      }
+    - {
+        id: text column,
+        owner: Field,
+        by: visual,
+        box: [label, description],
+        css: {direction: column},
+      }
+    - {id: label, owner: Field, by: semantic, box: [label], tag: label}
+    - {id: label text, owner: Field, by: visual, box: [label]}
+    - {id: description, owner: Text, by: visual, box: [description]}
+    - {id: description id, owner: Field, by: semantic, box: [description]}
+
+Checkbox mark:
+  parts: {control: {element: true}, mark: {element: true, directIn: row}}
+  needs:
+    - {id: row, by: visual, box: [control, mark], css: {display: flex}}
+    - {id: focus ring, by: visual, box: [mark]}
+
+Label that wraps its control:
+  parts: {control: {element: true}, label: {}, description: {}}
+  needs:
+    - {id: names the control, by: semantic, box: [control, label], tag: label}
+    - {id: text column, by: visual, box: [label, description]}
+
+Table with styled rows and columns:
+  parts: {a1: {}, b1: {}, a2: {}, b2: {}}
+  needs:
+    - {id: row 1, by: semantic, box: [a1, b1]}
+    - {id: row 2, by: semantic, box: [a2, b2]}
+    - {id: column a, by: visual, box: [a1, a2]}
+
+Tooltip in a scroll area:
+  parts: {trigger: {}, tip: {}}
+  needs:
+    - {id: scroll area, by: visual, box: [trigger, tip], clips: true}
+    - {id: tip surface, by: behavior, box: [tip], unclipped: true}
+
+Field with parts that come and go:
+  optional: [mark, description, error]
+  parts:
+    {
+      label: {},
+      mark: {},
+      description: {},
+      control: {element: true, carries: true},
+      error: {},
+    }
+  needs:
+    - {
+        id: field,
+        by: visual,
+        group: true,
+        box: [label, mark, description, control, error],
+        css: {direction: column},
+      }
+    - {
+        id: heading,
+        by: visual,
+        group: true,
+        box: [label, mark, description],
+        css: {direction: column},
+      }
+    - {
+        id: label row,
+        by: visual,
+        group: true,
+        box: [label, mark],
+        css: {direction: row},
+      }
+    - {id: label, by: semantic, box: [label], tag: label}
+    - {
+        id: input box,
+        by: visual,
+        group: true,
+        box: [control, error],
+        css: {gap: small},
+      }
+    - {id: error, by: semantic, box: [error]}
+
+Selector panel:
+  devices:
+    mouse: [search, options]
+    touch: [handle, title, search, options]
+  parts:
+    {
+      handle: {element: true},
+      title: {},
+      search: {element: true, carries: true},
+      options: {element: true, carries: true},
+    }
+  needs:
+    - {id: popover, by: device, box: [search, options], on: mouse}
+    - {
+        id: sheet,
+        by: device,
+        box: [handle, title, search, options],
+        tag: dialog,
+        on: touch,
+      }
+    - {id: sheet header, by: visual, box: [handle, title], on: touch}
+    - {
+        id: sheet body scrolls,
+        by: device,
+        box: [search, options],
+        clips: true,
+        on: touch,
+      }
+    - {
+        id: panel padding,
+        by: visual,
+        box: [search, options],
+        css: {padding: small},
+        on: touch,
+      }
+
+Checkbox mark, with a boxless wrapper:
+  parts: {control: {element: true}, mark: {element: true, directIn: row}}
+  needs:
+    - {id: row, by: visual, box: [control, mark], css: {display: flex}}
+    - {id: focus ring, by: visual, box: [mark], boxless: true}
+
+Label that names by reference:
+  parts: {control: {element: true}, label: {}, description: {}}
+  needs:
+    - {
+        id: names the control,
+        by: semantic,
+        box: [control, label],
+        tag: label,
+        instead: label for the control's id,
+      }
+    - {id: text column, by: visual, box: [label, description]}

@@ -35,6 +35,32 @@ writes the file Rust reads. The Rust test plays the same traces, and holds
 `devices.json` and the choices to the device simulator. The last command plays
 them on the shipped Core Tooltip, then compares the two on random use.
 
+## Structure as a result
+
+`structure/` tests a stronger idea: nobody writes a component's structure. A
+case lists parts in reading order, and what needs an element around them. The
+resolver returns every smallest tree, or says why there is none.
+
+```sh
+node internal/contract-lab/structure/run.mjs
+pnpm vitest run --project ui packages/core/src/__tests__/structure.contractLab.test.tsx
+```
+
+The second command compares the results with the elements Core renders. The
+needs were written by hand while reading Core, so a match shows that the model
+can express a structure, not that it would have found it unaided.
+
+| Where it breaks                                      | Case                               |
+| ---------------------------------------------------- | ---------------------------------- |
+| Two needs overlap, and neither contains the other    | Label that wraps its control       |
+| A need wants parts that are not next to each other   | Table with styled rows and columns |
+| An element that is needed breaks someone else's need | Checkbox mark                      |
+| An ancestor takes a fact away                        | Tooltip in a scroll area           |
+| Several smallest trees, and nothing to choose by     | Banner                             |
+| A part that appears changes what surrounds another   | Field with parts that come and go  |
+| A device change rebuilds what a person was using     | Selector panel                     |
+| Components cannot merge elements across their border | Switch                             |
+
 ## What it does not do
 
 - Placement. A contract cannot yet say "flip when there is no room".
