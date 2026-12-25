@@ -142,6 +142,16 @@ thumbs but not its filled range, tick marks, mark labels, or adjacent text value
 display. This is implementation evidence for a joint audit, not approval of
 either component's remaining target shape.
 
+### Platforms
+
+- **PF1 — Every platform.** Each delivers, in its own way:
+  - assistive technology gets the name, the range, the current value or its formatted words, and the disabled state (AR1);
+  - a person can move the value by one `step` in either direction without dragging (AR1);
+  - a press on a thumb changes nothing, and a drag moves the value by its travel (FR7);
+  - a stepped value lands on a step and stays within the bounds (ORD1);
+  - `onChangeEnd` reports each finished interaction once, with the value the owner rendered (FR5).
+- **PF2 — The web's own way.** The `slider` role and ARIA attributes, Tab stops, and the arrow, Page, Home, and End keys (AR1); pointer cancellation cases (FR5, FR7); and how the control sizes to its container (FR8).
+
 ### Allowed variation
 
 - Orientation, single or range mode, disabled state, value-display mode, and the

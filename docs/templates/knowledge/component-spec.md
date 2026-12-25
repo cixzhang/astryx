@@ -87,6 +87,14 @@ intentional decision. A `current` contract contains no unresolved rows.
 | --- | ------------------------ | ----------------------------------------------------------------------------- | -------------------------------------- |
 | FR1 | `<The component MUST …>` | `<existing DEC, documented promise, standard, current behavior, or proposal>` | `<settled, verify, or human decision>` |
 
+### Platforms
+
+<!-- For a component offered or proposed on more than one platform (spec:AST-082 FR20); otherwise omit. PF1 states outcomes, never keys, elements, attributes, or platform APIs. Neither claim adds a rule. -->
+
+- **PF1 — Every platform.** Each delivers, in its own way:
+  - `<outcome a person or app gets>` (`<FR/AR reference>`).
+- **PF2 — The web's own way.** `<The parts of the cited rules another platform need not copy.>`
+
 ### Allowed variation
 
 - **AV1 — `<dimension>`.** `<What may vary without becoming a regression.>`

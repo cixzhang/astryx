@@ -34,6 +34,19 @@ affects_consumer_docs: [theme, cli]
 }
 ```
 
+<!-- review-applicability:v1 -->
+
+```json
+{
+  "scope": "global",
+  "triggers": {
+    "accessibility": ["FR20"],
+    "behavior": ["FR20"],
+    "public-api": ["FR20"]
+  }
+}
+```
+
 ## Intent
 
 A person using an Astryx product gets a native-first experience wherever they
@@ -450,6 +463,28 @@ depends only on runtimes it can maintain.
     sends no action. The logic core refuses input that is not an action.
   - **Engine.** The logic core uses ECMAScript built-ins only, so it runs in any
     engine FR13 allows.
+- **FR20 — A component's record names what holds on every platform.** A change
+  that adds a component to a platform finds, or adds, a `Platforms` section in
+  the component's core record, with two claims. `PF1` lists the outcomes every
+  platform delivers, each citing the FR, AR, or ORD that owns it. `PF2` lists
+  the parts of those rules that are the web's own way of delivering them. The
+  rules below apply to a component whose core record has the section.
+  - A `PF1` line states what a person or an app gets. It may name a kind of
+    input, such as touch or hover, for the devices that have it, and names no
+    key, element, attribute, or platform API. It adds no rule: the cited clause
+    stays the authority.
+  - Each platform delivers every `PF1` outcome its input and output allow, in
+    that platform's own way. `PF1` is a floor: a platform may do more, and
+    copying a `PF2` mechanism is never required.
+  - A change to a platform's implementation of a component is reviewed against
+    the core record's `Platforms` section, `component:<PublicName>`, as well as
+    that platform's own record.
+  - A platform that falls short records `PF1 gap: <observable mismatch>` in its
+    own component record, or in its documentation while it has no record.
+  - A change to a rule `PF1` cites names, in its pull request, the platforms
+    that offer the component and whether each still delivers the outcome.
+  - A rule neither claim names is unsorted. A platform that differs from it
+    raises a question for the owner, not a violation.
 
 ### Platform support
 
@@ -515,6 +550,7 @@ depends only on runtimes it can maintain.
 | FR17     | Icon map coverage check per native platform, plus override resolution tests                                                                                   | every built-in name; a namespaced name; a theme platform icon with and without a version range; an app-registered icon; an icon slot given an unknown name in a development and a release build; an asset icon the app ships and one it does not; a missing asset icon in a development and a release build                                                                                                                                                                                                                                                                                                                                                                                    | A built-in name has no platform default, a theme or app icon fails to replace the default, a scoped icon applies outside its range, a web icon is substituted, or an unknown name draws something in a release build or does not stop a development build with its name, or a missing asset icon draws a substitute, or a development build does not stop with a missing asset’s name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | FR18     | Type tests over `PortableTheme` and `DefinedTheme`, token resolution tests per color mode, and `defineNativeTheme` reporting tests                            | each maintained theme; a theme with component overrides, icons, indicators, media surfaces, and adaptations; light and dark; a length, a color, and a font token; a theme that overrides `md`, whose compact definition follows the override; a theme with `ios` and `android` platform rules; a platform rule keyed to a point other than `md` under an overridden width-breakpoint map; a platform rule with a `components` write to a theme target in that platform's published list; a platform rule with a `components` write to another target, one with a value that is not portable, and one with a `:hover` block; a platform rule and a platform entry on the same target and member | A `DefinedTheme` member a web caller uses is removed or changes, a portable token needs CSS to resolve, `PortableTheme` references a React or DOM type, a web part with content is dropped without a report, or the compact definition does not follow a theme's effective `md`, or a platform rule is missing from `PortableTheme`, is reported as a web part, or applies on another platform, or a platform rule's `width` resolves against a point other than the theme's effective one, or a platform rule's `components` write to a theme target in that platform's published list is not applied on its platform, or a platform rule's other `components` write reaches `PortableTheme`, is applied, or is left unreported in development, or `PortableTheme` carries a CSS value, or a platform rule wins over a platform entry on the same target and member |
 | FR19     | Wire type tests per platform condition, Swift decoding tests, host tests in a JavaScript engine, and a logic core run with no host globals                    | a tree with a content slot; a listed and an unlisted callback; an unknown component; an unknown closed-set value; a missing required prop; a node carrying a prop the host does not know; input that is not an action; a bundle with no entry; a JavaScript error; a bridge version mismatch; a tree the host cannot read at all; a tree sent after a failure                                                                                                                                                                                                                                                                                                                                  | A view gets an unlisted callback, an action carries a different key or arguments, one unreadable node blanks its siblings, a prop the host does not know makes its node unsupported, the logic core accepts input that is not an action, or a failed host draws a tree or sends an action                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| FR20     | Review of the core record beside each platform's implementation; the knowledge check resolves the claim ids                                                   | a component added to a platform, with and without the section; a core rule that changes; an outcome a device cannot offer; a platform that does more than the floor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | A component is added to a platform while its core record has no section, a platform misses a `PF1` outcome and records no gap, a `PF1` line names a mechanism or a rule its cited clause does not state, a cited rule changes with no word on the other platforms, or a review rejects a platform for not copying the web's way                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Decision log
 
