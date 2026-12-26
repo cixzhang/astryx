@@ -121,7 +121,7 @@ Consumer migration instructions belong in consumer docs and release notes.
 | Prop | Type | Default | The caller decides | Needs | Basis |
 | --- | --- | --- | --- | --- | --- |
 | `label` | `string` | required | The control's name | none | precedent: `TextInput.label` |
-| `value` | `number`, or `[number, number]` for a range | required | The current value; a pair makes a range | none | precedent: `NumberInput.value`, but never `null`. Gap: INV2, a range is a pair where `DateRangeInput.value` is `{start, end}`; `spec:AST-082` FR4, a type that is a number or a pair is not portable |
+| `value` | `number`, or `[number, number]` for a range | required | The current value; a pair makes a range | none | precedent: `NumberInput.value`, but never `null`. Gap: INV2, a range is a pair where `DateRangeInput.value` is `{start, end}`; `spec:AST-082` FR4, a type that is a number or a pair is not portable; React Native offers it as is, in TypeScript, and a Swift or Kotlin contract needs a form of its own |
 | `onChange` | `(value) => void`, with the type of `value` | none | How to answer each proposed value | none | convention: API conventions, `on<Verb>` |
 | `onChangeEnd` | `(value) => void`, with the type of `value` | none | What to do once an interaction ends | none | no precedent: none; DEC-3 decides the value it carries. Follows `on<Verb><Scope>`. Gap: that form has no word for a moment such as `End`, which `onColumnResizeEnd` also uses |
 | `min` | `number` | `0` | The lowest value | none | precedent: `NumberInput.min`, but always set |
