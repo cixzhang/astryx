@@ -3,8 +3,8 @@
 /**
  * @file animator.ts
  * @input Two masters (`{surfaces}`) and a time `t` in [0, 1]
- * @output Exports morphFrame, prepareMorph, frameAt, switchFrame,
- *   signature, sameSignature and the alignment internals
+ * @output Exports prepareMorph, frameAt, signature, sameSignature and
+ *   the alignment internals
  * @position Internal to Lab; the renderer draws the frames it returns
  *
  * Morphs one icon structure into another. Matched loops are resampled to a
@@ -14,7 +14,6 @@
 
 import {resampleClosedCorners, topCenterStart} from '../format/decoder';
 import type {Loop, Master, Point, Surface} from '../format/types';
-import {realmValue} from '../format/realm';
 import {centroid, loopArea, signedArea} from '../generate/geometry';
 
 /** The part of a master that the animator reads. */
@@ -531,82 +530,5 @@ export function frameAt(plan: MorphPlan, time: number): MorphFrame {
     t,
     eventsFired,
     sameSignature: plan.sameSignature,
-  };
-}
-
-type PlanCache = WeakMap<MorphMaster, WeakMap<MorphMaster, MorphPlan>>;
-
-// Repeat calls reuse the alignment plan of each (A, B) pair. Every copy of
-// this module in the page shares the plans.
-const planCache = realmValue(
-  Symbol.for('@astryxdesign/lab/topoicon/morph-plans/v1'),
-  (): PlanCache => new WeakMap(),
-  (value): value is PlanCache => value instanceof WeakMap,
-);
-
-function cachedPlan(masterA: MorphMaster, masterB: MorphMaster): MorphPlan {
-  let byA = planCache.get(masterA);
-  if (!byA) {
-    byA = new WeakMap();
-    planCache.set(masterA, byA);
-  }
-  let plan = byA.get(masterB);
-  if (!plan) {
-    plan = prepareMorph(masterA, masterB);
-    byA.set(masterB, plan);
-  }
-  return plan;
-}
-
-/**
- * Interpolated master data at `t` in [0, 1] between two masters. The same
- * signature gives pure node interpolation. Different signatures give
- * keyframed hole and surface events. Frames have `critical: null`, so
- * weight and size transforms do not apply to them.
- */
-export function morphFrame(
-  masterA: MorphMaster,
-  masterB: MorphMaster,
-  t: number,
-): MorphFrame {
-  return frameAt(cachedPlan(masterA, masterB), t);
-}
-
-/** A discrete-switch frame. */
-export interface SwitchFrame extends Master {
-  critical: null;
-  t: number;
-  switched: boolean;
-  keyT: number;
-}
-
-/**
- * Discrete-switch frame for a tear (a slit that connects two boundaries).
- * Node interpolation cannot compute a tear, so this returns a copy of
- * masterA for `t < keyT` and of masterB after. A caller that wants a soft
- * switch crossfades two rendered frames around `keyT`.
- */
-export function switchFrame(
-  masterA: MorphMaster,
-  masterB: MorphMaster,
-  t: number,
-  keyT = 0.5,
-): SwitchFrame {
-  const picked = t < keyT ? masterA : masterB;
-  return {
-    surfaces: picked.surfaces.map(s => {
-      const c: Surface = {
-        outer: s.outer.map((p): Point => [p[0], p[1]]),
-        holes: s.holes.map(h => h.map((p): Point => [p[0], p[1]])),
-      };
-      if (s.depth !== undefined) {
-        c.depth = s.depth;
-      }
-      return c;
-    }),
-    critical: null,
-    t,
-    switched: t >= keyT,
-    keyT,
   };
 }

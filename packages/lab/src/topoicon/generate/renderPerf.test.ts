@@ -3,8 +3,8 @@
 /**
  * @file renderPerf.test.ts
  * @input Random loops and the Lucide test model
- * @output Checks that the fast paths (crossing sweep, lazy decode, render
- *   cache, idle warming, length tables) give the same output as the plain ones
+ * @output Checks that the fast paths (crossing sweep, lazy decode, length
+ *   tables) give the same output as the plain ones
  * @position Internal to Lab tests
  */
 
@@ -13,10 +13,7 @@ import crypto from 'node:crypto';
 import {describe, expect, it} from 'vitest';
 
 import {decodeModel, parse, pointOnPoly} from '../format/decoder';
-import * as C from './iconCache';
 import {firstCrossing, renderIcon} from './renderer';
-import type {RenderOptions} from './renderer';
-import type {RenderResult} from './renderer';
 import {fixtureBytes} from '../__tests__/harness';
 import type {Loop, Point} from '../format/types';
 
@@ -70,12 +67,6 @@ function lcg(seed: number): () => number {
 }
 
 describe('render fast paths', () => {
-  it('keeps the object ids under a realm key, so every copy shares them', () => {
-    const realm = globalThis as unknown as Record<symbol, unknown>;
-    const ids = realm[Symbol.for('@astryxdesign/lab/topoicon/object-ids/v1')];
-    expect(ids).toEqual(expect.objectContaining({next: expect.any(Number)}));
-  });
-
   it('lists every icon with lazy decode and decodes one only when it is read', () => {
     const eager = decodeModel(parse(bytes));
     const lazy = lazyModel();
@@ -89,167 +80,6 @@ describe('render fast paths', () => {
           .svg,
       );
     }
-  });
-
-  it('returns the same result for repeat instances and evicts the least recently used', () => {
-    const m = lazyModel();
-    const cache = C.create({max: 2});
-    const a = cache.render({
-      icon: m.icons.bell,
-      variant: 'outline',
-      weight: 0.25,
-      size: 16,
-    });
-    const b = cache.render({
-      icon: m.icons.bell,
-      variant: 'outline',
-      weight: 0.25,
-      size: 16,
-    });
-    expect(a).toBe(b);
-    expect(a.svg).toBe(
-      renderIcon({
-        icon: m.icons.bell,
-        variant: 'outline',
-        weight: 0.25,
-        size: 16,
-      }).svg,
-    );
-    cache.render({icon: m.icons.heart, variant: 'outline'});
-    cache.render({icon: m.icons.house, variant: 'outline'});
-    expect(cache.stats()).toEqual({
-      size: 2,
-      max: 2,
-      hits: 1,
-      misses: 3,
-      evictions: 1,
-    });
-    cache.setTheme('dark');
-    expect(cache.stats().size).toBe(0);
-  });
-
-  it('keys every option that changes the output', () => {
-    const m = lazyModel();
-    const base: RenderOptions = {
-      icon: m.icons.bell,
-      variant: 'outline',
-      size: 16,
-    };
-    const requests: RenderOptions[] = [
-      base,
-      {...base, smallSizeTopology: 'drop', minFeaturePx: 4},
-      {...base, minFeaturePx: 4},
-      {...base, transform: [-1, 0, 0, 1, 24, 0]},
-      {...base, dots: 'offset', weight: 1},
-      {...base, colors: {secondary: 'red'}},
-      {...base, title: 'Bell'},
-      {...base, variant: 'filled', weight: 0.5},
-      {...base, variant: 'filled', weight: 0.5, filledRule: null},
-    ];
-    const cache = C.create();
-    const seen = new Set<string>();
-    for (const request of requests) {
-      const fresh = renderIcon(request).svg;
-      seen.add(fresh);
-      expect(cache.render(request).svg, JSON.stringify(request)).toBe(fresh);
-    }
-    // The list is useful only when the options really change the output.
-    expect(seen.size).toBeGreaterThan(requests.length / 2);
-    expect(cache.stats().misses).toBe(requests.length);
-  });
-
-  it('keys exact weight and size, so a nearby value gets its own render', () => {
-    const m = lazyModel();
-    const cache = C.create();
-    const base = {icon: m.icons.bell, variant: 'outline', weight: 0.25};
-    const whole = cache.render({...base, size: 16});
-    const fractional = cache.render({...base, size: 16.4});
-    expect(fractional).not.toBe(whole);
-    expect(fractional.svg).toContain('width="16.4"');
-    expect(cache.render({...base, weight: 0.2504, size: 16})).not.toBe(whole);
-  });
-
-  it('renders a request with an unknown option without the cache', () => {
-    const m = lazyModel();
-    const cache = C.create();
-    const request = {
-      icon: m.icons.bell,
-      variant: 'outline',
-      extra: 1,
-    } as RenderOptions;
-    expect(cache.key(request)).toBeNull();
-    cache.render(request);
-    cache.render(request);
-    expect(cache.stats()).toMatchObject({size: 0, hits: 0, misses: 0});
-  });
-
-  it('warms uncached requests ahead, then renders hit the cache', async () => {
-    const m = lazyModel();
-    const cache = C.create();
-    cache.render({icon: m.icons.bell, variant: 'outline', weight: 0.25});
-    const reqs = ['bell', 'heart', 'house', 'heart'].map(n => ({
-      icon: m.icons[n],
-      variant: 'outline',
-      weight: 0.25,
-    }));
-    const built = await cache.warm(reqs, {schedule: fn => fn()}).done;
-    expect(built, 'bell was cached and heart repeats').toBe(2);
-    const before = cache.stats().hits;
-    for (const r of reqs) {
-      cache.render(r);
-    }
-    expect(cache.stats().hits - before).toBe(4);
-    expect(cache.render(reqs[1]).svg).toBe(renderIcon(reqs[1]).svg);
-  });
-
-  it('yields after each warm slice of at most budgetMs', async () => {
-    let clock = 0;
-    let current = 0;
-    const fake = {
-      renderIcon: (): Pick<RenderResult, 'svg'> => {
-        clock += 1;
-        current++;
-        return {svg: ''};
-      },
-    };
-    const cache = C.create({renderer: fake});
-    const slices: number[] = [];
-    const reqs = [];
-    for (let i = 0; i < 10; i++) {
-      reqs.push({icon: {}, weight: i});
-    }
-    const built = await cache.warm(reqs, {
-      budgetMs: 3,
-      now: () => clock,
-      schedule: fn => {
-        if (current) {
-          slices.push(current);
-        }
-        current = 0;
-        fn();
-      },
-    }).done;
-    slices.push(current);
-    expect(built).toBe(10);
-    expect(slices).toEqual([3, 3, 3, 1]);
-  });
-
-  it('builds nothing more after a warm is cancelled', async () => {
-    const cache = C.create({renderer: {renderIcon: () => ({svg: ''})}});
-    const reqs = [];
-    for (let i = 0; i < 5; i++) {
-      reqs.push({icon: {}, weight: i});
-    }
-    const scheduled: Array<() => void> = [];
-    const w = cache.warm(reqs, {
-      budgetMs: 0,
-      schedule: fn => scheduled.push(fn),
-    });
-    scheduled[scheduled.length - 1]();
-    w.cancel();
-    scheduled[scheduled.length - 1]();
-    expect(await w.done).toBe(1);
-    expect(cache.stats().size).toBe(1);
   });
 
   it('gives bit-identical points when it resamples with a precomputed length table', () => {

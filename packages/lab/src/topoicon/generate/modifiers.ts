@@ -3,7 +3,7 @@
 /**
  * @file modifiers.ts
  * @input An icon, a renderer, a modifier name, and size and weight options
- * @output Exports render, composeOnSVG, MODIFIERS, MARGIN and the geometry helpers
+ * @output Exports render, composeOnSVG, MODIFIERS and the geometry helpers
  * @position Internal to Lab; generated modifier variants over topoicon glyphs
  *
  * A modifier adds a standard mark (slash, badge, plus, minus, check, x or a
@@ -41,8 +41,6 @@ export const MODIFIERS = [
   'level',
 ] as const;
 
-export type ModifierName = (typeof MODIFIERS)[number];
-
 /** A loop at most this many strokes wide is small detail (a dot). */
 const SMALL_DETAIL_STROKES = 2;
 /** Float noise in a width, in units. */
@@ -64,9 +62,6 @@ const FLIP_RATIO = 2.4;
 const MIN_FRAGMENT_PX2 = 0.25;
 /** Performance cap on the rectangles of sliver removal. */
 const MAX_SLIVER_RECTS = 256;
-
-/** The default margin of a mark to the frame, in units. */
-export const MARGIN = DEFAULT_MARGIN;
 
 interface MaskIdCounter {
   next: number;

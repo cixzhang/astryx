@@ -111,24 +111,6 @@ export function cleanLoop(loop: Loop): Loop {
   return out;
 }
 
-export function cloneLoop(loop: Loop): Loop {
-  return loop.map((p): Point => [p[0], p[1]]);
-}
-
-export function cloneMaster(master: RenderMaster): RenderMaster {
-  return {
-    surfaces: master.surfaces.map(s => {
-      const c: Surface = {
-        outer: cloneLoop(s.outer),
-        holes: s.holes.map(cloneLoop),
-      };
-      copyPaint(s, c);
-      return c;
-    }),
-    critical: master.critical || null,
-  };
-}
-
 export function perimeter(pts: Loop): number {
   let p = 0;
   for (let i = 0; i < pts.length; i++) {

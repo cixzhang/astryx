@@ -166,11 +166,6 @@ export function flattenLoopWithEnds(
   return {poly: out, ends};
 }
 
-/** Flattens a loop record to a float polygon. */
-export function flattenLoop(loop: LoopRecord, quant?: number): Loop {
-  return flattenLoopWithEnds(loop, quant).poly;
-}
-
 function segTangents(
   verb: SegmentVerb,
   startPt: Point,

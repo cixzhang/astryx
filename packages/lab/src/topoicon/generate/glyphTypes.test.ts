@@ -12,18 +12,15 @@
 import {describe, expectTypeOf, it} from 'vitest';
 
 import {
-  withOptionalAxes,
   type AxisDecl,
-  type DefineIconSet,
   type IconGlyph,
   type IconProps,
   type MonoSet,
   type NoAxes,
   type SetIconProps,
   type StandardSet,
-  type WithAxis,
 } from './glyphTypes';
-import {define, mono, standard, withAxis} from './iconSet';
+import {mono, standard, withAxis} from './iconSet';
 
 type Battery = IconGlyph<{level: number}>;
 type BatteryCharging = IconGlyph<{level: number}>;
@@ -63,14 +60,6 @@ describe('glyph value axes in the type system', () => {
     expectTypeOf<IconProps<Battery | Volume>>().not.toHaveProperty('muted');
   });
 
-  it('dynamic sets get optional axes', () => {
-    const glyph: Bell = {name: 'bell', axes: {}};
-    const dynamic = withOptionalAxes<{level: number}>(glyph);
-    expectTypeOf({icon: dynamic, level: 0.6}).toExtend<
-      IconProps<typeof dynamic>
-    >();
-  });
-
   it('string names keep axis types only through the typed registry', () => {
     expectTypeOf<{icon: 'type-test-battery'; level: number}>().toExtend<
       IconProps<'type-test-battery'>
@@ -80,9 +69,7 @@ describe('glyph value axes in the type system', () => {
 });
 
 describe('set axes in the type system', () => {
-  it('the implementation matches the declared signatures', () => {
-    expectTypeOf(define).toEqualTypeOf<DefineIconSet>();
-    expectTypeOf(withAxis).toEqualTypeOf<WithAxis>();
+  it('the shipped sets have the declared axes', () => {
     expectTypeOf(standard).toEqualTypeOf<StandardSet>();
     expectTypeOf(mono).toEqualTypeOf<MonoSet>();
   });

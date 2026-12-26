@@ -3,7 +3,7 @@
 /**
  * @file frameAnimations.ts
  * @input A renderer, a decoded model and a theme (weight)
- * @output Exports buildAnimations, BASE_CSS, PERIOD, DEFAULT_NAMES and the
+ * @output Exports buildAnimations, BASE_CSS, DEFAULT_NAMES and the
  *   geometry helpers (parseD, groupSurfaces, clipX, fillFrames, deriveCenterline ...)
  * @position Internal to Lab; builds the geometry of single-icon CSS animations
  *
@@ -33,16 +33,6 @@ export type AnimationKey = keyof typeof DEFAULT_NAMES;
 
 /** Path data keyframes per fill direction of the heart. */
 const HEART_STOPS = 9;
-
-/** Loop period of each animation, in milliseconds. */
-export const PERIOD = {
-  bell: 1800,
-  check: 2600,
-  playPause: 2600,
-  menu: 2600,
-  heart: 2800,
-  progress: 4000,
-};
 
 // Path data and loops
 

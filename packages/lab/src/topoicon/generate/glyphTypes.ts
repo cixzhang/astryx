@@ -80,20 +80,6 @@ export interface BaseIconProps<I> {
  */
 export type IconProps<I> = BaseIconProps<I> & CommonAxes<ResolveIcon<I>>;
 
-/** A family: several glyphs that share the same axes (e.g. battery and batteryCharging). */
-export type IconFamily<A extends AxisValues> = IconGlyph<A>;
-
-/**
- * Treats a glyph as accepting the axes `A` optionally, for dynamic sets.
- * A member that does not declare an axis ignores it at runtime and returns a
- * warning. The glyph object is returned as it is.
- */
-export function withOptionalAxes<A extends AxisValues>(
-  glyph: IconGlyph<AxisValues>,
-): IconGlyph<Partial<A>> {
-  return glyph as IconGlyph<Partial<A>>;
-}
-
 // ------------------------------------------------------------ set axes
 
 /** One named step an axis asks the runner to apply. */
@@ -170,23 +156,6 @@ export interface IconSetSpec<A extends AxisTypes> {
   name: string;
   axes: {[K in keyof A]-?: AxisDecl<A[K]>};
 }
-
-/** The signature of `define` in iconSet.ts. */
-export type DefineIconSet = <A extends AxisTypes>(
-  spec: IconSetSpec<A>,
-) => IconSet<A>;
-
-/** The signature of `withAxis` in iconSet.ts: a theme swaps one axis implementation; the value type may change too. */
-export type WithAxis = <
-  A extends AxisTypes,
-  K extends string,
-  T extends number,
->(
-  set: IconSet<A>,
-  name: K,
-  axis: AxisDecl<T>,
-  newName?: string,
-) => IconSet<Omit<A, K> & {[P in K]: T}>;
 
 /** Square cells across the frame. */
 export type PixelGrid = 8 | 10 | 12 | 16 | 24;

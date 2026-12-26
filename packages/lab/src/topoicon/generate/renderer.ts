@@ -13,9 +13,6 @@
  */
 
 import {
-  DEFAULT_INK,
-  DEFAULT_WASH,
-  DEFAULT_WASH_OPACITY,
   type WashGeometry,
   emitInk,
   emitWash,
@@ -30,7 +27,6 @@ import {
   applyMatrix,
   applyMatrixToLoop,
   checkMatrix,
-  copyPaint,
   inkArea,
   masterBounds,
 } from './geometry';
@@ -41,40 +37,28 @@ import {
   offsetMaster,
 } from './offset';
 import type {
+  Critical,
   Death,
   ExactPath,
   IconColors,
   Loop,
-  Surface,
 } from '../format/types';
 
 export {
   applyMatrix,
-  centroid,
-  cleanLoop,
-  cloneMaster,
   firstCrossing,
   inkArea,
   loopArea,
-  loopSelfIntersects,
   masterBounds,
   signedArea,
 } from './geometry';
-export type {Bounds, MasterAxes, RenderMaster} from './geometry';
-export {loopsToD, normalizeWashGeometry} from './emit';
-export type {WashGeometry} from './emit';
-export {FILLED_RULE, holeRole, isDot, offsetLoop, offsetMaster} from './offset';
-export type {DotWeight, FilledRule, HoleRole, OffsetResult} from './offset';
+export type {Bounds, RenderMaster} from './geometry';
+export {loopsToD} from './emit';
+export {FILLED_RULE, holeRole, isDot, offsetMaster} from './offset';
+export type {DotWeight, FilledRule} from './offset';
 
 /** Stay 2% inside the topology cap. */
 const CAP_MARGIN = 0.98;
-
-/** The default colours of a render. */
-export const defaults = {
-  ink: DEFAULT_INK,
-  wash: DEFAULT_WASH,
-  washOpacity: DEFAULT_WASH_OPACITY,
-};
 
 /** One master as the renderer reads it: point loops and deaths as objects. */
 export type SourceMaster = RenderMaster;
@@ -102,133 +86,14 @@ function variantsOf(icon: SourceIcon): Readonly<Record<string, SourceVariant>> {
   return wrapped || (icon as Record<string, SourceVariant>);
 }
 
-// Size (optical size): the death schedule in critical.deaths. A feature is
-// dead when its death size_px is above the requested size.
+/** The readable floor of a part, in px. */
+const MIN_FEATURE_PX = 1;
 
-/** Keep the parts of the 24px drawing, or drop the ones under minFeaturePx. */
-export type SmallSizeTopology = 'keep' | 'drop';
-
-interface SizeParams {
-  topology: SmallSizeTopology;
-  minFeaturePx: number;
-}
-
-function sizeParams(
-  opts?: Pick<RenderOptions, 'smallSizeTopology' | 'minFeaturePx'>,
-): SizeParams {
-  const topology = opts?.smallSizeTopology ?? 'keep';
-  if (topology !== 'keep' && topology !== 'drop') {
-    throw new TypeError('smallSizeTopology must be keep or drop');
-  }
-  const m: unknown =
-    opts && opts.minFeaturePx !== undefined ? opts.minFeaturePx : 1;
-  if (typeof m !== 'number' || !isFinite(m)) {
-    throw new TypeError('minFeaturePx must be a finite number');
-  }
-  return {topology, minFeaturePx: Math.max(0, m)};
-}
-
-export interface OpszResult {
-  master: RenderMaster;
-  dead: Death[];
-  kept?: Death[];
-  /** The hole loops that survive, by identity. */
-  survivingHoles?: Loop[];
-}
-
-/**
- * Applies the death schedule. Dead holes and dead island surfaces are
- * omitted. Gap and notch deaths need a boolean merge, so they are reported
- * in warnings and not applied.
- */
-export function applyOpsz(
-  master: RenderMaster,
-  size: number,
-  warnings: string[],
-  params?: SizeParams,
-): OpszResult {
-  const critical = master.critical;
-  const P = params || sizeParams();
-  if (!critical || !critical.deaths || !critical.deaths.length) {
-    return {master, dead: [], kept: []};
-  }
-  if (P.topology === 'keep') {
-    const kept = critical.deaths.filter(
-      d => size < GRID && d.size_px * P.minFeaturePx > size,
-    );
-    if (kept.length) {
-      warnings.push(
-        'small-size: kept ' +
-          kept.length +
-          ' part(s) under ' +
-          P.minFeaturePx +
-          'px',
-      );
-    }
-    return {master, dead: [], kept};
-  }
-  const deadHoles = new Map<number, Set<number>>();
-  const deadSurfaces = new Set<number>();
-  const dead: Death[] = [];
-  const skipped: Death[] = [];
-  for (const d of critical.deaths) {
-    if (!(d.size_px * P.minFeaturePx > size)) {
-      continue;
-    }
-    // A feature drawn in the 24px master survives at 24px and above,
-    // whatever the death estimate says.
-    if (size >= GRID) {
-      continue;
-    }
-    if (
-      d.kind === 'hole' &&
-      typeof d.surface === 'number' &&
-      typeof d.hole === 'number'
-    ) {
-      let holes = deadHoles.get(d.surface);
-      if (!holes) {
-        holes = new Set();
-        deadHoles.set(d.surface, holes);
-      }
-      holes.add(d.hole);
-      dead.push(d);
-    } else if (d.kind === 'island' && typeof d.surface === 'number') {
-      deadSurfaces.add(d.surface);
-      dead.push(d);
-    } else {
-      skipped.push(d);
-    }
-  }
-  for (const d of skipped) {
-    warnings.push(
-      'opsz: ' +
-        d.kind +
-        ' death at ' +
-        d.size_px +
-        'px not applied (needs a boolean merge/closure)',
-    );
-  }
-  if (!dead.length) {
-    const allHoles: Loop[] = [];
-    for (const s of master.surfaces) {
-      allHoles.push(...s.holes);
-    }
-    return {master, dead: [], survivingHoles: allHoles};
-  }
-  const surfaces: Surface[] = [];
-  const survivingHoles: Loop[] = [];
-  master.surfaces.forEach((s, si) => {
-    if (deadSurfaces.has(si)) {
-      return;
-    }
-    const gone = deadHoles.get(si);
-    const holes = gone ? s.holes.filter((_h, hi) => !gone.has(hi)) : s.holes;
-    survivingHoles.push(...holes);
-    const c: Surface = {outer: s.outer, holes};
-    copyPaint(s, c);
-    surfaces.push(c);
-  });
-  return {master: {surfaces, critical}, dead, survivingHoles};
+/** The parts narrower than the readable floor at a size below 24px. */
+function thinParts(critical: Critical, size: number): Death[] {
+  return size < GRID
+    ? critical.deaths.filter(d => d.size_px * MIN_FEATURE_PX > size)
+    : [];
 }
 
 export interface MasterRequest {
@@ -457,12 +322,8 @@ export interface RenderOptions {
   icon: SourceIcon;
   /** Weight change in SVG units (offset delta; positive is bolder), capped by the critical values. */
   weight?: number;
-  /** Size in px. It drives the death schedule and the size compensation below 24px. */
+  /** Size in px. Below 24px it drives the size compensation and the fit. */
   size?: number;
-  /** `keep` (default) keeps the parts of the 24px drawing; `drop` deletes the parts under minFeaturePx. */
-  smallSizeTopology?: SmallSizeTopology;
-  /** The readable floor, in px. Default 1. */
-  minFeaturePx?: number;
   /** Affine matrix `[a, b, c, d, e, f]` applied after weight and size. */
   transform?: readonly number[] | null;
   /** Whether dots keep their size when the weight changes (`fixed`, the default) or move like strokes. */
@@ -483,7 +344,7 @@ export interface RenderResult {
   bounds?: Bounds | null;
   liveArea?: LiveArea | null;
   containment?: Containment | null;
-  /** Every fallback, clamp and death that was not applied. */
+  /** Every fallback and clamp, and the parts that are narrow at this size. */
   warnings: string[];
   variant: string;
   requestedVariant: string;
@@ -494,7 +355,7 @@ export interface RenderResult {
   deltaRequested: number;
   /** Why the delta is smaller than requested, or null. */
   capReason: string | null;
-  deadFeatures: Death[];
+  /** The parts under 1px at this size. They still draw. */
   keptParts?: Death[];
   surfaces: number;
   holes: number;
@@ -561,13 +422,7 @@ export function selectGlyph(
 /** How {@link drawGlyph} draws a source. */
 export type DrawOptions = Pick<
   RenderOptions,
-  | 'weight'
-  | 'size'
-  | 'smallSizeTopology'
-  | 'minFeaturePx'
-  | 'transform'
-  | 'dots'
-  | 'filledRule'
+  'weight' | 'size' | 'transform' | 'dots' | 'filledRule'
 >;
 
 /** A glyph drawn at a weight and size, before it is fitted in the frame. */
@@ -578,14 +433,13 @@ export interface GlyphDrawing {
   delta: number;
   deltaRequested: number;
   capReason: string | null;
-  deadFeatures: Death[];
   keptParts: Death[];
   warnings: string[];
 }
 
 /**
- * Applies the weight, the small-size topology and the caller's matrix to a
- * source. A master without critical values keeps its weight and its parts.
+ * Applies the weight and the caller's matrix to a source. A master without
+ * critical values keeps its weight.
  * @throws {TypeError} for an invalid size or weight
  * @throws {RangeError} for a degenerate transform matrix
  */
@@ -715,7 +569,7 @@ export function drawGlyph(
   }
 
   // The wash bits index the original holes, so the wash is selected after
-  // the weight and before the size stage. It uses the offset hole loops.
+  // the weight. It uses the offset hole loops.
   let washLoops: Loop[] = [];
   if (variant === 'duotone' && coloring) {
     const washBits = Array.isArray(coloring.holes) ? coloring.holes : [];
@@ -740,24 +594,18 @@ export function drawGlyph(
     }
   }
 
-  // (c) Size: omit dead holes and dead island surfaces. A washed hole that
-  // dies leaves the wash.
-  let deadFeatures: Death[] = [];
-  let keptParts: Death[] = [];
-  let washSurvivors: Loop[] | undefined;
-  if (critical) {
-    const opsz = applyOpsz(master, size, warnings, sizeParams(opts));
-    master = opsz.master;
-    deadFeatures = opsz.dead;
-    keptParts = opsz.kept || [];
-    washSurvivors = opsz.survivingHoles;
-  }
-  if (washLoops.length && washSurvivors) {
-    const survivors = washSurvivors;
-    washLoops = washLoops.filter(h => survivors.indexOf(h) !== -1);
+  const keptParts = critical ? thinParts(critical, size) : [];
+  if (keptParts.length) {
+    warnings.push(
+      'small-size: kept ' +
+        keptParts.length +
+        ' part(s) under ' +
+        MIN_FEATURE_PX +
+        'px',
+    );
   }
 
-  // (d) Matrix, after weight and size.
+  // (c) Matrix, after the weight.
   const transform = opts.transform;
   if (transform !== undefined && transform !== null) {
     checkMatrix(transform);
@@ -765,8 +613,8 @@ export function drawGlyph(
     washLoops = washLoops.map(l => applyMatrixToLoop(l, transform));
   }
 
-  // Extra wash geometry is drawn wash, not ink: the weight and the death
-  // schedule do not apply to it, only the matrix.
+  // Extra wash geometry is drawn wash, not ink: only the matrix applies
+  // to it.
   if (variant === 'duotone' && coloring) {
     let extra = normalizeWashGeometry(coloring.wash_geometry);
     if (extra.length) {
@@ -783,7 +631,6 @@ export function drawGlyph(
     delta,
     deltaRequested,
     capReason,
-    deadFeatures,
     keptParts,
     warnings,
   };
@@ -885,7 +732,6 @@ function exactResult(
     delta: 0,
     deltaRequested: 0,
     capReason: null,
-    deadFeatures: [],
     surfaces: master.surfaces.length,
     holes: holeCount(master),
   };
@@ -964,11 +810,7 @@ export function renderIcon(opts: RenderOptions): RenderResult {
     warnings.push(fit.containment.flag);
   }
   if (!master.surfaces.length) {
-    warnings.push(
-      'no surfaces left after opsz at size ' +
-        size +
-        'px; emitting an empty icon',
-    );
+    warnings.push('icon has no surfaces; emitting an empty icon');
   }
 
   return {

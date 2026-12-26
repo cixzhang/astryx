@@ -74,9 +74,8 @@ about what one default SVG of it costs.
   degree 3 or more a junction. A dot or a solid counts as one node. The
   stroke width is the most common distance across the ink.
 - **Where transforms run.** Emitting a stored or cached path runs on every
-  render. Weight, size, filled weight and badges run once per glyph and
-  theme through a shared cache. The cache key holds every render option; a
-  request with an option the key does not know renders without the cache.
+  render. Weight, size and filled weight run once per glyph, variant, size and
+  axis values: every IconNext on the page shares one cache of drawings.
   Where CSS sets the weight (INV7), one build per glyph, variant and size
   serves every weight.
   Slash placement, disc corners, the pixel grid, roundness and morph
@@ -209,7 +208,7 @@ invariant says otherwise.
 - **INV13 — Small sizes keep every part.** Below 24px the drawing grows about
   its centre (×1.2 at 12px, ×1.143 at 16px, ×1.111 at 20px, linear between)
   and stops at the frame on its long axis. Every part is kept; a part
-  narrower than `minFeaturePx` at the target size is reported.
+  narrower than 1px at the target size is reported.
 - **INV14 — Containment is the last geometric stage.** Ink larger than the
   frame scales uniformly to fit, then moves inside. Below 24px the outer
   edge lands on a whole pixel, and the far edge moves at most a quarter
@@ -291,15 +290,15 @@ one drawing per weight. The other paths are under
   emit, the loop decoder and its resampler, and the one SVG escape every
   module uses. It imports nothing from the other folders.
 - `generate/` — `renderer.ts`, `offset.ts`, `geometry.ts` and `emit.ts`: the
-  transform pipeline as separate stages (select, draw, fit) and SVG emit; `cssWeight.ts`: the drawing whose weight CSS
-  sets; `modulate.ts`, `pointDelta.ts`,
+  transform pipeline as separate stages (select, draw, fit) and SVG emit;
+  `cssWeight.ts`: the drawing whose weight CSS sets; `modulate.ts`, `pointDelta.ts`,
   `pointDeltaEncode.ts`, `fillMorph.ts` and `variantBuild.ts`: weight
   modulation, point deltas and the fill morph; `strokeGraph.ts`,
   `cornerFeatures.ts`, `topology.ts`, `pathBlend.ts` and `roundness.ts`: the
   stroke graph, the corners and line ends of a contour, the count of parts and
-  holes, the blend of two curves, and the roundness morph; `iconSet.ts`, `axes.ts`,
-  `glyphTypes.ts`, `iconCache.ts` and `themeEntries.ts`: icon sets, typed
-  axes and the render cache; `colorRoles.ts`, `pixel.ts`, `modifiers.ts`,
+  holes, the blend of two curves, and the roundness morph; `iconSet.ts`,
+  `axes.ts` and `glyphTypes.ts`: icon sets and typed axes; `colorRoles.ts`,
+  `pixel.ts`, `modifiers.ts`,
   `modifierRaster.ts` and `masterLint.ts`: colour roles, the pixel grid,
   modifiers and the master lint. `geometry.ts` holds the one copy of the
   polygon helpers (area, centroid, point in loop) that the other folders use.
