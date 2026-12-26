@@ -34,6 +34,7 @@ import {reducedMotionTransform} from '../motion/reducedMotion.stylex';
 import {useTooltip} from '../Tooltip/tooltipTrigger';
 import {TooltipDescribesContext} from '../Tooltip/tooltipPresentInterest';
 import {useCutTextOnKeyboardFocus} from '../Text/cutTextOnKeyboardFocus';
+import {TextWeightContext} from '../Text/textWeightContext';
 import {composeEventHandlers} from '../utils/composeEventHandlers';
 import {
   colorVars,
@@ -1042,7 +1043,7 @@ export function Button({
   const iconSize = iconSizeByButtonSize[size];
 
   const buttonContent = (
-    <>
+    <TextWeightContext value="--font-weight-medium">
       {isLoadingState && (
         <span
           {...stylex.props(
@@ -1091,7 +1092,7 @@ export function Button({
       <VisuallyHidden role="status" aria-live="polite">
         {isLoadingState && isLiveRegionReady ? t('@astryx.button.loading') : ''}
       </VisuallyHidden>
-    </>
+    </TextWeightContext>
   );
 
   // aria-label is set when:

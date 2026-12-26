@@ -978,6 +978,11 @@
       "source": "./src/internal/component-translator.ts",
       "types": "./dist/internal/component-translator.d.ts",
       "default": "./dist/internal/component-translator.js"
+    },
+    "./internal/text-weight": {
+      "source": "./src/internal/text-weight.ts",
+      "types": "./dist/internal/text-weight.d.ts",
+      "default": "./dist/internal/text-weight.js"
     }
   },
   "files": [

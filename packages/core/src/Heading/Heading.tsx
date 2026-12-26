@@ -49,6 +49,10 @@ import {
   TruncationTooltip,
   useTruncationTooltipInterest,
 } from '../Text/TruncationTooltip';
+import {
+  TextWeightContext,
+  type TextWeightToken,
+} from '../Text/textWeightContext';
 import {composeEventHandlers} from '../utils/composeEventHandlers';
 import {resolveStyleColor} from '../Text/Text';
 import type {LayerPlacement} from '../Layer';
@@ -279,6 +283,12 @@ export function Heading({
   // the closed built-in StyleX maps with an unknown name.
   const builtinType = type && isBuiltinHeadingType(type) ? type : undefined;
 
+  const weightToken: TextWeightToken = weight
+    ? `--font-weight-${weight}`
+    : builtinType
+      ? `--text-${builtinType}-weight`
+      : `--text-heading-${level}-weight`;
+
   // Truncation detection. Only the tooltip reads the measured overflow, so
   // with the tooltip off the text is clipped by CSS alone and nothing is
   // measured or observed.
@@ -363,7 +373,7 @@ export function Heading({
         )}
         onFocus={composeEventHandlers(tooltipInterest.onFocus, props.onFocus)}
         onBlur={composeEventHandlers(tooltipInterest.onBlur, props.onBlur)}>
-        {children}
+        <TextWeightContext value={weightToken}>{children}</TextWeightContext>
       </Component>
       {tooltipEnabled && tooltipInterest.isWanted && (
         <TruncationTooltip

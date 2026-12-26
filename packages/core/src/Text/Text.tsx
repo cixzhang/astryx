@@ -61,6 +61,7 @@ import {
   TextClampContext,
   TextMeasureOnInterestContext,
 } from './textClampContext';
+import {TextWeightContext, type TextWeightToken} from './textWeightContext';
 
 export type {TextType, TextSize};
 
@@ -301,6 +302,12 @@ export function Text({
   // Keep the merged ref stable across rerenders.
   const mergedRef = useMergedRefs(ref, truncation.ref, textRef);
   const isInClampedText = use(TextClampContext);
+  const inheritedWeight = use(TextWeightContext);
+  const weightToken: TextWeightToken | null = weight
+    ? `--font-weight-${weight}`
+    : styleType === 'inherit'
+      ? inheritedWeight
+      : `--text-${styleType}-weight`;
   // A capsize block removes a multi-line clamp.
   const isClamped = maxLines === 1 || (maxLines > 1 && !hasCapsize);
 
@@ -359,7 +366,7 @@ export function Text({
         onBlur={composeEventHandlers(tooltipInterest.onBlur, props.onBlur)}>
         {/* Always mounted, so a change of maxLines keeps every child mounted. */}
         <TextClampContext value={isClamped || isInClampedText}>
-          {children}
+          <TextWeightContext value={weightToken}>{children}</TextWeightContext>
         </TextClampContext>
       </Component>
       {tooltipEnabled && tooltipInterest.isWanted && (

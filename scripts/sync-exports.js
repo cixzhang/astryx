@@ -264,6 +264,7 @@ const FILE_MODULE_SUBPATH_EXPORTS = [
   'internal/shared-context',
   'internal/tour',
   'internal/component-translator',
+  'internal/text-weight',
 ];
 
 /**
