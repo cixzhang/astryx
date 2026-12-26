@@ -34,7 +34,12 @@ import {
   inkArea,
   masterBounds,
 } from './geometry';
-import {type FilledRule, FILLED_RULE, offsetMaster} from './offset';
+import {
+  type DotWeight,
+  type FilledRule,
+  FILLED_RULE,
+  offsetMaster,
+} from './offset';
 import type {
   Death,
   ExactPath,
@@ -59,7 +64,7 @@ export type {Bounds, MasterAxes, RenderMaster} from './geometry';
 export {loopsToD, normalizeWashGeometry} from './emit';
 export type {WashGeometry} from './emit';
 export {FILLED_RULE, holeRole, isDot, offsetLoop, offsetMaster} from './offset';
-export type {FilledRule, HoleRole, OffsetResult} from './offset';
+export type {DotWeight, FilledRule, HoleRole, OffsetResult} from './offset';
 
 /** Stay 2% inside the topology cap. */
 const CAP_MARGIN = 0.98;
@@ -100,20 +105,19 @@ function variantsOf(icon: SourceIcon): Readonly<Record<string, SourceVariant>> {
 // Size (optical size): the death schedule in critical.deaths. A feature is
 // dead when its death size_px is above the requested size.
 
+/** Keep the parts of the 24px drawing, or drop the ones under minFeaturePx. */
+export type SmallSizeTopology = 'keep' | 'drop';
+
 interface SizeParams {
-  /** Keep the parts of the 24px drawing (default), or drop the ones under minFeaturePx. */
-  keep: boolean;
+  topology: SmallSizeTopology;
   minFeaturePx: number;
 }
 
 function sizeParams(
   opts?: Pick<RenderOptions, 'smallSizeTopology' | 'minFeaturePx'>,
 ): SizeParams {
-  const keep =
-    !opts ||
-    opts.smallSizeTopology === undefined ||
-    opts.smallSizeTopology === 'keep';
-  if (!keep && opts.smallSizeTopology !== 'drop') {
+  const topology = opts?.smallSizeTopology ?? 'keep';
+  if (topology !== 'keep' && topology !== 'drop') {
     throw new TypeError('smallSizeTopology must be keep or drop');
   }
   const m: unknown =
@@ -121,7 +125,7 @@ function sizeParams(
   if (typeof m !== 'number' || !isFinite(m)) {
     throw new TypeError('minFeaturePx must be a finite number');
   }
-  return {keep, minFeaturePx: Math.max(0, m)};
+  return {topology, minFeaturePx: Math.max(0, m)};
 }
 
 export interface OpszResult {
@@ -148,7 +152,7 @@ export function applyOpsz(
   if (!critical || !critical.deaths || !critical.deaths.length) {
     return {master, dead: [], kept: []};
   }
-  if (P.keep) {
+  if (P.topology === 'keep') {
     const kept = critical.deaths.filter(
       d => size < GRID && d.size_px * P.minFeaturePx > size,
     );
@@ -298,37 +302,31 @@ export function resolveMaster(
 const CONTAIN_MIN_SCALE = 0.92;
 
 /**
- * Places [lo, hi] inside [m, 24 - m] on one axis. With snapOn, the edge
+ * Places [lo, hi] inside the frame on one axis. Below 24px, the edge
  * nearer the frame moves onto the pixel grid (at most half a pixel), and the
  * far edge is trimmed or grown by at most a quarter pixel so that it does
  * not end in a faint sliver.
  * @param px one pixel at the target size, in units
  */
-function containAxis(
-  lo: number,
-  hi: number,
-  m: number,
-  px: number,
-  snapOn: boolean,
-): [number, number] {
-  if (lo < m) {
-    hi += m - lo;
-    lo = m;
+function containAxis(lo: number, hi: number, px: number): [number, number] {
+  if (lo < 0) {
+    hi -= lo;
+    lo = 0;
   }
-  if (hi > 24 - m) {
-    lo -= hi - (24 - m);
-    hi = 24 - m;
+  if (hi > 24) {
+    lo -= hi - 24;
+    hi = 24;
   }
-  if (!snapOn) {
+  if (px <= 1) {
     return [lo, hi];
   }
-  const nearLo = lo - m <= 24 - m - hi;
+  const nearLo = lo <= 24 - hi;
   const edge = nearLo ? lo : hi;
   const snap = Math.round(edge / px) * px - edge;
   if (
     Math.abs(snap) <= px / 2 + 1e-9 &&
-    lo + snap >= m - 1e-9 &&
-    hi + snap <= 24 - m + 1e-9
+    lo + snap >= -1e-9 &&
+    hi + snap <= 24 + 1e-9
   ) {
     lo += snap;
     hi += snap;
@@ -339,14 +337,14 @@ function containAxis(
   if (nearLo) {
     if (f > 1e-6 && f < 0.25) {
       trim = -f * px;
-    } else if (f > 0.75 && hi + (1 - f) * px <= 24 - m + 1e-9) {
+    } else if (f > 0.75 && hi + (1 - f) * px <= 24 + 1e-9) {
       trim = (1 - f) * px;
     }
     hi += trim;
   } else {
     if (f > 0.75) {
       trim = (1 - f) * px;
-    } else if (f > 1e-6 && f < 0.25 && lo - f * px >= m - 1e-9) {
+    } else if (f > 1e-6 && f < 0.25 && lo - f * px >= -1e-9) {
       trim = -f * px;
     }
     lo += trim;
@@ -388,40 +386,20 @@ export function liveAreaFactor(size: number): number {
   return 1;
 }
 
-export type LiveAreaMode = 'uniform' | 'short-axis';
-
 export interface LiveArea {
-  matrix: number[] | null;
+  matrix: number[];
   factor: number;
-  scale?: [number, number];
 }
 
-function liveAreaMatrix(
-  b: Bounds,
-  size: number,
-  mode: LiveAreaMode,
-  margin: number,
-): LiveArea {
+function growLiveArea(b: Bounds, size: number): LiveArea {
   const f = liveAreaFactor(size);
-  if (f <= 1) {
-    return {matrix: null, factor: 1};
-  }
-  const room = 24 - 2 * margin;
   const w = Math.max(b[2] - b[0], 1e-9);
   const h = Math.max(b[3] - b[1], 1e-9);
-  let kx = Math.min(f, room / w);
-  let ky = Math.min(f, room / h);
-  if (mode !== 'short-axis') {
-    kx = ky = Math.min(kx, ky);
-  }
+  const k = Math.min(f, 24 / w, 24 / h);
   const cx = (b[0] + b[2]) / 2;
   const cy = (b[1] + b[3]) / 2;
   // Grow about the centre of the glyph. Containment then moves it inside.
-  return {
-    matrix: [kx, 0, 0, ky, cx * (1 - kx), cy * (1 - ky)],
-    factor: f,
-    scale: [kx, ky],
-  };
+  return {matrix: [k, 0, 0, k, cx * (1 - k), cy * (1 - k)], factor: f};
 }
 
 export interface Containment {
@@ -433,27 +411,19 @@ export interface Containment {
 }
 
 /**
- * The matrix that keeps the ink inside the frame minus `margin`: move it in
- * when it fits, else scale it about its centre. Below 24px, or with
- * `pixelSnap`, it also aligns the outer edges with the pixel grid.
+ * The matrix that keeps the ink inside the frame: move it in when it fits,
+ * else scale it about its centre. Below 24px it also aligns the outer edges
+ * with the pixel grid. At 24px the drawing is already on its own grid.
  */
-export function containBounds(
-  b: Bounds,
-  size: number,
-  margin: number,
-  pixelSnap?: boolean,
-): Containment {
+export function containBounds(b: Bounds, size: number): Containment {
   const px = 24 / size;
-  // At 24px the grid is the drawn masters' own grid: snap only on request.
-  const snapOn = pixelSnap === undefined ? size < 24 : !!pixelSnap;
-  const room = 24 - 2 * margin;
   const w = b[2] - b[0];
   const h = b[3] - b[1];
-  const k = Math.min(1, room / Math.max(w, 1e-9), room / Math.max(h, 1e-9));
+  const k = Math.min(1, 24 / Math.max(w, 1e-9), 24 / Math.max(h, 1e-9));
   const cx = (b[0] + b[2]) / 2;
   const cy = (b[1] + b[3]) / 2;
-  const x = containAxis(cx - (w * k) / 2, cx + (w * k) / 2, margin, px, snapOn);
-  const y = containAxis(cy - (h * k) / 2, cy + (h * k) / 2, margin, px, snapOn);
+  const x = containAxis(cx - (w * k) / 2, cx + (w * k) / 2, px);
+  const y = containAxis(cy - (h * k) / 2, cy + (h * k) / 2, px);
   const mx = axisMap(b[0], b[2], x[0], x[1]);
   const my = axisMap(b[1], b[3], y[0], y[1]);
   const moved =
@@ -490,26 +460,18 @@ export interface RenderOptions {
   /** Size in px. It drives the death schedule and the size compensation below 24px. */
   size?: number;
   /** `keep` (default) keeps the parts of the 24px drawing; `drop` deletes the parts under minFeaturePx. */
-  smallSizeTopology?: 'keep' | 'drop';
+  smallSizeTopology?: SmallSizeTopology;
   /** The readable floor, in px. Default 1. */
   minFeaturePx?: number;
   /** Affine matrix `[a, b, c, d, e, f]` applied after weight and size. */
   transform?: readonly number[] | null;
-  /** Keep dots the same size when the weight changes. Default true. */
-  protectDots?: boolean;
+  /** Whether dots keep their size when the weight changes (`fixed`, the default) or move like strokes. */
+  dots?: DotWeight;
   colors?: IconColors;
   /** Accessible name. Without a title the svg is decorative. */
   title?: string;
   /** How a filled glyph changes weight. Default: FILLED_RULE for `filled` variants. */
   filledRule?: Readonly<FilledRule> | null;
-  /** Small-size live-area growth: `uniform` (default), `short-axis`, or false. */
-  liveArea?: LiveAreaMode | false;
-  /** Margin of the safe area, in units. Default 0. */
-  safeMargin?: number;
-  /** False turns containment off (for tooling). */
-  containment?: boolean;
-  /** Snap the outer edges to the pixel grid. Default: below 24px. */
-  pixelSnap?: boolean;
 }
 
 /** The result of {@link renderIcon}. */
@@ -530,7 +492,7 @@ export interface RenderResult {
   /** The offset delta that was applied, in units. */
   delta: number;
   deltaRequested: number;
-  deltaCapped: boolean;
+  /** Why the delta is smaller than requested, or null. */
   capReason: string | null;
   deadFeatures: Death[];
   keptParts?: Death[];
@@ -604,7 +566,7 @@ export type DrawOptions = Pick<
   | 'smallSizeTopology'
   | 'minFeaturePx'
   | 'transform'
-  | 'protectDots'
+  | 'dots'
   | 'filledRule'
 >;
 
@@ -615,7 +577,6 @@ export interface GlyphDrawing {
   /** The offset delta that was applied, in units. */
   delta: number;
   deltaRequested: number;
-  deltaCapped: boolean;
   capReason: string | null;
   deadFeatures: Death[];
   keptParts: Death[];
@@ -645,7 +606,6 @@ export function drawGlyph(
   // critical values.
   let deltaRequested = 0;
   let delta = 0;
-  let deltaCapped = false;
   let capReason: string | null = null;
   if (critical) {
     let comp = 0;
@@ -658,7 +618,6 @@ export function drawGlyph(
       const hard = critical.delta_max_u * CAP_MARGIN;
       if (delta > hard) {
         delta = hard;
-        deltaCapped = true;
         capReason =
           'delta_max_u (' +
           critical.delta_max_u +
@@ -671,7 +630,6 @@ export function drawGlyph(
     if (typeof critical.delta_vis_u === 'number' && delta > 0 && size <= 16) {
       if (delta > critical.delta_vis_u) {
         delta = critical.delta_vis_u;
-        deltaCapped = true;
         capReason =
           'delta_vis_u (' + critical.delta_vis_u + 'u, 16px visibility)';
       }
@@ -680,7 +638,6 @@ export function drawGlyph(
     // collapse fallback takes over anyway.
     if (delta < -1) {
       delta = -1;
-      deltaCapped = true;
       capReason = 'negative-weight floor (-1u; no stored erosion bound)';
     }
     const filledRule =
@@ -695,7 +652,7 @@ export function drawGlyph(
       let lastReason: string | null = null;
       const baseArea = inkArea(master);
       for (let tries = 0; tries < 7 && applied === null; tries++) {
-        const res = offsetMaster(master, attempt, opts.protectDots, filledRule);
+        const res = offsetMaster(master, attempt, opts.dots, filledRule);
         if (res.master) {
           // An erosion that removes most of the ink is a collapse, not a
           // lighter weight: back off.
@@ -727,7 +684,6 @@ export function drawGlyph(
               ')',
           );
           delta = attempt;
-          deltaCapped = true;
           capReason = capReason || 'offset validity (' + lastReason + ')';
         }
         master = applied;
@@ -738,11 +694,10 @@ export function drawGlyph(
             '); rendered unweighted',
         );
         delta = 0;
-        deltaCapped = true;
         capReason = 'offset failed; rendered unweighted';
       }
     }
-    if (deltaCapped && delta !== deltaRequested) {
+    if (capReason !== null && delta !== deltaRequested) {
       warnings.push(
         'weight delta clamped: requested ' +
           deltaRequested.toFixed(3) +
@@ -827,7 +782,6 @@ export function drawGlyph(
     washLoops: coloring ? washLoops : [],
     delta,
     deltaRequested,
-    deltaCapped,
     capReason,
     deadFeatures,
     keptParts,
@@ -862,30 +816,15 @@ export interface GlyphFit {
  * Fits drawn ink in the frame: below 24px it grows into the padding, and it
  * then moves or shrinks to stay inside.
  */
-export function fitGlyph(
-  bounds: Bounds,
-  size: number,
-  opts: Pick<
-    RenderOptions,
-    'liveArea' | 'containment' | 'safeMargin' | 'pixelSnap'
-  > = {},
-): GlyphFit {
-  const margin = opts.safeMargin || 0;
-  const liveArea =
-    size < GRID && opts.liveArea !== false
-      ? liveAreaMatrix(bounds, size, opts.liveArea || 'uniform', margin)
-      : null;
-  const grown = liveArea?.matrix ?? null;
-  const containment =
-    opts.containment === false
-      ? null
-      : containBounds(
-          grown ? moveBounds(bounds, grown) : bounds,
-          size,
-          margin,
-          opts.pixelSnap,
-        );
-  return {liveArea, containment};
+export function fitGlyph(bounds: Bounds, size: number): GlyphFit {
+  const liveArea = size < GRID ? growLiveArea(bounds, size) : null;
+  return {
+    liveArea,
+    containment: containBounds(
+      liveArea ? moveBounds(bounds, liveArea.matrix) : bounds,
+      size,
+    ),
+  };
 }
 
 /** The bounds after a matrix that only scales and moves. */
@@ -945,7 +884,6 @@ function exactResult(
     weight,
     delta: 0,
     deltaRequested: 0,
-    deltaCapped: false,
     capReason: null,
     deadFeatures: [],
     surfaces: master.surfaces.length,
@@ -1013,7 +951,7 @@ export function renderIcon(opts: RenderOptions): RenderResult {
   let master = drawn;
   let washLoops = drawnWash;
   const fit = drawn.surfaces.length
-    ? fitGlyph(masterBounds(drawn), size, opts)
+    ? fitGlyph(masterBounds(drawn), size)
     : {liveArea: null, containment: null};
   for (const stage of [fit.liveArea, fit.containment]) {
     const matrix = stage?.matrix;

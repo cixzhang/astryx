@@ -32,7 +32,7 @@ describe('renderIcon', () => {
     const cap = masterOf(icon).critical?.delta_max_u as number;
     const r = renderIcon({variant: 'outline', icon, weight: cap + 5, size: 24});
     expect(r.delta).toBeLessThanOrEqual(cap);
-    expect(r.deltaCapped).toBe(true);
+    expect(r.capReason).toMatch(/delta_max_u/);
     expect(r.warnings.some(w => /clamped/.test(w))).toBe(true);
   });
 

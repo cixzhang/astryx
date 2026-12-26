@@ -13,7 +13,7 @@
  * A set's type declares the value type of each of its axes.
  */
 
-import type {FilledRule} from './renderer';
+import type {DotWeight, FilledRule} from './renderer';
 import type {DecodedVariant} from '../format/types';
 
 // ------------------------------------------------------------ glyph axes
@@ -85,8 +85,8 @@ export type IconFamily<A extends AxisValues> = IconGlyph<A>;
 
 /**
  * Treats a glyph as accepting the axes `A` optionally, for dynamic sets.
- * A member that does not declare an axis ignores it at runtime and warns
- * in development. The glyph object is returned as it is.
+ * A member that does not declare an axis ignores it at runtime and returns a
+ * warning. The glyph object is returned as it is.
  */
 export function withOptionalAxes<A extends AxisValues>(
   glyph: IconGlyph<AxisValues>,
@@ -102,7 +102,7 @@ export type Transform =
       name: 'offset';
       delta: number;
       filledRule?: Readonly<FilledRule> | null;
-      protectDots?: boolean;
+      dots?: DotWeight;
     }
   | {name: 'scale'; k: number}
   | {name: 'pixel'; grid: number}

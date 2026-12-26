@@ -8,7 +8,7 @@
  * @position Internal to Lab; colocated test for iconSet.ts
  */
 
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, it} from 'vitest';
 
 import {lucideModel} from '../__tests__/harness';
 import type {SetGlyph} from './glyphTypes';
@@ -115,14 +115,11 @@ describe('icon sets', () => {
     expect(labelled).toContain('role="img"><title>Battery 60%</title>');
     const both = S.render(S.standard, battery, {level: 0.6, title: 'Phone'});
     expect(both.svg).toContain('<title>Phone, Battery 60%</title>');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const pixel = S.render(S.standard, battery, {level: 0.6, pixelGrid: 12});
     expect(pixel.svg).toContain('role="img"><title>Battery 60%</title>');
-    expect(
-      warn,
-      'a set axis is not an unknown glyph axis',
-    ).not.toHaveBeenCalled();
-    warn.mockRestore();
+    expect(pixel.warnings, 'a set axis is not an unknown glyph axis').toEqual(
+      [],
+    );
   });
 
   it('the pixel grid paints with the ink colour and has the same accessible output', () => {

@@ -9,7 +9,15 @@
 
 import {describe, expect, it} from 'vitest';
 
-import {applyMatrix, containBounds, masterBounds, renderIcon} from './renderer';
+import {
+  applyMatrix,
+  containBounds,
+  drawGlyph,
+  fitGlyph,
+  masterBounds,
+  renderIcon,
+  selectGlyph,
+} from './renderer';
 import {V3, fixtureBytes, masterOf} from '../__tests__/harness';
 
 const M = V3.decodeModel(V3.parse(fixtureBytes('lucide-tests.bin')), {
@@ -48,24 +56,6 @@ describe('containment', () => {
     expect(n).toBeGreaterThan(400);
   });
 
-  it('keeps a safe margin when one is asked for', () => {
-    for (const name of ['bell', 'calendar', 'house', 'square', 'circle']) {
-      const r = renderIcon({
-        icon: M.icons[name],
-        variant: 'outline',
-        weight: 0.5,
-        size: 24,
-        safeMargin: 1.5,
-      });
-      for (const v of r.bounds || []) {
-        expect(
-          v >= 1.5 - EPSILON && v <= 22.5 + EPSILON,
-          `${name}: ${(r.bounds || []).join(',')}`,
-        ).toBe(true);
-      }
-    }
-  });
-
   it('puts an outer edge on each axis on the pixel grid below 24px', () => {
     for (const name of NAMES) {
       for (const size of [12, 16, 20]) {
@@ -97,9 +87,9 @@ describe('containment', () => {
 
   it('leaves a glyph inside the frame unchanged at 24px, moves or scales one that overflows, and flags a large shrink', () => {
     const bell = masterOf(M.icons.bell);
-    expect(containBounds(masterBounds(bell), 24, 0).matrix).toBeNull();
+    expect(containBounds(masterBounds(bell), 24).matrix).toBeNull();
     const big = applyMatrix(bell, [1.4, 0, 0, 1.4, -4.8, -4.8]);
-    const c = containBounds(masterBounds(big), 24, 0);
+    const c = containBounds(masterBounds(big), 24);
     expect(c.matrix && c.scale < 1).toBeTruthy();
     const placed = applyMatrix(big, c.matrix || []);
     for (const v of masterBounds(placed)) {
@@ -108,14 +98,20 @@ describe('containment', () => {
     expect(c.flag && /drawn master/.test(c.flag)).toBeTruthy();
   });
 
-  it('can be turned off for tooling', () => {
+  it('is the last move of a render: the drawing alone keeps its own bounds', () => {
+    const glyph = selectGlyph(M.icons.bell, 'outline');
+    const drawn = masterBounds(
+      drawGlyph(glyph, {size: 16, weight: 0.25}).master,
+    );
+    const {liveArea, containment} = fitGlyph(drawn, 16);
     const r = renderIcon({
       icon: M.icons.bell,
       variant: 'outline',
       weight: 0.25,
       size: 16,
-      containment: false,
     });
-    expect(r.containment).toBeNull();
+    expect(r.liveArea).toEqual(liveArea);
+    expect(r.containment).toEqual(containment);
+    expect(r.bounds).not.toEqual(drawn);
   });
 });

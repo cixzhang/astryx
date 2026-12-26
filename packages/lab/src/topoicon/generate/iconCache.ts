@@ -117,14 +117,10 @@ const KEYED_OPTIONS: Record<keyof RenderOptions | 'cache', true> = {
   smallSizeTopology: true,
   minFeaturePx: true,
   transform: true,
-  protectDots: true,
+  dots: true,
   colors: true,
   title: true,
   filledRule: true,
-  liveArea: true,
-  safeMargin: true,
-  containment: true,
-  pixelSnap: true,
   cache: true,
 };
 const KEYED_COLORS: Record<keyof IconColors, true> = {
@@ -176,7 +172,7 @@ function keyOf(opts: CacheRequest): string | null {
     opts.size ?? 24,
     opts.smallSizeTopology ?? null,
     opts.minFeaturePx ?? null,
-    opts.protectDots === false ? 0 : 1,
+    opts.dots ?? null,
     opts.transform ?? null,
     c.ink ?? null,
     c.wash ?? null,
@@ -184,10 +180,6 @@ function keyOf(opts: CacheRequest): string | null {
     c.secondary ?? null,
     opts.title || '',
     opts.filledRule === undefined ? -1 : objectId(opts.filledRule),
-    opts.liveArea ?? null,
-    opts.safeMargin ?? null,
-    opts.containment ?? null,
-    opts.pixelSnap ?? null,
   ]);
 }
 

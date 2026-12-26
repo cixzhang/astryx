@@ -35,11 +35,6 @@ export interface AxisGlyph {
   readonly axes?: unknown;
 }
 
-export interface ResolveOptions {
-  /** Development mode: warnings also go to the console. Default true. */
-  dev?: boolean;
-}
-
 export interface ResolvedAxes {
   /** CSS custom properties, e.g. `{'--icon-level': '0.6'}`. */
   style: Record<string, string>;
@@ -76,10 +71,8 @@ function axesOf(
 export function resolve(
   glyph: AxisGlyph | null | undefined,
   props: Readonly<Record<string, unknown>> | null | undefined,
-  options?: ResolveOptions,
 ): ResolvedAxes {
   const axes = axesOf(glyph);
-  const dev = !options || options.dev !== false;
   const style: Record<string, string> = {};
   const values: Record<string, number> = {};
   const warnings: string[] = [];
@@ -116,11 +109,6 @@ export function resolve(
       );
     }
   });
-  if (dev && warnings.length && typeof console !== 'undefined') {
-    warnings.forEach(w => {
-      console.warn('[topoicon] ' + w);
-    });
-  }
   return {
     style,
     values,

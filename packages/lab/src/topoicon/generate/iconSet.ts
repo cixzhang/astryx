@@ -210,8 +210,8 @@ export function render(
         if (t.filledRule !== undefined) {
           opts.filledRule = t.filledRule;
         }
-        if (t.protectDots !== undefined) {
-          opts.protectDots = t.protectDots;
+        if (t.dots !== undefined) {
+          opts.dots = t.dots;
         }
       } else if (t.name === 'scale') {
         opts.transform = [t.k, 0, 0, t.k, 12 * (1 - t.k), 12 * (1 - t.k)];
@@ -256,14 +256,14 @@ export function render(
   // The glyph's own value axes: CSS custom properties; the values reach assistive technology through the label.
   let valueLabel: string | null = null;
   if (glyphAxes) {
-    // The set's own axes are not glyph axes, so they must not warn here.
+    // An axis of the set wins over a glyph axis of the same name.
     const glyphProps: Record<string, unknown> = {};
     Object.keys(p).forEach(k => {
       if (!hasKey(set.axes, k)) {
         glyphProps[k] = p[k];
       }
     });
-    const res = resolveAxes(glyph, glyphProps, {dev: true});
+    const res = resolveAxes(glyph, glyphProps);
     Object.keys(res.style).forEach(k => {
       cssVars[k] = res.style[k];
     });
@@ -381,7 +381,7 @@ export const monoWeight: AxisDecl<number> = {
           name: 'offset',
           delta: w / 500 - 1,
           filledRule: null,
-          protectDots: false,
+          dots: 'offset',
         },
       ],
     };

@@ -1,7 +1,7 @@
 // Copyright (c) Meta Platforms, Inc. and affiliates.
 
 /**
- * @file protectDots.test.ts
+ * @file dots.test.ts
  * @input A synthetic calendar-like master
  * @output Checks that weight changes keep detail dots the same size
  * @position Internal to Lab tests
@@ -10,6 +10,7 @@
 import {describe, expect, it} from 'vitest';
 
 import {
+  type DotWeight,
   type RenderMaster,
   isDot,
   loopArea,
@@ -56,9 +57,9 @@ const area = (m: RenderMaster, i: number) => loopArea(m.surfaces[i].outer);
 function offset(
   m: RenderMaster,
   delta: number,
-  protectDots?: boolean,
+  dots?: DotWeight,
 ): RenderMaster {
-  const res = offsetMaster(m, delta, protectDots);
+  const res = offsetMaster(m, delta, dots);
   if (!res.master) {
     throw new Error(res.reason);
   }
@@ -85,8 +86,10 @@ describe('protected dots', () => {
     }
   });
 
-  it('offsets dots too with protectDots: false', () => {
-    expect(area(offset(master, -0.25, false), 1)).toBeLessThan(area(master, 1));
+  it('moves dots too with the offset choice', () => {
+    expect(area(offset(master, -0.25, 'offset'), 1)).toBeLessThan(
+      area(master, 1),
+    );
   });
 
   it('changes the weight of an icon made only of dots', () => {
@@ -97,13 +100,13 @@ describe('protected dots', () => {
     expect(area(offset(ellipsis, 0.25), 0)).toBeGreaterThan(area(ellipsis, 0));
   });
 
-  it('applies the rule in renderIcon by default and honours protectDots: false', () => {
+  it('applies the rule in renderIcon by default and moves the dots with the offset choice', () => {
     const a = renderIcon({variant: 'outline', icon, weight: -0.25});
     const b = renderIcon({
       variant: 'outline',
       icon,
       weight: -0.25,
-      protectDots: false,
+      dots: 'offset',
     });
     expect(a.svg).not.toBe(b.svg);
     expect(a.delta).toBe(-0.25);

@@ -49,7 +49,12 @@ const slab: RenderMaster = {
 };
 
 function offset(delta: number, filled: boolean) {
-  const res = offsetMaster(slab, delta, true, filled ? FILLED_RULE : undefined);
+  const res = offsetMaster(
+    slab,
+    delta,
+    'fixed',
+    filled ? FILLED_RULE : undefined,
+  );
   if (!res.master) {
     throw new Error(res.reason);
   }

@@ -137,14 +137,10 @@ describe('render fast paths', () => {
     };
     const requests: RenderOptions[] = [
       base,
-      {...base, liveArea: false},
-      {...base, liveArea: 'short-axis'},
-      {...base, safeMargin: 3},
       {...base, smallSizeTopology: 'drop', minFeaturePx: 4},
       {...base, minFeaturePx: 4},
-      {...base, pixelSnap: false},
-      {...base, containment: false},
-      {...base, protectDots: false, weight: 1},
+      {...base, transform: [-1, 0, 0, 1, 24, 0]},
+      {...base, dots: 'offset', weight: 1},
       {...base, colors: {secondary: 'red'}},
       {...base, title: 'Bell'},
       {...base, variant: 'filled', weight: 0.5},

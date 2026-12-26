@@ -320,24 +320,27 @@ export function holeRole(
 export type OffsetResult =
   {master: RenderMaster; reason?: undefined} | {master: null; reason: string};
 
+/** Whether dots keep their size when the weight changes, or move like strokes. */
+export type DotWeight = 'fixed' | 'offset';
+
 /**
  * Offsets every loop: outer loops by `+delta`, holes by `-delta`. Dots keep
- * their size unless `protectDots` is false. With a filled rule, holes move
+ * their size unless `dots` is `'offset'`. With a filled rule, holes move
  * by their role.
  */
 export function offsetMaster(
   master: RenderMaster,
   delta: number,
-  protectDots?: boolean,
+  dots: DotWeight = 'fixed',
   filledRule?: Readonly<FilledRule> | null,
 ): OffsetResult {
   const out: RenderMaster = {surfaces: [], critical: master.critical || null};
-  const dots = master.surfaces.map(isDot);
+  const isDotAt = master.surfaces.map(isDot);
   const innerPoints = filledRule ? master.surfaces.map(s => s.outer[0]) : null;
-  const hasBody = dots.indexOf(false) >= 0;
+  const hasBody = isDotAt.indexOf(false) >= 0;
   for (let si = 0; si < master.surfaces.length; si++) {
     const s = master.surfaces[si];
-    if (protectDots !== false && hasBody && dots[si]) {
+    if (dots === 'fixed' && hasBody && isDotAt[si]) {
       const kept: Surface = {outer: s.outer.slice(), holes: []};
       copyPaint(s, kept);
       out.surfaces.push(kept);

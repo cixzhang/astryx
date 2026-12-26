@@ -10,22 +10,24 @@
 import {describe, expect, it} from 'vitest';
 
 import {
-  type LiveAreaMode,
-  type RenderResult,
+  type Bounds,
+  drawGlyph,
+  fitGlyph,
   liveAreaFactor,
+  masterBounds,
   renderIcon,
+  selectGlyph,
 } from './renderer';
 import {V3, fixtureBytes} from '../__tests__/harness';
 
 const M = V3.decodeModel(V3.parse(fixtureBytes('lucide-tests.bin')), {
   lazy: true,
 });
-const box = (r: RenderResult) => {
-  const [x0, y0, x1, y1] = r.bounds || [0, 0, 0, 0];
-  return {w: x1 - x0, h: y1 - y0};
-};
-const render = (name: string, size: number, liveArea?: LiveAreaMode | false) =>
-  renderIcon({icon: M.icons[name], variant: 'outline', size, liveArea});
+const box = ([x0, y0, x1, y1]: Bounds) => ({w: x1 - x0, h: y1 - y0});
+const drawnBounds = (name: string, size: number): Bounds =>
+  masterBounds(drawGlyph(selectGlyph(M.icons[name], 'outline'), {size}).master);
+const rendered = (name: string, size: number) =>
+  box(renderIcon({icon: M.icons[name], variant: 'outline', size}).bounds!);
 
 describe('small-size live area', () => {
   it('follows the measured sizes with its growth factor', () => {
@@ -39,49 +41,35 @@ describe('small-size live area', () => {
 
   it('grows a small glyph by 1.2 at 12px with its aspect kept, and leaves 24px unchanged', () => {
     const small = Object.keys(M.icons).find(n => {
-      const r = render(n, 24, false);
-      if (!r.bounds) {
-        return false;
-      }
-      const b = box(r);
+      const b = box(drawnBounds(n, 24));
       return b.w < 15 && b.h < 15 && b.w > 8 && b.h > 8;
     });
     expect(small, 'a small Lucide glyph').toBeTruthy();
     const name = small as string;
-    const off = box(render(name, 12, false));
-    const on = box(render(name, 12));
+    const off = box(drawnBounds(name, 12));
+    const on = rendered(name, 12);
     // Within the half-pixel snap and quarter-pixel edge trim of containment (2u per px at 12px).
     expect(
       Math.abs(on.w - off.w * 1.2) <= 1.0 &&
         Math.abs(on.h - off.h * 1.2) <= 1.0,
       `${name}: ${off.w}x${off.h} -> ${on.w}x${on.h}`,
     ).toBe(true);
-    expect(render('bell', 24).svg).toBe(render('bell', 24, false).svg);
+    expect(fitGlyph(drawnBounds('bell', 24), 24).liveArea).toBeNull();
   });
 
-  it('stops a wide glyph at the frame; only short-axis grows the short axis further', () => {
+  it('stops a wide glyph at the frame and keeps its aspect', () => {
     const wide = Object.keys(M.icons).find(n => {
-      const r = render(n, 24, false);
-      if (!r.bounds) {
-        return false;
-      }
-      const b = box(r);
+      const b = box(drawnBounds(n, 24));
       return b.w > 21 && b.h < 14;
     });
     expect(wide, 'a wide Lucide glyph').toBeTruthy();
     const name = wide as string;
-    const uni = box(render(name, 12));
-    const axis = box(render(name, 12, 'short-axis'));
-    const off = box(render(name, 12, false));
-    expect(uni.w <= 24 + 1e-6 && axis.w <= 24 + 1e-6, 'inside the frame').toBe(
-      true,
-    );
+    const uni = rendered(name, 12);
+    const off = box(drawnBounds(name, 12));
+    expect(uni.w, 'inside the frame').toBeLessThanOrEqual(24 + 1e-6);
     expect(
       Math.abs(uni.h / uni.w - off.h / off.w),
       'uniform keeps the aspect',
     ).toBeLessThan(0.02);
-    expect(axis.h, 'short-axis grows the short axis further').toBeGreaterThan(
-      uni.h,
-    );
   });
 });

@@ -178,7 +178,7 @@ function buildCssWeightDrawing(
   if (drawing === null) {
     return null;
   }
-  const {style, label} = resolve(glyph, axisValues, {dev: false});
+  const {style, label} = resolve(glyph, axisValues);
   const children = createElement(
     'g',
     {transform: drawing.matrix},

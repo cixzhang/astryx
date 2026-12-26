@@ -211,7 +211,7 @@ invariant says otherwise.
   and stops at the frame on its long axis. Every part is kept; a part
   narrower than `minFeaturePx` at the target size is reported.
 - **INV14 — Containment is the last geometric stage.** Ink larger than the
-  safe area scales uniformly to fit, then moves inside. Below 24px the outer
+  frame scales uniformly to fit, then moves inside. Below 24px the outer
   edge lands on a whole pixel, and the far edge moves at most a quarter
   pixel so it does not end in a sliver. A fit below 0.92 is reported so the
   drawn master ships instead. No generated variant leaves the frame.

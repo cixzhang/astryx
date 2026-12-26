@@ -35,24 +35,22 @@ const bell = {name: 'bell', axes: {}};
 
 describe('glyph value axes', () => {
   it('a declared axis becomes a CSS custom property and an accessible label', () => {
-    const r = A.resolve(battery, {icon: battery, level: 0.6}, {dev: false});
+    const r = A.resolve(battery, {icon: battery, level: 0.6});
     expect(r.style).toEqual({'--icon-level': '0.6'});
     expect(r.label).toBe('Battery 60%');
   });
 
   it('values clamp to the axis range; the default applies when unset', () => {
-    expect(A.resolve(battery, {level: 3}, {dev: false}).values.level).toBe(1);
-    expect(A.resolve(battery, {}, {dev: false}).values.level).toBe(1);
+    expect(A.resolve(battery, {level: 3}).values.level).toBe(1);
+    expect(A.resolve(battery, {}).values.level).toBe(1);
   });
 
   it('snap "anchors" rounds to the nearest shipped step', () => {
-    expect(A.resolve(stepped, {level: 0.6}, {dev: false}).values.level).toBe(
-      0.5,
-    );
+    expect(A.resolve(stepped, {level: 0.6}).values.level).toBe(0.5);
   });
 
   it('an undeclared axis is ignored with a warning (untyped JS)', () => {
-    const r = A.resolve(bell, {icon: bell, level: 0.6}, {dev: false});
+    const r = A.resolve(bell, {icon: bell, level: 0.6});
     expect(r.style).toEqual({});
     expect(r.warnings).toEqual(['bell has no "level" axis; ignored']);
   });
