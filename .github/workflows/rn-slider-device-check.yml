@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(contains(github.event.head_commit.message, '[android only]') && '[{"leg":"android","os":"ubuntu-latest"}]' || contains(github.event.head_commit.message, '[ios only]') && '[{"leg":"ios","os":"macos-15-intel"},{"leg":"ios","os":"macos-26"}]' || '[{"leg":"ios","os":"macos-15"},{"leg":"android","os":"ubuntu-latest"}]') }}
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[android only]') && '[{"leg":"android","os":"ubuntu-latest"}]' || contains(github.event.head_commit.message, '[ios only]') && '[{"leg":"ios","os":"macos-15-intel"}]' || '[{"leg":"ios","os":"macos-15"},{"leg":"android","os":"ubuntu-latest"}]') }}
     name: ${{ matrix.leg }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 110
