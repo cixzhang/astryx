@@ -1,0 +1,74 @@
+# Throwaway: runs the Slider device check on this branch only. Never merge it.
+name: RN Slider device check
+on:
+  push:
+    branches: [test/rn-slider-device-check]
+permissions:
+  contents: read
+concurrency:
+  group: rn-slider-device-check
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {leg: ios, os: macos-15}
+          - {leg: android, os: ubuntu-latest}
+    name: ${{ matrix.leg }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 20
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Show that the packages are the pull request's
+        run: |
+          git diff --exit-code --stat 05dc1b5927250f279cf99ce6cc9d9d40b96b472e HEAD -- packages && echo "packages/ is identical to 05dc1b59"
+      - name: Install pnpm
+        run: npm install -g "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+      - run: pnpm install --frozen-lockfile
+      - name: iOS check
+        if: matrix.leg == 'ios'
+        run: bash device-check/check.sh ios
+      - uses: actions/setup-java@v5
+        if: matrix.leg == 'android'
+        with:
+          distribution: zulu
+          java-version: '17'
+      - name: Build for Android
+        if: matrix.leg == 'android'
+        run: bash device-check/check.sh android build
+      - name: Start the emulator
+        if: matrix.leg == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-36;google_apis;x86_64'
+          (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n check -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -n 40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          sleep 15
+      - name: Android check
+        if: matrix.leg == 'android'
+        run: bash device-check/check.sh android run
+      - name: Results
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/device-check" || exit 0
+          for file in device.txt results.txt instrument.txt; do echo "== $file"; cat "$file" 2>/dev/null || true; done
+          if [ -f errors.txt ]; then echo '== errors.txt'; tail -n 40 errors.txt; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: slider-device-check-${{ matrix.leg }}
+          path: ${{ runner.temp }}/device-check
