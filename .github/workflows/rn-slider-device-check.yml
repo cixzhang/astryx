@@ -10,10 +10,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(contains(github.event.head_commit.message, '[android only]') && '[{"leg":"android","os":"ubuntu-latest"}]' || contains(github.event.head_commit.message, '[ios only]') && '[{"leg":"ios","os":"macos-15"}]' || '[{"leg":"ios","os":"macos-15"},{"leg":"android","os":"ubuntu-latest"}]') }}
-    name: ${{ matrix.leg }}
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[android only]') && '[{"leg":"android","os":"ubuntu-latest"}]' || contains(github.event.head_commit.message, '[ios only]') && '[{"leg":"ios","os":"macos-15-intel"},{"leg":"ios","os":"macos-26"}]' || '[{"leg":"ios","os":"macos-15"},{"leg":"android","os":"ubuntu-latest"}]') }}
+    name: ${{ matrix.leg }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,5 +67,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: slider-device-check-${{ matrix.leg }}
+          name: slider-device-check-${{ matrix.leg }}-${{ matrix.os }}
           path: ${{ runner.temp }}/device-check
