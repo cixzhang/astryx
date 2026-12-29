@@ -221,8 +221,8 @@ own bin, `astryx-react-native`, runs these commands (FR1).
   and the apps they create and run follow `spec:AST-112`'s Platform support.
 - Unsupported behavior: where the React Native package is not installed,
   `astryx rn` refuses with `ERR_BASE_COMMAND` and writes nothing (FR1).
-- Browser evidence: none. CLI contract tests prove the commands, and the apps
-  they run are checked on the Simulator, the emulator, and devices
+- Browser evidence: none. CLI contract tests prove the commands, and checking the
+  apps they run on the Simulator, the emulator, and devices is recommended
   (`spec:AST-112/FR15`).
 
 ## Current-state impact

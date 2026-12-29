@@ -239,7 +239,7 @@ follows the same rules, so they live once, here.
   - A change to a contract's native behavior comes with the conformance cases
     that prove it, in the same change. A new named feature adds cases for a
     binary with it and a binary without it.
-  - A native claim meets the real-device bar of `spec:AST-112/FR15`.
+  - A native claim follows `spec:AST-112/FR15`.
   - The library's behavior suite checks what the screen shows at every frame
     of a gesture or a transition, through the frame recorder below. The
     recorder is a test tool in Debug builds on iOS (DEC-7, OQ3).
