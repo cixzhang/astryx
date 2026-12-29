@@ -1,6 +1,6 @@
 import Foundation
 
-func record(_ kind: String, _ name: String, _ ok: Bool, _ detail: String) {
+func writeResult(_ kind: String, _ name: String, _ ok: Bool, _ detail: String) {
   let line = "RESULT | ios | \(kind) | \(ok ? "PASS" : "FAIL") | \(name) | \(detail)\n"
   print(line)
   guard let dir = ProcessInfo.processInfo.environment["CHECK_DIR"] else { return }

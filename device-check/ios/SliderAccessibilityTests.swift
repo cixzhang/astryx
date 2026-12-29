@@ -30,7 +30,7 @@ final class SliderAccessibilityTests: XCTestCase {
   }
   func log() -> String { view("log")?.accessibilityLabel ?? "?" }
   func check(_ name: String, _ ok: Bool, _ detail: String) {
-    record("accessibility API", name, ok, detail)
+    writeResult("accessibility API", name, ok, detail)
     XCTAssertTrue(ok, "\(name): \(detail)")
   }
   func describe(_ v: UIView) -> String {

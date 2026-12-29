@@ -47,6 +47,14 @@ fi
 newest="$({ ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null || true; } | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[.0-9]*\.app$' | sort -V | tail -n1)"
 export DEVELOPER_DIR="$newest/Contents/Developer"
 xcodebuild -version
+# Check the test code first: the app takes much longer to build.
+sim="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer"
+for tests in SliderAccessibilityTests SliderTouchTests; do
+  xcrun -sdk iphonesimulator swiftc -typecheck -swift-version 5 -module-name "$tests" -target "$(uname -m)-apple-ios16.0-simulator" \
+    -F "$sim/Library/Frameworks" -I "$sim/usr/lib" "$here/ios/Record.swift" "$here/ios/$tests.swift" 2>&1 | tee "$out/typecheck.txt" || true
+  if grep 'error:' "$out/typecheck.txt" | grep -vq 'no such module'; then exit 1; fi
+  echo "Checked $tests"
+done
 bundle install --quiet
 (cd ios && bundle exec pod install)
 bundle exec ruby "$here/ios/add-tests.rb" "$app/ios/RnCiShell.xcodeproj" "$here/ios"
@@ -56,7 +64,8 @@ xcrun simctl list devices | grep "$udid" -B0 | tee "$out/device.txt"
 xcrun simctl boot "$udid" || true
 xcrun simctl bootstatus "$udid"
 xcrun simctl getenv "$udid" SIMULATOR_RUNTIME_VERSION | tee -a "$out/device.txt"
-args=(-workspace ios/RnCiShell.xcworkspace -scheme SliderDevice -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$RUNNER_TEMP/derived" -parallel-testing-enabled NO)
+args=(-workspace ios/RnCiShell.xcworkspace -scheme SliderDevice -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$RUNNER_TEMP/derived" -parallel-testing-enabled NO
+  ONLY_ACTIVE_ARCH=YES "ARCHS=$(uname -m)" COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build-for-testing "${args[@]}" > "$out/build.log" 2>&1 || { grep -E 'error:|fatal|FAILED' "$out/build.log" | head -n 40; tail -n 40 "$out/build.log"; exit 1; }
 rm -f "$out/build.log.gz"; gzip "$out/build.log"
 TEST_RUNNER_CHECK_DIR="$out" xcodebuild test-without-building "${args[@]}" -resultBundlePath "$out/run.xcresult" 2>&1 | tee "$out/test.log" | grep -E 'RESULT|error:|Test Case|Executed|Failed|TEST ' || true

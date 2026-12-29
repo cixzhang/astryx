@@ -63,7 +63,7 @@ final class SliderTouchTests: XCTestCase {
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
   }
   func check(_ name: String, _ ok: Bool, _ detail: String) {
-    record("touch", name, ok, detail)
+    writeResult("touch", name, ok, detail)
     XCTAssertTrue(ok, "\(name): \(detail)")
   }
 
