@@ -103,9 +103,9 @@ final class SliderTouchTests: XCTestCase {
     tap(point(85))
     var s = state()
     check("4 \(layout): tap beside at 85 moves high", near(s.value, [20, 85]) && s.value.first == 20 && s.ends == 1 && s.lastEnd == s.value, "\(s)")
-    tap(point(35))
+    tap(point(45))
     s = state()
-    check("4 \(layout): tap beside at 35 moves low", near(s.value, [35, 85]) && s.ends == 2 && s.lastEnd == s.value, "\(s)")
+    check("4 \(layout): tap beside at 45 moves low", near(s.value, [45, 85]) && s.ends == 2 && s.lastEnd == s.value, "\(s)")
     shot("4-\(layout)")
   }
 

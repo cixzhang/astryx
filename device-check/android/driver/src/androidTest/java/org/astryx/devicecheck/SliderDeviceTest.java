@@ -173,9 +173,9 @@ public class SliderDeviceTest {
     tap(x(85), y(85));
     State s = state();
     touch("4 " + layout + ": tap beside at 85 moves high", near(s.value(), 2, 20, 85) && s.value()[0] == 20 && s.count("E") == 1 && near(s.last("E"), 0, s.value()), s);
-    tap(x(35), y(35));
+    tap(x(45), y(45));
     s = state();
-    touch("4 " + layout + ": tap beside at 35 moves low", near(s.value(), 2, 35, 85) && s.count("E") == 2 && near(s.last("E"), 0, s.value()), s);
+    touch("4 " + layout + ": tap beside at 45 moves low", near(s.value(), 2, 45, 85) && s.count("E") == 2 && near(s.last("E"), 0, s.value()), s);
     shot("4-" + layout);
   }
 
@@ -223,10 +223,12 @@ public class SliderDeviceTest {
     SystemClock.sleep(700);
     return done;
   }
+  // React Native dispatches an adjustable's scroll action to JS, then returns View's own answer, which is
+  // false for a view that cannot scroll. So the value and the callbacks decide, and the answer is only printed.
   private void step(String name, String id, int action, String expected) {
     boolean done = act(id, action);
     State s = state();
-    check("accessibility API", "7: " + name, done && s.line.startsWith(expected), "performed " + done + " " + s.line);
+    check("accessibility API", "7: " + name, s.line.startsWith(expected), "performAction returned " + done + " " + s.line);
   }
 
   @Test public void test7Accessibility() throws Exception {
