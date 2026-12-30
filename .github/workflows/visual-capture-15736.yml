@@ -1,0 +1,49 @@
+# Temporary. This branch is never merged.
+name: Visual capture for 15736
+
+on:
+  push:
+    branches: ['ci/visual-capture-15736']
+
+permissions: {}
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Require that only this workflow differs from 982b43ac
+        run: |
+          test "$(git rev-parse HEAD^)" = 982b43ac5a44009a67a00723862c966abfb6ff29
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/visual-capture-15736.yml
+      - uses: ./.github/actions/setup
+        with:
+          install: 'false'
+      - run: pnpm install --frozen-lockfile && npx playwright install chromium
+      - run: pnpm build && pnpm -F @astryxdesign/storybook build
+      - name: Run the visual gate
+        run: |
+          set +e
+          node .github/scripts/visual-gate/gate.mjs check \
+            --storybook-dir apps/storybook/dist \
+            --baseline .github/visual-baseline \
+            --out .visual-run \
+            --tiers component \
+            --components ContextMenu \
+            --no-scout \
+            --summary-output visual-summary.md
+          code=$?
+          echo "gate exit $code"
+          case "$code" in 0|2) ;; *) test -f .visual-run/verdict.json || exit "$code" ;; esac
+      - name: Commit the output to this branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f .visual-run
+          git commit -m 'Visual gate output for 982b43ac'
+          git push origin HEAD:refs/heads/ci/visual-capture-15736
